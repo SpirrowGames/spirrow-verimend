@@ -210,6 +210,12 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
 - service_health の監視対象に追加（:8118 の /health）
 - Magickit に薄いツール追加: `run_reconciliation`（手動トリガー）/ `get_reconciliation_status`（直近 run の結果照会）。実体は :8118 への委譲
 - ログは journald。run 単位の統計は SQLite + status API
+- M4 (a) の実装メモ（`deploy/README.md`）:
+  - unit は 2 本: `spirrow-verimend-api.service`（`verimend serve` の常駐。/health と status API）と `spirrow-verimend.service`（oneshot の `verimend run`）。oneshot だけでは /health を返し続けられないため
+  - run を起動する入口は systemd の oneshot だけ（timer と `systemctl start`）。status API は GET のみ（`/health`、`/runs/latest`、`/runs/{id}`）で、run を起動しない。`run_reconciliation` は起動の呼び出し元を限定する方法を決めてから入れる（deploy の後）
+  - §3 の flock は Python 側で取る。ロックのパスは DB から導く（`<DB の実パスの親>/verimend.lock`）。`collect` / `run` / `publish` は最初にこれを取り、取れなければ exit 3 で crawl_run を作らない
+  - crawl_run の登録と同じトランザクションで、登録したプロセスの `(boot_id, pid, pid_starttime)` を `crawl_run_process` に記録する。status API は DB の status をそのまま返し、別項目の `liveness`（`n/a` / `alive` / `dead` / `unknown`）を読むときに導く。`abandoned` は status=running かつ liveness=dead のときだけ。判定表は `verimend/ops/liveness.py`
+  - 実行ユーザは `verimend`、DB は `/var/lib/spirrow-verimend/verimend.sqlite3`。timer は置くが enable しない（§8 の稼働基準）
 
 ## 8. テスト戦略
 

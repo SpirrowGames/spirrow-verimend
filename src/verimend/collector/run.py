@@ -28,6 +28,7 @@ from verimend.collector import extractors
 from verimend.collector.facts import canonical_json
 from verimend.collector.health import HealthSource, HealthSourceError
 from verimend.collector.tree import RepoTree
+from verimend.ops.liveness import current_identity
 from verimend.targets import Target
 
 log = logging.getLogger(__name__)
@@ -108,11 +109,21 @@ def collect(
 
 
 def start_run(conn: sqlite3.Connection) -> int:
-    """Insert a ``running`` crawl_run and return its id."""
+    """Insert a ``running`` crawl_run and return its id.
+
+    The registering process's identity goes into ``crawl_run_process`` in the
+    same transaction, so the status API can tell a run whose process died
+    (``verimend.ops.liveness``) from one still working.
+    """
     run_id = conn.execute(
         "INSERT INTO crawl_run (started_at, status) VALUES (?, ?)",
         (_now(), STATUS_RUNNING),
     ).lastrowid
+    identity = current_identity()
+    conn.execute(
+        "INSERT INTO crawl_run_process (run_id, boot_id, pid, pid_starttime) VALUES (?, ?, ?, ?)",
+        (run_id, identity.boot_id, identity.pid, identity.pid_starttime),
+    )
     conn.commit()
     return run_id
 

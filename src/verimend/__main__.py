@@ -1,4 +1,11 @@
-"""Command line entry point: ``verimend serve`` / ``migrate`` / ``collect`` / ``run`` / ``publish``."""
+"""Command line entry point: ``verimend serve`` / ``migrate`` / ``collect`` / ``run`` / ``publish``.
+
+``collect``, ``run`` and ``publish`` write runs into the database, so each
+takes the run lock of ``settings.db_path`` (``verimend.ops.runlock``) before
+anything else -- before migrations, before a crawl_run exists. When another
+process holds it they exit ``EXIT_LOCKED`` (3) having written nothing
+(tests/test_runlock.py::test_cli_entries_exit_3_without_a_crawl_run_while_the_lock_is_held).
+"""
 
 from __future__ import annotations
 
@@ -12,12 +19,16 @@ from verimend.collector.health import magickit_health_source
 from verimend.collector.run import STATUS_FAILED, STATUS_PARTIAL, github_checkout
 from verimend.db import connection
 from verimend.extractor import session_from_settings
+from verimend.ops import LockBusy, run_lock
 from verimend.mender import PublishConfig, mend_stage_failed, mender_from_settings, publish_prs
 from verimend.pipeline import run_pipeline
 from verimend.reconciler import judge_from_settings
 from verimend.db import migrate as run_migrations
 from verimend.settings import get_settings
 from verimend.targets import load_targets
+
+
+EXIT_LOCKED = 3
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -54,14 +65,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{settings.db_path}: applied {len(applied)} migration(s): {', '.join(applied) or 'none'}")
         return 0
 
-    if args.command == "collect":
-        return _collect(settings, args.repo)
-
-    if args.command == "run":
-        return _run(settings, args.repo)
-
-    if args.command == "publish":
-        return _publish(settings, args.run)
+    locked = {
+        "collect": lambda: _collect(settings, args.repo),
+        "run": lambda: _run(settings, args.repo),
+        "publish": lambda: _publish(settings, args.run),
+    }
+    if args.command in locked:
+        try:
+            with run_lock(settings.db_path):
+                return locked[args.command]()
+        except LockBusy as exc:
+            print(f"{exc}; not starting `{args.command}`")
+            return EXIT_LOCKED
 
     import uvicorn  # imported lazily so `verimend migrate` does not need the server stack
 

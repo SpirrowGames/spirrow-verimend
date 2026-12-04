@@ -1,11 +1,20 @@
-"""FastAPI application for the Verimend service (docs/design.md section 7)."""
+"""FastAPI application for the Verimend service (docs/design.md section 7).
+
+Every route is a read: ``/health`` for service_health, ``/runs/latest`` and
+``/runs/{id}`` for the run status. No route starts a run
+(tests/test_status_api.py::test_every_route_is_a_read); in production runs
+start only from systemd (the timer, or ``systemctl start spirrow-verimend``).
+"""
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from verimend import __version__
+from verimend.ops.status import NoDatabase, open_readonly, read_run
 from verimend.settings import Settings, get_settings
 
 
@@ -26,6 +35,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
         return HealthResponse(status="ok", service="verimend", version=__version__)
+
+    def _run(run_id: int | None) -> dict[str, Any]:
+        try:
+            conn = open_readonly(settings.db_path)
+        except NoDatabase:
+            raise HTTPException(status_code=404, detail="no run recorded") from None
+        try:
+            run = read_run(conn, run_id)
+        finally:
+            conn.close()
+        if run is None:
+            raise HTTPException(status_code=404, detail="no run recorded" if run_id is None else f"no run {run_id}")
+        return run
+
+    @app.get("/runs/latest")
+    def latest_run() -> dict[str, Any]:
+        return _run(None)
+
+    @app.get("/runs/{run_id}")
+    def one_run(run_id: int) -> dict[str, Any]:
+        return _run(run_id)
 
     return app
 
