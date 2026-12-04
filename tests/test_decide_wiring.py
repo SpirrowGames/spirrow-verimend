@@ -193,12 +193,58 @@ def test_a_run_with_uncounted_rows_is_never_complete(conn, productive) -> None:
     assert _mend_stats(conn, run)["decide"]["calls_complete"] is False  # stays incomplete
 
 
-def test_a_pass_without_a_decider_leaves_the_next_count_incomplete(conn) -> None:
+def test_a_pass_without_a_decider_keeps_the_counters(conn) -> None:
     run = _run(conn)
     fact = _fact(conn, run)
     _stale(conn, run, fact_ids=[fact])
     mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
-    mend_stale(conn, run, _docs(), _mender(FakeClient()))  # decide off: the record is dropped
+    mend_stale(conn, run, _docs(), _mender(FakeClient()))  # decide off: no call, the record is carried over
+    assert _mend_stats(conn, run)["decide"] == {
+        "calls": {"drift": {"attempts": 1, "no_id": 0}, "patch_risk": {"attempts": 1, "no_id": 0}},
+        "calls_complete": True,
+    }
+    _stale(conn, run, anchor=(6, 6), fact_ids=[fact])
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
+    decide = _mend_stats(conn, run)["decide"]
+    assert decide["calls_complete"] is True
+    assert decide["calls"] == {"drift": {"attempts": 2, "no_id": 0}, "patch_risk": {"attempts": 2, "no_id": 0}}
+
+
+class RaisingDecide(FakeDecide):
+    def decide(self, **request: Any) -> Decision:
+        super().decide(**request)
+        raise RuntimeError("client broke")
+
+
+def test_a_raised_call_survives_a_pass_without_a_decider(conn) -> None:
+    """PR #20 gate round 2: a call that raised wrote no row, yet it must stay in the run's total."""
+    run = _run(conn)
+    fact = _fact(conn, run)
+    _stale(conn, run, fact_ids=[fact])
+    with pytest.raises(RuntimeError):
+        mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", RaisingDecide())))
+    assert rows(conn) == []  # no decision row for the raised call
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX)))  # decide off: drafts the verdict, no call
+    _stale(conn, run, anchor=(6, 6), fact_ids=[fact])  # work for the next decide pass
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
+    decide = _mend_stats(conn, run)["decide"]
+    assert decide["calls"]["drift"] == {"attempts": 2, "no_id": 1}  # the raised call is still counted
+    assert decide["calls_complete"] is True
+
+
+def test_an_uncounted_decide_record_without_rows_is_never_complete(conn) -> None:
+    """An earlier decide pass with no counters (pre-counter shape) and no rows: its calls are unknown."""
+    run = _run(conn)
+    fact = _fact(conn, run)
+    _stale(conn, run, fact_ids=[fact])
+    conn.execute(
+        "UPDATE crawl_run SET stats_json = ? WHERE id = ?",
+        (json.dumps({"mend": {"decide": {"mode": "observe", "skipped": {}}}}), run),
+    )
+    conn.commit()
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX)))  # decide off carries the unknown over
+    assert rows(conn) == []
+    assert _mend_stats(conn, run)["decide"] == {"calls": {}, "calls_complete": False}
     _stale(conn, run, anchor=(6, 6), fact_ids=[fact])
     mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
     assert _mend_stats(conn, run)["decide"]["calls_complete"] is False

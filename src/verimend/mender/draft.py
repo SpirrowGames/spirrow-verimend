@@ -799,18 +799,21 @@ def _record(conn: sqlite3.Connection, run_id: int, passed: MendPass, mender: Men
         mend["aborted"] = mender.aborted
     if mender.config_error is not None:
         mend["config_error"] = mender.config_error
+    # ``calls`` is the run's total over every pass (re-runs add to it), so it
+    # stays comparable with the run's ``decision`` rows, which re-runs keep.
+    # ``calls_complete`` says whether every call of the run was counted. A run
+    # starts complete only when nothing decided before its counters: no
+    # ``decision`` row and no earlier ``decide`` record (an uncounted pass that
+    # called and failed leaves the record but no row). Once False it stays False
+    # -- tests/test_decide_wiring.py::test_a_run_with_uncounted_rows_is_never_complete.
+    # A pass without a decider makes no call and carries the counters and the
+    # flag over unchanged, so a later pass neither loses nor restarts them --
+    # tests/test_decide_wiring.py::test_a_pass_without_a_decider_keeps_the_counters.
+    prior = stats.get("mend", {}).get("decide")
     if mender.decider is not None:
-        # ``calls`` is the run's total over every pass (re-runs add to it), so it
-        # stays comparable with the run's ``decision`` rows, which re-runs keep.
-        # ``calls_complete`` says whether every pass that wrote those rows was
-        # counted: a run whose rows predate its counters (a pass without a
-        # decider, or before counting existed) stays incomplete for good, and
-        # its total is then a partial count that cannot be reconciled with the
-        # rows -- pinned by tests/test_decide_wiring.py::test_a_run_with_uncounted_rows_is_never_complete.
-        prior = stats.get("mend", {}).get("decide", {})
-        before = prior.get("calls")
+        before = (prior or {}).get("calls")
         if before is None:
-            before, complete = {}, passed.decision_rows_before == 0
+            before, complete = {}, passed.decision_rows_before == 0 and prior is None
         else:
             complete = prior.get("calls_complete") is True
         calls = {
@@ -823,6 +826,8 @@ def _record(conn: sqlite3.Connection, run_id: int, passed: MendPass, mender: Men
             "calls": calls,
             "calls_complete": complete,
         }
+    elif prior is not None:
+        mend["decide"] = {"calls": prior.get("calls", {}), "calls_complete": prior.get("calls_complete") is True}
     for kept in ("prs", "findings_only"):  # publish's record of the run
         if kept in stats.get("mend", {}):
             mend[kept] = stats["mend"][kept]
