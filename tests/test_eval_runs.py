@@ -85,6 +85,36 @@ def test_from_json_refuses_a_malformed_file(data: Any) -> None:
         runs.from_json(data)
 
 
+@pytest.mark.parametrize(
+    ("result", "method"), [("stale", None), ("verified", None), (None, "llm"), (None, "deterministic")]
+)
+def test_from_json_refuses_a_prediction_with_inconsistent_provenance(root: Path, result, method) -> None:
+    cases = load_cases(root)
+    document = runs.to_json([[_case_run(c, GOOD) for c in cases]])
+    saved = document["runs"][0]["cases"][0]["predictions"]["final"][0]
+    saved.update(result=result, method=method)
+    if method is None:
+        del saved["method"]  # an omitted method is the same as null
+    with pytest.raises(runs.RunsFileError, match="method"):
+        runs.from_json(document)
+
+
+def test_from_json_refuses_an_unknown_method(root: Path) -> None:
+    document = runs.to_json([[_case_run(c, GOOD) for c in load_cases(root)]])
+    document["runs"][0]["cases"][0]["predictions"]["final"][0]["method"] = "heavy"
+    with pytest.raises(runs.RunsFileError):
+        runs.from_json(document)
+
+
+def test_score_runs_refuses_a_case_whose_split_changed(root: Path) -> None:
+    cases = load_cases(root)
+    saved = [[_case_run(c, BAD) for c in cases]]
+    gold = _gold("holdout")  # a-dev moves to holdout after its predictions were saved
+    (root / "a-dev" / "gold.json").write_text(json.dumps(gold), encoding="utf-8")
+    with pytest.raises(runs.RunsFileError, match=r"a-dev \(saved dev, now holdout\)"):
+        runs.score_runs(saved, load_cases(root))
+
+
 def test_score_runs_refuses_a_run_without_a_selected_case(root: Path) -> None:
     cases = load_cases(root)
     saved = [[_case_run(cases[0], GOOD)]]

@@ -98,7 +98,8 @@ def from_json(data: Any) -> list[list[CaseRun]]:
                         failed_chunks=c.get("failed_chunks", 0),
                         llm_downgraded=c.get("llm_downgraded", 0),
                         predictions={
-                            layer: tuple(Prediction.model_validate(p) for p in c["predictions"][layer]) for layer in LAYERS
+                            layer: tuple(_saved_prediction(c["case_id"], layer, p) for p in c["predictions"][layer])
+                            for layer in LAYERS
                         },
                     )
                     for c in run["cases"]
@@ -113,12 +114,32 @@ def from_json(data: Any) -> list[list[CaseRun]]:
     return runs
 
 
+def _saved_prediction(case_id: str, layer: str, data: Any) -> Prediction:
+    """A saved prediction, held to the provenance the end-to-end run records.
+
+    A verdict (``result`` set) needs a known ``method``; no verdict needs no
+    method. Hand-made ``Prediction``s passed straight to ``golden.score`` stay
+    permissive; a saved file is not
+    (tests/test_eval_runs.py::test_from_json_refuses_a_prediction_with_inconsistent_provenance).
+    """
+    p = Prediction.model_validate(data)
+    if (p.result is None) != (p.method is None):
+        raise RunsFileError(
+            f"{case_id} {layer} claim {p.claim_id}: result {p.result!r} with method {p.method!r}"
+            " (a verdict needs deterministic / llm, no verdict needs none)"
+        )
+    return p
+
+
 def score_runs(runs: Sequence[Sequence[CaseRun]], cases: Sequence[GoldenCase]) -> list[list[ScoredCase]]:
     """Score every saved run of ``cases`` against the cases' current labels.
 
     Every selected case must be present in every run: comparing runs over
-    different case sets is the mistake this exists to prevent. Cases saved
-    but not selected are skipped.
+    different case sets is the mistake this exists to prevent. A case saved
+    under another split than its current one is refused too, so that dev
+    predictions are never counted as holdout ones
+    (tests/test_eval_runs.py::test_score_runs_refuses_a_case_whose_split_changed).
+    Cases saved but not selected are skipped.
     """
     out = []
     for i, run in enumerate(runs, start=1):
@@ -126,6 +147,9 @@ def score_runs(runs: Sequence[Sequence[CaseRun]], cases: Sequence[GoldenCase]) -
         missing = [case.id for case in cases if case.id not in by_id]
         if missing:
             raise RunsFileError(f"run {i} has no predictions for: {', '.join(missing)}")
+        moved = [f"{c.id} (saved {by_id[c.id].split}, now {c.split})" for c in cases if by_id[c.id].split != c.split]
+        if moved:
+            raise RunsFileError(f"run {i} saved these cases under another split: {', '.join(moved)}")
         out.append(
             [
                 ScoredCase(
