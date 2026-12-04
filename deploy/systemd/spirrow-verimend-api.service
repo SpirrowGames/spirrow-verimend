@@ -1,0 +1,22 @@
+# Verimend status API on 127.0.0.1:8118 (/health, /runs/latest, /runs/{id}).
+# Read-only: it starts no run. service_health polls its /health.
+# Install: deploy/README.md.
+[Unit]
+Description=Spirrow Verimend status API (:8118)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=verimend
+Group=verimend
+WorkingDirectory=/opt/spirrow-verimend
+EnvironmentFile=/etc/spirrow-verimend/verimend.env
+StateDirectory=spirrow-verimend
+StateDirectoryMode=0750
+ExecStart=/opt/spirrow-verimend/.venv/bin/verimend serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

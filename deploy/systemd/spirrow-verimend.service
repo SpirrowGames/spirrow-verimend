@@ -1,0 +1,28 @@
+# One Verimend run: collect -> extract -> reconcile -> mend -> publish.
+# The only production entry that starts a run: the timer, or
+# `systemctl start spirrow-verimend.service` by an operator.
+# `verimend run` takes the run lock next to the DB itself
+# (/var/lib/spirrow-verimend/verimend.lock); a second start while one runs
+# exits 3 without creating a crawl_run.
+# Install: deploy/README.md.
+[Unit]
+Description=Spirrow Verimend reconciliation run
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=verimend
+Group=verimend
+WorkingDirectory=/opt/spirrow-verimend
+EnvironmentFile=/etc/spirrow-verimend/verimend.env
+StateDirectory=spirrow-verimend
+StateDirectoryMode=0750
+ExecStart=/opt/spirrow-verimend/.venv/bin/verimend run
+# A run takes 67-110 min on the development host; past 3 h systemd kills the
+# whole control group (KillMode=control-group, the default), git children
+# included, and the lock is released with the process's descriptors.
+TimeoutStartSec=3h
+KillMode=control-group
+# Exit 3 = another run holds the lock: not a failure of this unit.
+SuccessExitStatus=3

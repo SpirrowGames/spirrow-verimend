@@ -10,8 +10,9 @@ from verimend.claims import CLAIM_TYPES
 from verimend.db import apply_migrations, connection, migrate, pending_migrations
 from verimend.db.migrate import MIGRATIONS_DIR
 
-EXPECTED_TABLES = {"crawl_run", "fact", "claim", "verdict", "document", "decision", "schema_migration"}
-ALL_VERSIONS = ["0001_crawl_run_and_fact", "0002_claim_and_verdict", "0003_document", "0004_decision"]
+EXPECTED_TABLES = {"crawl_run", "fact", "claim", "verdict", "document", "decision", "crawl_run_process", "schema_migration"}
+ALL_VERSIONS = ["0001_crawl_run_and_fact", "0002_claim_and_verdict", "0003_document", "0004_decision",
+                "0005_crawl_run_process"]
 
 
 def _tables(conn: sqlite3.Connection) -> set[str]:
@@ -417,3 +418,15 @@ def test_decision_table_records_mode_and_patch_and_checks_its_enums(tmp_path: Pa
                 conn.execute(insert, (verdict_id, stage, mode, outcome))
         conn.execute("DELETE FROM crawl_run WHERE id = ?", (run_id,))
         assert conn.execute("SELECT count(*) FROM decision").fetchone()[0] == 0
+
+
+def test_crawl_run_process_schema(tmp_path: Path) -> None:
+    """0005: one identity row per crawl_run, every value nullable, cascaded with its run."""
+    db = tmp_path / "v.sqlite3"
+    migrate(db)
+    with connection(db) as conn:
+        assert _columns(conn, "crawl_run_process") == ["run_id", "boot_id", "pid", "pid_starttime"]
+        run_id = conn.execute("INSERT INTO crawl_run (started_at, status) VALUES ('t', 'running')").lastrowid
+        conn.execute("INSERT INTO crawl_run_process (run_id) VALUES (?)", (run_id,))
+        conn.execute("DELETE FROM crawl_run WHERE id = ?", (run_id,))
+        assert conn.execute("SELECT COUNT(*) FROM crawl_run_process").fetchone()[0] == 0

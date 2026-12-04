@@ -1,0 +1,13 @@
+# Nightly Verimend run. Shipped DISABLED: do not `systemctl enable` it.
+# Enabling it is a human decision, gated on stale precision >= 90%
+# (docs/design.md section 8; T-verimend-stale-precision-to-90).
+[Unit]
+Description=Nightly Spirrow Verimend run
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=false
+Unit=spirrow-verimend.service
+
+[Install]
+WantedBy=timers.target

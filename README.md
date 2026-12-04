@@ -45,3 +45,6 @@ Implementation, milestone M1. In place: FastAPI on :8118 with `/health`, SQLite 
 collector with its five fact extractors (`mcp_schema`, `config_keys`, `entrypoints`, `ports`, and
 `service_health`, read from Magickit's MCP endpoint at `VERIMEND_MAGICKIT_URL`) -- run it with
 `uv run verimend collect [--repo OWNER/NAME]`. The extractor, reconciler, and mender are not built yet. See [docs/design.md](docs/design.md) (Japanese).
+
+M4 (operation): the systemd units, the run lock, and the read-only status API (`/runs/latest`,
+`/runs/{id}`) are described in [deploy/README.md](deploy/README.md). Not yet verified on the server.
