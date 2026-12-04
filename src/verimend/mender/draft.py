@@ -615,6 +615,10 @@ class MendPass:
     rejected_structure: list[int] = field(default_factory=list)  # verdict ids, named in the PR body
     # 判定 1 skips in enforce mode (T06); empty without a decider
     decide_skipped: dict[str, int] = field(default_factory=lambda: dict.fromkeys((OUT_SKIP_DRIFT, OUT_SKIP_MAPPING), 0))
+    # /v1/decide calls of this pass, {stage: {attempts, no_id}}; empty without a decider
+    decide_calls: dict[str, dict[str, int]] = field(default_factory=dict)
+    # the run's ``decision`` rows when this pass began (decides whether the run's call total is complete)
+    decision_rows_before: int = 0
 
 
 def mend_stale(
@@ -632,8 +636,16 @@ def mend_stale(
     ).fetchall()
     texts = {(d.repo, d.path): d for d in documents}
     passed = MendPass()
+    (passed.decision_rows_before,) = conn.execute(
+        """
+        SELECT count(*) FROM decision AS d JOIN verdict AS v ON v.id = d.verdict_id JOIN claim AS c ON c.id = v.claim_id
+        WHERE c.run_id = ?
+        """,
+        (run_id,),
+    ).fetchone()
     decider = mender.decider
     stage1 = {}
+    calls_before = {stage: dict(c) for stage, c in decider.calls.items()} if decider is not None else {}
     try:
         targets: list[tuple[str, StaleToMend]] = []
         for verdict_id, method, evidence_json, text, claim_type, repo, path, start, end in rows:
@@ -678,6 +690,10 @@ def mend_stale(
                 conn.commit()
                 passed.drafted += len(ids)
     finally:
+        if decider is not None:
+            passed.decide_calls = {
+                stage: {k: n - calls_before[stage][k] for k, n in c.items()} for stage, c in decider.calls.items()
+            }
         _record(conn, run_id, passed, mender)
         conn.commit()
     return passed
@@ -783,8 +799,35 @@ def _record(conn: sqlite3.Connection, run_id: int, passed: MendPass, mender: Men
         mend["aborted"] = mender.aborted
     if mender.config_error is not None:
         mend["config_error"] = mender.config_error
+    # ``calls`` is the run's total over every pass (re-runs add to it), so it
+    # stays comparable with the run's ``decision`` rows, which re-runs keep.
+    # ``calls_complete`` says whether every call of the run was counted. A run
+    # starts complete only when nothing decided before its counters: no
+    # ``decision`` row and no earlier ``decide`` record (an uncounted pass that
+    # called and failed leaves the record but no row). Once False it stays False
+    # -- tests/test_decide_wiring.py::test_a_run_with_uncounted_rows_is_never_complete.
+    # A pass without a decider makes no call and carries the counters and the
+    # flag over unchanged, so a later pass neither loses nor restarts them --
+    # tests/test_decide_wiring.py::test_a_pass_without_a_decider_keeps_the_counters.
+    prior = stats.get("mend", {}).get("decide")
     if mender.decider is not None:
-        mend["decide"] = {"mode": mender.decider.mode, "skipped": dict(passed.decide_skipped)}
+        before = (prior or {}).get("calls")
+        if before is None:
+            before, complete = {}, passed.decision_rows_before == 0 and prior is None
+        else:
+            complete = prior.get("calls_complete") is True
+        calls = {
+            stage: {k: before.get(stage, {}).get(k, 0) + n for k, n in counts.items()}
+            for stage, counts in passed.decide_calls.items()
+        }
+        mend["decide"] = {
+            "mode": mender.decider.mode,
+            "skipped": dict(passed.decide_skipped),
+            "calls": calls,
+            "calls_complete": complete,
+        }
+    elif prior is not None:
+        mend["decide"] = {"calls": prior.get("calls", {}), "calls_complete": prior.get("calls_complete") is True}
     for kept in ("prs", "findings_only"):  # publish's record of the run
         if kept in stats.get("mend", {}):
             mend[kept] = stats["mend"][kept]

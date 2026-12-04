@@ -15,6 +15,18 @@
   draft's ``patch_sha256``, so a draft never exists without its judgement or the
   other way round.
 
+``calls`` counts, per stage, the ``/v1/decide`` calls made (``attempts``; an
+``exempt`` verdict makes none) and those that came back without a
+``decision_id`` (``no_id``: send / receive failures, malformed responses, and a
+client that raised). They are counted at the call boundary, not from the rows:
+a 判定 2 call writes one row per verdict of its group, so rows over-count calls
+(thread T-verimend-decide-observe msg-359). ``mend_stale`` records them in
+``stats.mend.decide.calls``, the run's total over its passes. Pinned by
+``tests/test_decide_wiring.py::test_calls_are_counted_at_the_call_not_from_the_rows``,
+``::test_a_deterministic_verdict_is_exempt_without_a_call``,
+``::test_a_null_provider_answer_has_an_id_and_is_not_no_id`` and
+``::test_calls_add_up_over_the_passes_of_a_run``.
+
 ``mode`` is stored on every row. publish applies only ``enforce`` rows whose
 ``patch_sha256`` is the current draft's; an ``observe`` row is a record only.
 
@@ -42,6 +54,7 @@ from verimend.decide.lexora import (
     QUESTIONS_VERSION_DRIFT,
     QUESTIONS_VERSION_PATCH_RISK,
     DecideClient,
+    Decision,
     LexoraDecideClient,
     drift_judgement,
     patch_risk_judgement,
@@ -97,11 +110,27 @@ class Decider:
         self.mode = mode
         self.thresholds = thresholds
         self.now = now
+        self.calls: dict[str, dict[str, int]] = {
+            stage: {"attempts": 0, "no_id": 0} for stage in (STAGE_DRIFT, STAGE_PATCH_RISK)
+        }
 
     def close(self) -> None:
         close = getattr(self.client, "close", None)
         if callable(close):
             close()
+
+    def _decide(self, stage: str, **request: Any) -> Decision:
+        """One ``/v1/decide`` call, counted in ``calls[stage]``."""
+        counts = self.calls[stage]
+        counts["attempts"] += 1
+        try:
+            decision = self.client.decide(**request)
+        except BaseException:
+            counts["no_id"] += 1
+            raise
+        if decision.decision_id is None:
+            counts["no_id"] += 1
+        return decision
 
     # ------------------------------------------------------------- 判定 1
 
@@ -109,7 +138,8 @@ class Decider:
         if method == "deterministic":
             judgement = DriftJudgement(EXEMPT)
         else:
-            decision = self.client.decide(
+            decision = self._decide(
+                STAGE_DRIFT,
                 policy=POLICY_DRIFT,
                 state=drift_state(target),
                 questions=DRIFT_QUESTIONS,
@@ -126,7 +156,8 @@ class Decider:
     # ------------------------------------------------------------- 判定 2
 
     def judge_patch(self, group: Sequence[Any], patch: str, stage1: Sequence[DriftJudgement]) -> "PatchOutcome":
-        decision = self.client.decide(
+        decision = self._decide(
+            STAGE_PATCH_RISK,
             policy=POLICY_PATCH_RISK,
             state=patch_state(group, patch),
             questions=PATCH_RISK_QUESTIONS,
