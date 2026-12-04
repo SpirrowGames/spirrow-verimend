@@ -60,8 +60,20 @@ def _has_process_table(conn: sqlite3.Connection) -> bool:
     return row is not None
 
 
+# SQLite INTEGER is signed 64-bit; binding a Python int outside it raises OverflowError.
+SQLITE_INT_MIN = -(2**63)
+SQLITE_INT_MAX = 2**63 - 1
+
+
 def read_run(conn: sqlite3.Connection, run_id: int | None, judge: Liveness = liveness) -> dict[str, Any] | None:
-    """The run ``run_id`` (``None`` = the latest), or ``None`` when there is no such run."""
+    """The run ``run_id`` (``None`` = the latest), or ``None`` when there is no such run.
+
+    An id outside SQLite's signed 64-bit range cannot name a row, so it is ``None``
+    (HTTP 404) without being bound to the query
+    (tests/test_status_api.py::test_an_id_outside_sqlite_integer_range_is_404).
+    """
+    if run_id is not None and not SQLITE_INT_MIN <= run_id <= SQLITE_INT_MAX:
+        return None
     if run_id is None:
         row = conn.execute("SELECT * FROM crawl_run ORDER BY id DESC LIMIT 1").fetchone()
     else:

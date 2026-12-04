@@ -76,6 +76,24 @@ def test_latest_and_by_id(tmp_path: Path) -> None:
     }
 
 
+@pytest.mark.parametrize("run_id", [2**63, -(2**63) - 1, 10**30])
+def test_an_id_outside_sqlite_integer_range_is_404(tmp_path: Path, run_id: int) -> None:
+    db = tmp_path / "v.sqlite3"
+    migrate(db)
+    _insert(db, "succeeded", stats=None, finished="2026-12-05T01:00:00+00:00")
+    with _client(db) as client:
+        response = client.get(f"/runs/{run_id}")
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("run_id", [2**63 - 1, -(2**63)])
+def test_an_id_at_the_sqlite_integer_bounds_is_queried_and_404(tmp_path: Path, run_id: int) -> None:
+    db = tmp_path / "v.sqlite3"
+    migrate(db)
+    with _client(db) as client:
+        assert client.get(f"/runs/{run_id}").status_code == 404
+
+
 @pytest.mark.parametrize(
     ("status", "alive", "abandoned"),
     [
