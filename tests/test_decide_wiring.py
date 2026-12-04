@@ -78,7 +78,11 @@ def test_observe_records_both_stages_and_changes_nothing(conn) -> None:
         (verdict, "drift", "observe", "d-1", None, "skip_drift"),
         (verdict, "patch_risk", "observe", "p-1", patch_sha256(patch), "auto"),
     ]
-    assert _mend_stats(conn, run)["decide"] == {"mode": "observe", "skipped": {"skip_drift": 0, "skip_mapping": 0}}
+    assert _mend_stats(conn, run)["decide"] == {
+        "mode": "observe",
+        "skipped": {"skip_drift": 0, "skip_mapping": 0},
+        "calls": {"drift": {"attempts": 1, "no_id": 0}, "patch_risk": {"attempts": 1, "no_id": 0}},
+    }
 
 
 @pytest.mark.parametrize(
@@ -112,6 +116,43 @@ def test_a_deterministic_verdict_is_exempt_without_a_call(conn) -> None:
     assert client.calls == [POLICY_PATCH_RISK]
     assert [r[5] for r in rows(conn)] == ["exempt", "auto"]
     assert rows(conn)[0][3] is None
+    assert _mend_stats(conn, run)["decide"]["calls"]["drift"] == {"attempts": 0, "no_id": 0}  # exempt: no call
+
+
+def test_calls_are_counted_at_the_call_not_from_the_rows(conn) -> None:
+    """msg-359: a 判定 2 failure is one call with no id, though it writes one null row per verdict of its group."""
+    run = _run(conn)
+    fact = _fact(conn, run)
+    _stale(conn, run, fact_ids=[fact])
+    _stale(conn, run, fact_ids=[fact])  # same anchor: one group, one 判定 2 call
+    client = FakeDecide(drift=Decision(False, error="transport:ReadTimeout"), patch=Decision(False, error="http_502"))
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", client)))
+    assert client.calls == [POLICY_DRIFT, POLICY_DRIFT, POLICY_PATCH_RISK]
+    calls = _mend_stats(conn, run)["decide"]["calls"]
+    assert calls == {"drift": {"attempts": 2, "no_id": 2}, "patch_risk": {"attempts": 1, "no_id": 1}}
+    assert len([r for r in rows(conn) if r[1] == "patch_risk" and r[3] is None]) == 2  # two rows, one call
+
+
+def test_a_null_provider_answer_has_an_id_and_is_not_no_id(conn) -> None:
+    run = _run(conn)
+    _stale(conn, run, fact_ids=[_fact(conn, run)])
+    client = FakeDecide(drift=Decision(False, "d-null", "null", error="provider_null"))
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", client)))
+    assert _mend_stats(conn, run)["decide"]["calls"]["drift"] == {"attempts": 1, "no_id": 0}
+
+
+def test_calls_add_up_over_the_passes_of_a_run(conn) -> None:
+    run = _run(conn)
+    fact = _fact(conn, run)
+    _stale(conn, run, fact_ids=[fact])
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
+    _stale(conn, run, anchor=(6, 6), fact_ids=[fact])  # a verdict the first pass did not see
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
+    assert _mend_stats(conn, run)["decide"]["calls"] == {
+        "drift": {"attempts": 2, "no_id": 0}, "patch_risk": {"attempts": 2, "no_id": 0},
+    }
+    mend_stale(conn, run, _docs(), _mender(FakeClient(), decider=decider("observe", FakeDecide())))  # nothing left
+    assert _mend_stats(conn, run)["decide"]["calls"]["drift"]["attempts"] == 2  # kept, not reset
 
 
 def test_the_patch_row_and_the_draft_are_one_transaction(conn) -> None:
