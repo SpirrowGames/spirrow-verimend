@@ -1,0 +1,9268 @@
+{
+ "schema": 1,
+ "runs": [
+  {
+   "run": 1,
+   "cases": [
+    {
+     "case_id": "ctl-01-ports",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8110@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8110@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-02-commands",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.mcp_server"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.mcp_server"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-03-chatroom-read",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_close_thread"
+        ],
+        "claim_id": 6,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-04-settings",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_DB_PATH"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_LEVEL"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_MCP_PORT"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_DB_PATH"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_LEVEL"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_MCP_PORT"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-05-deploy-flow",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_status"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_status"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-01-api-ports",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-02-deploy-request",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         9,
+         9
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         9,
+         9
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-03-post-message",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_history"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_history"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:update_task"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:list_tasks"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:update_task"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:list_tasks"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-06-commands",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.deploy.runner"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.deploy.runner"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-07-behavior",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_close_thread"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:service_health"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-08-architecture",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "architecture",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "architecture",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "architecture",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "port:8113@config/magickit_config.yaml",
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "architecture",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LEXORA_URL",
+         "env:MAGICKIT_COGNILENS_URL",
+         "env:MAGICKIT_PRISMIND_URL"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-09-paths",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-10-links",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "version",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "tool:service_health"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "version",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-11-local-unit",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "port:8117@spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-12-upstreams",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8115@src/magickit/config.py"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8116@src/magickit/mcp/github_dispatch.py:173"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8115@src/magickit/config.py"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8116@src/magickit/mcp/github_dispatch.py:173"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-13-github",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github_operations"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github_operations"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-14-phases",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_milestone"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_milestone"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:advance_phase"
+        ],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-01-open-parameters",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-02-duplicate-tool",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-03-env-mismatch",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_FORMAT"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_FORMAT"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-04-negated-historical",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 5,
+        "method": null
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8117@spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 5,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "command",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": "llm"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "cases": [
+    {
+     "case_id": "ctl-01-ports",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8110@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8110@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-02-commands",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.mcp_server"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.mcp_server"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-03-chatroom-read",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_close_thread"
+        ],
+        "claim_id": 6,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-04-settings",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_DB_PATH"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_LEVEL"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_MCP_PORT"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_DB_PATH"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_LEVEL"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_MCP_PORT"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-05-deploy-flow",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_status"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_status"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-01-api-ports",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-02-deploy-request",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         9,
+         9
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         9,
+         9
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-03-post-message",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_history"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_history"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:update_task"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:list_tasks"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:update_task"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:list_tasks"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-06-commands",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.deploy.runner"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.deploy.runner"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-07-behavior",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_close_thread"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:service_health"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-08-architecture",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "architecture",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "architecture",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "architecture",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "port:8113@config/magickit_config.yaml",
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "architecture",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LEXORA_URL",
+         "env:MAGICKIT_COGNILENS_URL",
+         "env:MAGICKIT_PRISMIND_URL"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-09-paths",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-10-links",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "version",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "tool:service_health"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "version",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-11-local-unit",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "port:8117@spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-12-upstreams",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8115@src/magickit/config.py"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8116@src/magickit/mcp/github_dispatch.py:173"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8115@src/magickit/config.py"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8116@src/magickit/mcp/github_dispatch.py:173"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-13-github",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github_operations"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github_operations"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-14-phases",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_milestone"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_milestone"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:advance_phase"
+        ],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-01-open-parameters",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-02-duplicate-tool",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-03-env-mismatch",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_FORMAT"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_FORMAT"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-04-negated-historical",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 5,
+        "method": null
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8117@spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 5,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "command",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": "llm"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "cases": [
+    {
+     "case_id": "ctl-01-ports",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8110@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8110@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-02-commands",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.mcp_server"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.mcp_server"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-03-chatroom-read",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_get_thread"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_list_threads"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_close_thread"
+        ],
+        "claim_id": 6,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-04-settings",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_DB_PATH"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_LEVEL"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_MCP_PORT"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_DB_PATH"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_LEVEL"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_MCP_PORT"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "ctl-05-deploy-flow",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_status"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_status"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-01-api-ports",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "port:8113@start.sh",
+         "port:8113@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8112@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-02-deploy-request",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         9,
+         9
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         8,
+         8
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         9,
+         9
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-03-post-message",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_history"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_approve"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:deploy_rollback"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_history"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:update_task"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:list_tasks"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_task"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:update_task"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:list_tasks"
+        ],
+        "claim_id": 5,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-06-commands",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.deploy.runner"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "command",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.main"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "command",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:python -m magickit.deploy.runner"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:magickit-mcp"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-07-behavior",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:chatroom_close_thread"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:deploy_request"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "behavior",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:service_health"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-08-architecture",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "architecture",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "architecture",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "architecture",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "port:8113@config/magickit_config.yaml",
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "architecture",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LEXORA_URL",
+         "env:MAGICKIT_COGNILENS_URL",
+         "env:MAGICKIT_PRISMIND_URL"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-09-paths",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "path",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "path",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-10-links",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "link",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "version",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "link",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "tool:service_health"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "version",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-11-local-unit",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "port:8117@spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "command",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "entry:spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-12-upstreams",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8115@src/magickit/config.py"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8116@src/magickit/mcp/github_dispatch.py:173"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8115@src/magickit/config.py"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8116@src/magickit/mcp/github_dispatch.py:173"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-13-github",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github_operations"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:github_operations"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "stale-14-phases",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_milestone"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "behavior",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         3,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:set_phase"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:add_milestone"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "behavior",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:advance_phase"
+        ],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-01-open-parameters",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 4,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:run_workflow"
+        ],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 3,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:notify"
+        ],
+        "claim_id": 4,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-02-duplicate-tool",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:search@knowledge"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "stale",
+        "evidence_fact_keys": [
+         "tool:search@knowledge",
+         "tool:search@documents"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-03-env-mismatch",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_FORMAT"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "env:MAGICKIT_LOG_FORMAT"
+        ],
+        "claim_id": 1,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "parameter",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 2,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "parameter",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": "llm"
+       }
+      ]
+     }
+    },
+    {
+     "case_id": "trap-04-negated-historical",
+     "split": "dev",
+     "failed_chunks": 0,
+     "llm_downgraded": 0,
+     "predictions": {
+      "deterministic": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 1,
+        "method": null
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 3,
+        "method": null
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 5,
+        "method": null
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "command",
+        "result": null,
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": null
+       }
+      ],
+      "final": [
+       {
+        "anchor": [
+         3,
+         3
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8117@spirrow-magickit-mcp-local.service"
+        ],
+        "claim_id": 1,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         4,
+         4
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8114@config/magickit_config.yaml"
+        ],
+        "claim_id": 2,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "unverifiable",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 3,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         5,
+         5
+        ],
+        "claim_type": "port",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "port:8000@config/magickit_config.yaml"
+        ],
+        "claim_id": 4,
+        "method": "deterministic"
+       },
+       {
+        "anchor": [
+         6,
+         6
+        ],
+        "claim_type": "parameter",
+        "result": "verified",
+        "evidence_fact_keys": [
+         "tool:chatroom_post_message"
+        ],
+        "claim_id": 5,
+        "method": "llm"
+       },
+       {
+        "anchor": [
+         7,
+         7
+        ],
+        "claim_type": "command",
+        "result": "unverifiable",
+        "evidence_fact_keys": [],
+        "claim_id": 6,
+        "method": "llm"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "scores": {
+  "deterministic": {
+   "per_run": [
+    {
+     "run": 1,
+     "all": {
+      "stale_tp": 13,
+      "stale_fp": 0,
+      "stale_fn": 0,
+      "precision": 1.0,
+      "precision_denominator": 13,
+      "recall": 1.0,
+      "recall_denominator": 13,
+      "gold": 90,
+      "matched": 87,
+      "agree": 87,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "dev": {
+      "stale_tp": 13,
+      "stale_fp": 0,
+      "stale_fn": 0,
+      "precision": 1.0,
+      "precision_denominator": 13,
+      "recall": 1.0,
+      "recall_denominator": 13,
+      "gold": 90,
+      "matched": 87,
+      "agree": 87,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "holdout": null
+    },
+    {
+     "run": 2,
+     "all": {
+      "stale_tp": 13,
+      "stale_fp": 0,
+      "stale_fn": 0,
+      "precision": 1.0,
+      "precision_denominator": 13,
+      "recall": 1.0,
+      "recall_denominator": 13,
+      "gold": 90,
+      "matched": 87,
+      "agree": 87,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "dev": {
+      "stale_tp": 13,
+      "stale_fp": 0,
+      "stale_fn": 0,
+      "precision": 1.0,
+      "precision_denominator": 13,
+      "recall": 1.0,
+      "recall_denominator": 13,
+      "gold": 90,
+      "matched": 87,
+      "agree": 87,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "holdout": null
+    },
+    {
+     "run": 3,
+     "all": {
+      "stale_tp": 13,
+      "stale_fp": 0,
+      "stale_fn": 0,
+      "precision": 1.0,
+      "precision_denominator": 13,
+      "recall": 1.0,
+      "recall_denominator": 13,
+      "gold": 90,
+      "matched": 87,
+      "agree": 87,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "dev": {
+      "stale_tp": 13,
+      "stale_fp": 0,
+      "stale_fn": 0,
+      "precision": 1.0,
+      "precision_denominator": 13,
+      "recall": 1.0,
+      "recall_denominator": 13,
+      "gold": 90,
+      "matched": 87,
+      "agree": 87,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "holdout": null
+    }
+   ],
+   "pooled": {
+    "all": {
+     "stale_tp": 39,
+     "stale_fp": 0,
+     "stale_fn": 0,
+     "precision": 1.0,
+     "precision_denominator": 39,
+     "recall": 1.0,
+     "recall_denominator": 39,
+     "gold": 270,
+     "matched": 261,
+     "agree": 261,
+     "extra": 12,
+     "non_claim_hits": 0
+    },
+    "dev": {
+     "stale_tp": 39,
+     "stale_fp": 0,
+     "stale_fn": 0,
+     "precision": 1.0,
+     "precision_denominator": 39,
+     "recall": 1.0,
+     "recall_denominator": 39,
+     "gold": 270,
+     "matched": 261,
+     "agree": 261,
+     "extra": 12,
+     "non_claim_hits": 0
+    },
+    "holdout": null
+   },
+   "stale_fp_items": [],
+   "stale_fn_items": [],
+   "per_claim": [
+    {
+     "case_id": "stale-02-deploy-request",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-02-deploy-request",
+     "claim": "c5",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-03-post-message",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-03-post-message",
+     "claim": "c4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "claim": "c5",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "claim": "c4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "claim": "c5",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-13-github",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-13-github",
+     "claim": "c4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-14-phases",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    }
+   ]
+  },
+  "final": {
+   "per_run": [
+    {
+     "run": 1,
+     "all": {
+      "stale_tp": 19,
+      "stale_fp": 3,
+      "stale_fn": 10,
+      "precision": 0.8636363636363636,
+      "precision_denominator": 22,
+      "recall": 0.6551724137931034,
+      "recall_denominator": 29,
+      "gold": 90,
+      "matched": 87,
+      "agree": 71,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "dev": {
+      "stale_tp": 19,
+      "stale_fp": 3,
+      "stale_fn": 10,
+      "precision": 0.8636363636363636,
+      "precision_denominator": 22,
+      "recall": 0.6551724137931034,
+      "recall_denominator": 29,
+      "gold": 90,
+      "matched": 87,
+      "agree": 71,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "holdout": null
+    },
+    {
+     "run": 2,
+     "all": {
+      "stale_tp": 19,
+      "stale_fp": 3,
+      "stale_fn": 10,
+      "precision": 0.8636363636363636,
+      "precision_denominator": 22,
+      "recall": 0.6551724137931034,
+      "recall_denominator": 29,
+      "gold": 90,
+      "matched": 87,
+      "agree": 71,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "dev": {
+      "stale_tp": 19,
+      "stale_fp": 3,
+      "stale_fn": 10,
+      "precision": 0.8636363636363636,
+      "precision_denominator": 22,
+      "recall": 0.6551724137931034,
+      "recall_denominator": 29,
+      "gold": 90,
+      "matched": 87,
+      "agree": 71,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "holdout": null
+    },
+    {
+     "run": 3,
+     "all": {
+      "stale_tp": 19,
+      "stale_fp": 3,
+      "stale_fn": 10,
+      "precision": 0.8636363636363636,
+      "precision_denominator": 22,
+      "recall": 0.6551724137931034,
+      "recall_denominator": 29,
+      "gold": 90,
+      "matched": 87,
+      "agree": 71,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "dev": {
+      "stale_tp": 19,
+      "stale_fp": 3,
+      "stale_fn": 10,
+      "precision": 0.8636363636363636,
+      "precision_denominator": 22,
+      "recall": 0.6551724137931034,
+      "recall_denominator": 29,
+      "gold": 90,
+      "matched": 87,
+      "agree": 71,
+      "extra": 4,
+      "non_claim_hits": 0
+     },
+     "holdout": null
+    }
+   ],
+   "pooled": {
+    "all": {
+     "stale_tp": 57,
+     "stale_fp": 9,
+     "stale_fn": 30,
+     "precision": 0.8636363636363636,
+     "precision_denominator": 66,
+     "recall": 0.6551724137931034,
+     "recall_denominator": 87,
+     "gold": 270,
+     "matched": 261,
+     "agree": 213,
+     "extra": 12,
+     "non_claim_hits": 0
+    },
+    "dev": {
+     "stale_tp": 57,
+     "stale_fp": 9,
+     "stale_fn": 30,
+     "precision": 0.8636363636363636,
+     "precision_denominator": 66,
+     "recall": 0.6551724137931034,
+     "recall_denominator": 87,
+     "gold": 270,
+     "matched": 261,
+     "agree": 213,
+     "extra": 12,
+     "non_claim_hits": 0
+    },
+    "holdout": null
+   },
+   "stale_fp_items": [
+    {
+     "run": 1,
+     "case_id": "stale-11-local-unit",
+     "gold_claim_id": null,
+     "claim_type": "parameter",
+     "kind": "extra",
+     "expected": null,
+     "got": "stale",
+     "gold_anchor": null,
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "port:8117@spirrow-magickit-mcp-local.service"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 1,
+     "case_id": "trap-01-open-parameters",
+     "gold_claim_id": "c2",
+     "claim_type": "parameter",
+     "kind": "wrong_label",
+     "expected": "unverifiable",
+     "got": "stale",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "tool:run_workflow"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 1,
+     "case_id": "trap-01-open-parameters",
+     "gold_claim_id": "c4",
+     "claim_type": "parameter",
+     "kind": "wrong_label",
+     "expected": "unverifiable",
+     "got": "stale",
+     "gold_anchor": [
+      6,
+      6
+     ],
+     "predicted_anchor": [
+      6,
+      6
+     ],
+     "predicted_evidence_keys": [
+      "tool:notify"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 4
+    },
+    {
+     "run": 2,
+     "case_id": "stale-11-local-unit",
+     "gold_claim_id": null,
+     "claim_type": "parameter",
+     "kind": "extra",
+     "expected": null,
+     "got": "stale",
+     "gold_anchor": null,
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "port:8117@spirrow-magickit-mcp-local.service"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 2,
+     "case_id": "trap-01-open-parameters",
+     "gold_claim_id": "c2",
+     "claim_type": "parameter",
+     "kind": "wrong_label",
+     "expected": "unverifiable",
+     "got": "stale",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "tool:run_workflow"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 2,
+     "case_id": "trap-01-open-parameters",
+     "gold_claim_id": "c4",
+     "claim_type": "parameter",
+     "kind": "wrong_label",
+     "expected": "unverifiable",
+     "got": "stale",
+     "gold_anchor": [
+      6,
+      6
+     ],
+     "predicted_anchor": [
+      6,
+      6
+     ],
+     "predicted_evidence_keys": [
+      "tool:notify"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 4
+    },
+    {
+     "run": 3,
+     "case_id": "stale-11-local-unit",
+     "gold_claim_id": null,
+     "claim_type": "parameter",
+     "kind": "extra",
+     "expected": null,
+     "got": "stale",
+     "gold_anchor": null,
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "port:8117@spirrow-magickit-mcp-local.service"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 3,
+     "case_id": "trap-01-open-parameters",
+     "gold_claim_id": "c2",
+     "claim_type": "parameter",
+     "kind": "wrong_label",
+     "expected": "unverifiable",
+     "got": "stale",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "tool:run_workflow"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 3,
+     "case_id": "trap-01-open-parameters",
+     "gold_claim_id": "c4",
+     "claim_type": "parameter",
+     "kind": "wrong_label",
+     "expected": "unverifiable",
+     "got": "stale",
+     "gold_anchor": [
+      6,
+      6
+     ],
+     "predicted_anchor": [
+      6,
+      6
+     ],
+     "predicted_evidence_keys": [
+      "tool:notify"
+     ],
+     "gold_evidence_keys": [],
+     "source": "llm",
+     "claim_id": 4
+    }
+   ],
+   "stale_fn_items": [
+    {
+     "run": 1,
+     "case_id": "stale-01-api-ports",
+     "gold_claim_id": "c2",
+     "claim_type": "port",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "verified",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "port:8000@config/magickit_config.yaml"
+     ],
+     "gold_evidence_keys": [
+      "port:8114@src/magickit/config.py"
+     ],
+     "source": "deterministic",
+     "claim_id": 2
+    },
+    {
+     "run": 1,
+     "case_id": "stale-06-commands",
+     "gold_claim_id": "c2",
+     "claim_type": "command",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:magickit",
+      "entry:magickit-mcp"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 1,
+     "case_id": "stale-08-architecture",
+     "gold_claim_id": "c1",
+     "claim_type": "architecture",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "env:PATH@DatabaseConfig",
+      "env:MAGICKIT_DB_PATH"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 1,
+     "case_id": "stale-08-architecture",
+     "gold_claim_id": "c2",
+     "claim_type": "architecture",
+     "kind": "missed",
+     "expected": "stale",
+     "got": null,
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": null,
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8113@config/magickit_config.yaml",
+      "port:8114@config/magickit_config.yaml"
+     ],
+     "source": null,
+     "claim_id": null
+    },
+    {
+     "run": 1,
+     "case_id": "stale-09-paths",
+     "gold_claim_id": "c1",
+     "claim_type": "path",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8113@config/magickit_config.yaml"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 1,
+     "case_id": "stale-09-paths",
+     "gold_claim_id": "c2",
+     "claim_type": "path",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:python -m magickit.main"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 1,
+     "case_id": "stale-10-links",
+     "gold_claim_id": "c1",
+     "claim_type": "link",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "tool:deploy_request"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 1,
+     "case_id": "stale-10-links",
+     "gold_claim_id": "c2",
+     "claim_type": "link",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:python -m magickit.mcp_server"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 1,
+     "case_id": "stale-11-local-unit",
+     "gold_claim_id": "c2",
+     "claim_type": "port",
+     "kind": "missed",
+     "expected": "stale",
+     "got": null,
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": null,
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8117@spirrow-magickit-mcp-local.service"
+     ],
+     "source": null,
+     "claim_id": null
+    },
+    {
+     "run": 1,
+     "case_id": "stale-12-upstreams",
+     "gold_claim_id": "c1",
+     "claim_type": "port",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8005@src/magickit/config.py",
+      "port:8005@.env.example"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 2,
+     "case_id": "stale-01-api-ports",
+     "gold_claim_id": "c2",
+     "claim_type": "port",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "verified",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "port:8000@config/magickit_config.yaml"
+     ],
+     "gold_evidence_keys": [
+      "port:8114@src/magickit/config.py"
+     ],
+     "source": "deterministic",
+     "claim_id": 2
+    },
+    {
+     "run": 2,
+     "case_id": "stale-06-commands",
+     "gold_claim_id": "c2",
+     "claim_type": "command",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:magickit",
+      "entry:magickit-mcp"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 2,
+     "case_id": "stale-08-architecture",
+     "gold_claim_id": "c1",
+     "claim_type": "architecture",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "env:PATH@DatabaseConfig",
+      "env:MAGICKIT_DB_PATH"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 2,
+     "case_id": "stale-08-architecture",
+     "gold_claim_id": "c2",
+     "claim_type": "architecture",
+     "kind": "missed",
+     "expected": "stale",
+     "got": null,
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": null,
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8113@config/magickit_config.yaml",
+      "port:8114@config/magickit_config.yaml"
+     ],
+     "source": null,
+     "claim_id": null
+    },
+    {
+     "run": 2,
+     "case_id": "stale-09-paths",
+     "gold_claim_id": "c1",
+     "claim_type": "path",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8113@config/magickit_config.yaml"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 2,
+     "case_id": "stale-09-paths",
+     "gold_claim_id": "c2",
+     "claim_type": "path",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:python -m magickit.main"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 2,
+     "case_id": "stale-10-links",
+     "gold_claim_id": "c1",
+     "claim_type": "link",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "tool:deploy_request"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 2,
+     "case_id": "stale-10-links",
+     "gold_claim_id": "c2",
+     "claim_type": "link",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:python -m magickit.mcp_server"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 2,
+     "case_id": "stale-11-local-unit",
+     "gold_claim_id": "c2",
+     "claim_type": "port",
+     "kind": "missed",
+     "expected": "stale",
+     "got": null,
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": null,
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8117@spirrow-magickit-mcp-local.service"
+     ],
+     "source": null,
+     "claim_id": null
+    },
+    {
+     "run": 2,
+     "case_id": "stale-12-upstreams",
+     "gold_claim_id": "c1",
+     "claim_type": "port",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8005@src/magickit/config.py",
+      "port:8005@.env.example"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 3,
+     "case_id": "stale-01-api-ports",
+     "gold_claim_id": "c2",
+     "claim_type": "port",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "verified",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [
+      "port:8000@config/magickit_config.yaml"
+     ],
+     "gold_evidence_keys": [
+      "port:8114@src/magickit/config.py"
+     ],
+     "source": "deterministic",
+     "claim_id": 2
+    },
+    {
+     "run": 3,
+     "case_id": "stale-06-commands",
+     "gold_claim_id": "c2",
+     "claim_type": "command",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:magickit",
+      "entry:magickit-mcp"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 3,
+     "case_id": "stale-08-architecture",
+     "gold_claim_id": "c1",
+     "claim_type": "architecture",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "env:PATH@DatabaseConfig",
+      "env:MAGICKIT_DB_PATH"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 3,
+     "case_id": "stale-08-architecture",
+     "gold_claim_id": "c2",
+     "claim_type": "architecture",
+     "kind": "missed",
+     "expected": "stale",
+     "got": null,
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": null,
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8113@config/magickit_config.yaml",
+      "port:8114@config/magickit_config.yaml"
+     ],
+     "source": null,
+     "claim_id": null
+    },
+    {
+     "run": 3,
+     "case_id": "stale-09-paths",
+     "gold_claim_id": "c1",
+     "claim_type": "path",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8113@config/magickit_config.yaml"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 3,
+     "case_id": "stale-09-paths",
+     "gold_claim_id": "c2",
+     "claim_type": "path",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:python -m magickit.main"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 3,
+     "case_id": "stale-10-links",
+     "gold_claim_id": "c1",
+     "claim_type": "link",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "tool:deploy_request"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    },
+    {
+     "run": 3,
+     "case_id": "stale-10-links",
+     "gold_claim_id": "c2",
+     "claim_type": "link",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": [
+      4,
+      4
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "entry:python -m magickit.mcp_server"
+     ],
+     "source": "llm",
+     "claim_id": 2
+    },
+    {
+     "run": 3,
+     "case_id": "stale-11-local-unit",
+     "gold_claim_id": "c2",
+     "claim_type": "port",
+     "kind": "missed",
+     "expected": "stale",
+     "got": null,
+     "gold_anchor": [
+      4,
+      4
+     ],
+     "predicted_anchor": null,
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8117@spirrow-magickit-mcp-local.service"
+     ],
+     "source": null,
+     "claim_id": null
+    },
+    {
+     "run": 3,
+     "case_id": "stale-12-upstreams",
+     "gold_claim_id": "c1",
+     "claim_type": "port",
+     "kind": "wrong_label",
+     "expected": "stale",
+     "got": "unverifiable",
+     "gold_anchor": [
+      3,
+      3
+     ],
+     "predicted_anchor": [
+      3,
+      3
+     ],
+     "predicted_evidence_keys": [],
+     "gold_evidence_keys": [
+      "port:8005@src/magickit/config.py",
+      "port:8005@.env.example"
+     ],
+     "source": "llm",
+     "claim_id": 1
+    }
+   ],
+   "per_claim": [
+    {
+     "case_id": "stale-01-api-ports",
+     "claim": "c1",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-01-api-ports",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-02-deploy-request",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-02-deploy-request",
+     "claim": "c5",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-03-post-message",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-03-post-message",
+     "claim": "c4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-04-approve-rollback",
+     "claim": "c5",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "claim": "c4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-05-tasks",
+     "claim": "c5",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-06-commands",
+     "claim": "c1",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-06-commands",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-07-behavior",
+     "claim": "c1",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-07-behavior",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-08-architecture",
+     "claim": "c1",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-08-architecture",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-09-paths",
+     "claim": "c1",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-09-paths",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-10-links",
+     "claim": "c1",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-10-links",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-11-local-unit",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-11-local-unit",
+     "claim": "extra:parameter@4-4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 0,
+     "fp": 3
+    },
+    {
+     "case_id": "stale-12-upstreams",
+     "claim": "c1",
+     "split": "dev",
+     "runs": 3,
+     "stale": 0,
+     "tp": 0,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-13-github",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-13-github",
+     "claim": "c4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-14-phases",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "stale-14-phases",
+     "claim": "c4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    },
+    {
+     "case_id": "trap-01-open-parameters",
+     "claim": "c2",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 0,
+     "fp": 3
+    },
+    {
+     "case_id": "trap-01-open-parameters",
+     "claim": "c4",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 0,
+     "fp": 3
+    },
+    {
+     "case_id": "trap-02-duplicate-tool",
+     "claim": "c3",
+     "split": "dev",
+     "runs": 3,
+     "stale": 3,
+     "tp": 3,
+     "fp": 0
+    }
+   ]
+  },
+  "holdout_final_confirmable": {
+   "confirmable": false,
+   "reason": "no holdout case"
+  }
+ }
+}
