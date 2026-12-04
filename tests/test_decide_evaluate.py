@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from verimend.db import connection, migrate
-from verimend.decide.evaluate import joined_decisions, main, measure_run
+from verimend.decide.evaluate import candidate_rows, joined_decisions, main, measure_run
 
 SCHEMA = Path(__file__).parent / "data" / "lexora_decisions_schema.sql"
 
@@ -91,7 +91,8 @@ def full_lexora_db(path: Path, rows: list[tuple]) -> Path:
 
 
 def add_run(conn, started: str, finished: str | None, calls: dict | None) -> int:
-    stats = {"mend": {"decide": {"mode": "observe", "skipped": {}, "calls": calls}}} if calls is not None else {}
+    decide = {"mode": "observe", "skipped": {}, "calls": calls, "calls_complete": True}
+    stats = {"mend": {"decide": decide}} if calls is not None else {}
     return conn.execute(
         "INSERT INTO crawl_run (started_at, finished_at, status, stats_json) VALUES (?, ?, 'ok', ?)",
         (started, finished, json.dumps(stats)),
@@ -195,7 +196,7 @@ def test_the_run_filter_keeps_other_runs_out(measured) -> None:
     assert {j.decision_id for j in joined_decisions(conn, lexora, run)} == {"d-1", "d-2", "d-3", "p-1"}
     assert {j.decision_id for j in joined_decisions(conn, lexora, other)} == {"r2-1"}
     m = measure_run(conn, lexora, other)
-    assert not m.calls_recorded and m.stages["drift"].calls_reconcile is None
+    assert not m.calls_recorded and m.calls_status == "absent" and m.stages["drift"].calls_reconcile is None
     assert m.stages["drift"].answer_tokens.input_total == 7
     # the same window: an id of another run is a candidate for this one, which is why it is only a candidate
     assert "r2-1" in measure_run(conn, lexora, run).stages["drift"].unmatched_candidates
@@ -212,7 +213,7 @@ def test_reconcile_fails_when_the_counts_disagree(measured) -> None:
     conn, lexora, run, _ = measured
     conn.execute(
         "UPDATE crawl_run SET stats_json = ? WHERE id = ?",
-        (json.dumps({"mend": {"decide": {"calls": {"drift": {"attempts": 9, "no_id": 1}}}}}), run),
+        (json.dumps({"mend": {"decide": {"calls": {"drift": {"attempts": 9, "no_id": 1}}, "calls_complete": True}}}), run),
     )
     m = measure_run(conn, lexora, run)
     assert m.stages["drift"].calls_reconcile is False
@@ -237,3 +238,23 @@ def test_main_prints_one_report_per_run(measured, capsys) -> None:
     report = json.loads(capsys.readouterr().out)
     assert [r["run_id"] for r in report] == [run, other]
     assert report[0]["stages"]["drift"]["lexora_missing"] == ["d-missing"]
+
+
+@pytest.mark.parametrize("flag", [{"calls_complete": False}, {}])
+def test_partial_counts_are_not_reported_as_the_run_total(measured, flag) -> None:
+    """PR #20 gate: counters that began after the run's first rows are a partial count, not the run's."""
+    conn, lexora, run, _ = measured
+    decide = {"calls": {"drift": {"attempts": 0, "no_id": 0}, "patch_risk": {"attempts": 0, "no_id": 0}}, **flag}
+    conn.execute("UPDATE crawl_run SET stats_json = ? WHERE id = ?", (json.dumps({"mend": {"decide": decide}}), run))
+    m = measure_run(conn, lexora, run)
+    assert m.calls_status == "partial" and not m.calls_recorded
+    for stage in m.stages.values():
+        assert (stage.attempts, stage.no_id, stage.calls_reconcile) == (None, None, None)
+    assert m.stages["drift"].distinct_ids == 4  # the rows are still reported
+
+
+def test_a_shared_candidate_scan_gives_the_same_report(measured) -> None:
+    conn, lexora, run, other = measured
+    scan = candidate_rows(lexora)
+    for r in (run, other):
+        assert measure_run(conn, lexora, r, candidates=scan) == measure_run(conn, lexora, r)

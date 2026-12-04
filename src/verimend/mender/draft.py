@@ -617,6 +617,8 @@ class MendPass:
     decide_skipped: dict[str, int] = field(default_factory=lambda: dict.fromkeys((OUT_SKIP_DRIFT, OUT_SKIP_MAPPING), 0))
     # /v1/decide calls of this pass, {stage: {attempts, no_id}}; empty without a decider
     decide_calls: dict[str, dict[str, int]] = field(default_factory=dict)
+    # the run's ``decision`` rows when this pass began (decides whether the run's call total is complete)
+    decision_rows_before: int = 0
 
 
 def mend_stale(
@@ -634,6 +636,13 @@ def mend_stale(
     ).fetchall()
     texts = {(d.repo, d.path): d for d in documents}
     passed = MendPass()
+    (passed.decision_rows_before,) = conn.execute(
+        """
+        SELECT count(*) FROM decision AS d JOIN verdict AS v ON v.id = d.verdict_id JOIN claim AS c ON c.id = v.claim_id
+        WHERE c.run_id = ?
+        """,
+        (run_id,),
+    ).fetchone()
     decider = mender.decider
     stage1 = {}
     calls_before = {stage: dict(c) for stage, c in decider.calls.items()} if decider is not None else {}
@@ -793,12 +802,27 @@ def _record(conn: sqlite3.Connection, run_id: int, passed: MendPass, mender: Men
     if mender.decider is not None:
         # ``calls`` is the run's total over every pass (re-runs add to it), so it
         # stays comparable with the run's ``decision`` rows, which re-runs keep.
-        before = stats.get("mend", {}).get("decide", {}).get("calls", {})
+        # ``calls_complete`` says whether every pass that wrote those rows was
+        # counted: a run whose rows predate its counters (a pass without a
+        # decider, or before counting existed) stays incomplete for good, and
+        # its total is then a partial count that cannot be reconciled with the
+        # rows -- pinned by tests/test_decide_wiring.py::test_a_run_with_uncounted_rows_is_never_complete.
+        prior = stats.get("mend", {}).get("decide", {})
+        before = prior.get("calls")
+        if before is None:
+            before, complete = {}, passed.decision_rows_before == 0
+        else:
+            complete = prior.get("calls_complete") is True
         calls = {
             stage: {k: before.get(stage, {}).get(k, 0) + n for k, n in counts.items()}
             for stage, counts in passed.decide_calls.items()
         }
-        mend["decide"] = {"mode": mender.decider.mode, "skipped": dict(passed.decide_skipped), "calls": calls}
+        mend["decide"] = {
+            "mode": mender.decider.mode,
+            "skipped": dict(passed.decide_skipped),
+            "calls": calls,
+            "calls_complete": complete,
+        }
     for kept in ("prs", "findings_only"):  # publish's record of the run
         if kept in stats.get("mend", {}):
             mend[kept] = stats["mend"][kept]

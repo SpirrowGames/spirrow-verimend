@@ -82,6 +82,7 @@ def test_observe_records_both_stages_and_changes_nothing(conn) -> None:
         "mode": "observe",
         "skipped": {"skip_drift": 0, "skip_mapping": 0},
         "calls": {"drift": {"attempts": 1, "no_id": 0}, "patch_risk": {"attempts": 1, "no_id": 0}},
+        "calls_complete": True,
     }
 
 
@@ -153,6 +154,54 @@ def test_calls_add_up_over_the_passes_of_a_run(conn) -> None:
     }
     mend_stale(conn, run, _docs(), _mender(FakeClient(), decider=decider("observe", FakeDecide())))  # nothing left
     assert _mend_stats(conn, run)["decide"]["calls"]["drift"]["attempts"] == 2  # kept, not reset
+
+
+def test_a_run_counted_from_its_first_pass_is_complete(conn) -> None:
+    run = _run(conn)
+    _stale(conn, run, fact_ids=[_fact(conn, run)])
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
+    assert _mend_stats(conn, run)["decide"]["calls_complete"] is True
+    mend_stale(conn, run, _docs(), _mender(FakeClient(), decider=decider("observe", FakeDecide())))  # nothing left
+    assert _mend_stats(conn, run)["decide"]["calls_complete"] is True
+
+
+def _uncounted_run(conn, productive: bool) -> int:
+    """A run whose decision rows were written before any counter (PR #20 gate): rows, no ``calls``."""
+    run = _run(conn)
+    fact = _fact(conn, run)
+    _stale(conn, run, fact_ids=[fact])
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
+    (stats_json,) = conn.execute("SELECT stats_json FROM crawl_run WHERE id = ?", (run,)).fetchone()
+    stats = json.loads(stats_json)
+    del stats["mend"]["decide"]["calls"], stats["mend"]["decide"]["calls_complete"]  # the pre-counter shape
+    conn.execute("UPDATE crawl_run SET stats_json = ? WHERE id = ?", (json.dumps(stats), run))
+    conn.commit()
+    if productive:
+        _stale(conn, run, anchor=(6, 6), fact_ids=[fact])  # work for the next pass
+    return run
+
+
+@pytest.mark.parametrize("productive", [False, True])
+def test_a_run_with_uncounted_rows_is_never_complete(conn, productive) -> None:
+    run = _uncounted_run(conn, productive)
+    llm = FakeClient(FIX) if productive else FakeClient()
+    mend_stale(conn, run, _docs(), _mender(llm, decider=decider("observe", FakeDecide())))
+    decide = _mend_stats(conn, run)["decide"]
+    assert decide["calls_complete"] is False
+    assert decide["calls"]["drift"]["attempts"] == (1 if productive else 0)  # this pass only: partial
+    mend_stale(conn, run, _docs(), _mender(FakeClient(), decider=decider("observe", FakeDecide())))
+    assert _mend_stats(conn, run)["decide"]["calls_complete"] is False  # stays incomplete
+
+
+def test_a_pass_without_a_decider_leaves_the_next_count_incomplete(conn) -> None:
+    run = _run(conn)
+    fact = _fact(conn, run)
+    _stale(conn, run, fact_ids=[fact])
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
+    mend_stale(conn, run, _docs(), _mender(FakeClient()))  # decide off: the record is dropped
+    _stale(conn, run, anchor=(6, 6), fact_ids=[fact])
+    mend_stale(conn, run, _docs(), _mender(FakeClient(FIX), decider=decider("observe", FakeDecide())))
+    assert _mend_stats(conn, run)["decide"]["calls_complete"] is False
 
 
 def test_the_patch_row_and_the_draft_are_one_transaction(conn) -> None:

@@ -24,6 +24,10 @@ correlation id crosses the wire), so the Lexora -> local direction gives
 **candidates** only: Verimend-policy answering rows inside the run's time
 window whose id no local row holds (another run's id in the same window is one,
 ``tests/test_decide_evaluate.py::test_the_run_filter_keeps_other_runs_out``).
+The call counts are reported only for a run whose every pass was counted
+(``stats.mend.decide.calls_complete``): a run with rows written before its
+counters reports ``calls_status = "partial"`` and no attempts or reconciliation,
+``tests/test_decide_evaluate.py::test_partial_counts_are_not_reported_as_the_run_total``.
 
 Read-only on both databases: Lexora's file is opened ``mode=ro`` on its own connection.
 """
@@ -216,8 +220,11 @@ class RunMeasure:
     started_at: str
     finished_at: str | None
     window_end: str  # finished_at, or the time of measuring for a run that has not finished
-    calls_recorded: bool
+    calls_recorded: bool  # True only when calls_status == "complete"
     stages: dict[str, StageMeasure]
+    # "complete": every pass of the run was counted; "partial": some rows predate
+    # the counters, so the total is not the run's and is not reported; "absent": no counters
+    calls_status: str = "absent"
 
 
 def _parse_time(value: str) -> datetime | None:
@@ -232,14 +239,48 @@ def _error_kind(error: str) -> str:
     return error.split(":", 1)[0]
 
 
+def candidate_rows(lexora_db: Path | str) -> list[tuple[str, str, str]]:
+    """``(decision_id, policy, timestamp)`` of every Verimend-policy answering row -- the candidate scan.
+
+    Only these three columns are read (no answer payloads), and ``main`` reads them once
+    for all the runs it reports. The time window is applied in Python, not in SQL:
+    Lexora's ``timestamp`` is TEXT and its offsets need not be spelled alike
+    (``Z`` / ``+00:00``), so each is parsed before it is compared -- a ``Z`` row in the
+    window is a candidate, ``tests/test_decide_evaluate.py::test_measure_counts_calls_rows_and_lexora_apart``.
+    """
+    lexora = _open_ro(lexora_db)
+    try:
+        return lexora.execute(
+            "SELECT decision_id, policy, timestamp FROM decisions WHERE shadow_of IS NULL AND policy IN (?, ?)",
+            (POLICY_DRIFT, POLICY_PATCH_RISK),
+        ).fetchall()
+    finally:
+        lexora.close()
+
+
 def measure_run(
-    conn: sqlite3.Connection, lexora_db: Path | str, run_id: int, *, now: datetime | None = None
+    conn: sqlite3.Connection,
+    lexora_db: Path | str,
+    run_id: int,
+    *,
+    now: datetime | None = None,
+    candidates: list[tuple[str, str, str]] | None = None,
 ) -> RunMeasure:
-    """The observe-run report for one run (thread T-verimend-decide-observe msg-357 / msg-359)."""
+    """The observe-run report for one run (thread T-verimend-decide-observe msg-357 / msg-359).
+
+    ``candidates`` is a ``candidate_rows`` scan to reuse across runs; read here when not given.
+    """
     started_at, finished_at, stats_json = conn.execute(
         "SELECT started_at, finished_at, stats_json FROM crawl_run WHERE id = ?", (run_id,)
     ).fetchone()
-    calls = json.loads(stats_json or "{}").get("mend", {}).get("decide", {}).get("calls")
+    decide = json.loads(stats_json or "{}").get("mend", {}).get("decide", {})
+    calls = decide.get("calls")
+    if calls is None:
+        calls_status = "absent"
+    elif decide.get("calls_complete") is True:
+        calls_status = "complete"
+    else:
+        calls, calls_status = None, "partial"
     stages = {stage: StageMeasure() for stage in STAGES}
     local = _local_rows(conn, run_id)
     ids_by_stage: dict[str, set[str]] = {stage: set() for stage in STAGES}
@@ -259,12 +300,9 @@ def measure_run(
     lexora = _open_ro(lexora_db)
     try:
         answering, shadows = _lexora_rows(lexora, all_ids)
-        window = lexora.execute(
-            f"SELECT {_LEXORA_COLUMNS} FROM decisions WHERE shadow_of IS NULL AND policy IN (?, ?)",
-            (POLICY_DRIFT, POLICY_PATCH_RISK),
-        ).fetchall()
     finally:
         lexora.close()
+    window = candidate_rows(lexora_db) if candidates is None else candidates
     for stage, m in stages.items():
         m.outcomes = dict(sorted(outcomes.get(stage, Counter()).items()))
         ids = sorted(ids_by_stage.get(stage, set()))
@@ -286,13 +324,13 @@ def measure_run(
     start, end = _parse_time(started_at), _parse_time(window_end)
     if start is not None and end is not None:
         known = set(all_ids)
-        for row in map(lambda r: LexoraRow(*r), window):
-            at = _parse_time(row.timestamp)
-            if at is not None and start <= at <= end and row.decision_id not in known:
-                stages[POLICY_STAGE[row.policy]].unmatched_candidates.append(row.decision_id)
+        for decision_id, policy, timestamp in window:
+            at = _parse_time(timestamp)
+            if at is not None and start <= at <= end and decision_id not in known:
+                stages[POLICY_STAGE[policy]].unmatched_candidates.append(decision_id)
         for m in stages.values():
             m.unmatched_candidates.sort()
-    return RunMeasure(run_id, started_at, finished_at, window_end, calls is not None, stages)
+    return RunMeasure(run_id, started_at, finished_at, window_end, calls_status == "complete", stages, calls_status)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -304,7 +342,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     conn = _open_ro(args.verimend_db)
     try:
-        report: list[dict[str, Any]] = [asdict(measure_run(conn, args.lexora_db, run)) for run in args.run_ids]
+        scan = candidate_rows(args.lexora_db)  # once for every run reported
+        report: list[dict[str, Any]] = [
+            asdict(measure_run(conn, args.lexora_db, run, candidates=scan)) for run in args.run_ids
+        ]
     finally:
         conn.close()
     json.dump(report, sys.stdout, ensure_ascii=False, indent=2)
