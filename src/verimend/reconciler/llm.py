@@ -26,9 +26,22 @@ Per claim:
    dropped. A ``stale`` *or* ``verified`` left with no ``fact_ids`` is
    downgraded to ``unverifiable`` (``evidence.downgraded = true``): a verdict
    with no evidence is not kept in either direction.
-4. The verdict is written with ``method = llm`` and evidence
-   ``{"judge": "llm", "tier", "fact_ids", "reason"[, "downgraded"]}``, and
-   committed per claim, so whatever stops the stage later keeps it.
+4. **Open-signature guard** (``_open_signature_guard``). A ``stale`` on a
+   ``parameter`` claim with a ``{tool, param}`` subject is downgraded to
+   ``unverifiable`` (``evidence.downgraded = true``, ``evidence.downgrade_reason
+   = "open_parameters"``) when every fact id left after step 3 is a
+   ``tool_schema`` fact of that tool whose ``open_parameters`` is not False and
+   whose ``parameters`` does not list the param. Such a list is not known to be
+   complete (the collector's ``mcp_schema`` extractor sets ``open_parameters``
+   false only for a closed signature), so the param missing from it proves
+   nothing -- and it was the stale's only evidence. One fact of any other kind
+   among the evidence, another tool's schema, or a schema that lists the param
+   keeps the stale: an explicit contradiction is not cancelled by an
+   incomplete list (tests/test_reconciler_llm.py::
+   test_open_signature_guard_keeps_a_stale_with_other_evidence).
+5. The verdict is written with ``method = llm`` and evidence
+   ``{"judge": "llm", "tier", "fact_ids", "reason"[, "downgraded"][, "downgrade_reason"]}``,
+   and committed per claim, so whatever stops the stage later keeps it.
 
 Lexora failures follow ``verimend.llm_policy`` with the claim as the unit.
 **Every failure of this stage makes the run ``partial``, never ``failed``**:
@@ -73,6 +86,7 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import Any
 
+from verimend.claims import SubjectError, ToolParameterSubject, parse_subject
 from verimend.collector.facts import canonical_json
 from verimend.extractor.client import LexoraClient, LLMClient
 from verimend.llm_policy import (
@@ -234,7 +248,7 @@ class JudgeSession:
             return ClaimFailure(claim.id, exc.error)
         self.streaks.transient = 0
         self.streaks.permanent_schema = 0  # a well-formed response; see Streaks
-        return _guard(parsed, candidates, self.tier, claim.id)
+        return _open_signature_guard(_guard(parsed, candidates, self.tier, claim.id), claim, candidates)
 
     def _abort(self, reason: str, at_claim: int, *, cause: BaseException | None = None, **extra: Any) -> None:
         """Stop the stage: ``{reason, at_claim[, retry_after_s][, status]}``. Raises in strict mode.
@@ -334,6 +348,48 @@ def _guard(parsed: dict[str, Any], candidates: Sequence[FactDoc], tier: str, cla
         result = "unverifiable"
         evidence["downgraded"] = True
     return Judgment(result, evidence)
+
+
+OPEN_PARAMETERS = "open_parameters"
+
+
+def _open_signature_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequence[FactDoc]) -> Judgment:
+    """Downgrade a stale whose only evidence is the param missing from an incomplete parameter list.
+
+    Applies to a ``parameter`` claim with a ``{tool, param}`` subject judged
+    ``stale``, and only when its ``fact_ids`` (after ``_guard``) are not empty
+    and every one of them is a ``tool_schema`` fact of the same tool with
+    ``open_parameters`` not False and the param not among ``parameters``.
+    Anything else is returned unchanged.
+    """
+    if judgment.result != "stale" or claim.claim_type != "parameter":
+        return judgment
+    try:
+        subject = parse_subject(claim.claim_type, claim.subject_json)
+    except SubjectError:
+        return judgment
+    if not isinstance(subject, ToolParameterSubject):
+        return judgment
+    by_id = {f.id: f for f in candidates}
+    cited = [by_id[i] for i in judgment.evidence["fact_ids"]]
+    if not cited or not all(_incomplete_list_without(f, subject) for f in cited):
+        return judgment
+    log.warning(
+        "claim %s: stale rests only on %r missing from an open signature of %r, downgraded to unverifiable",
+        claim.id, subject.param, subject.tool,
+    )
+    return Judgment("unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": OPEN_PARAMETERS})
+
+
+def _incomplete_list_without(fact: FactDoc, subject: ToolParameterSubject) -> bool:
+    """``fact`` is the tool's schema, its parameter list is not known complete, and the param is not in it."""
+    content = fact.content
+    if fact.kind != "tool_schema" or content.get("tool") != subject.tool:
+        return False
+    if content.get("open_parameters") is False:
+        return False
+    names = {p.get("name") for p in content.get("parameters") or [] if isinstance(p, dict)}
+    return subject.param not in names
 
 
 def render_claim(claim: ClaimToJudge, candidates: Sequence[FactDoc]) -> str:
