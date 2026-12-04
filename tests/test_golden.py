@@ -359,3 +359,96 @@ def test_run_oracle_reports_a_stale_with_its_fact_keys(tmp_path: Path) -> None:
     assert result.predictions[0].result == "stale"
     assert result.predictions[0].evidence_fact_keys == ["tool:run"]
     assert result.score.total.stale_tp == 1
+
+
+def test_run_oracle_predictions_carry_the_claim_id_and_the_method(tmp_path: Path) -> None:
+    result = run_oracle(load_case(_write_case(tmp_path)))
+    # c1 is checked (deterministic verdict), c2 is a port the checker defers here (no verdict row).
+    assert [p.method for p in result.predictions] == ["deterministic", None]
+    assert [p.source for p in result.predictions] == ["deterministic", "none"]
+    assert all(isinstance(p.claim_id, int) for p in result.predictions)
+
+
+# ---------------------------------------------------------------- split
+
+
+def test_split_defaults_to_dev(tmp_path: Path) -> None:
+    assert load_case(_write_case(tmp_path)).split == "dev"
+
+
+def test_split_holdout_is_read(tmp_path: Path) -> None:
+    gold = {**_gold_with(), "split": "holdout"}
+    assert load_case(_write_case(tmp_path, gold=gold)).split == "holdout"
+
+
+@pytest.mark.parametrize("value", ["test", "", None, "Holdout"])
+def test_split_other_values_are_a_broken_case(tmp_path: Path, value: Any) -> None:
+    gold = {**_gold_with(), "split": value}
+    with pytest.raises(GoldenCaseError, match="split"):
+        load_case(_write_case(tmp_path, gold=gold))
+
+
+# --------------------------------------------------- stale fp / fn items
+
+
+def _items(items) -> list[tuple]:
+    return [(i.gold_claim_id, i.kind, i.expected, i.got, i.source) for i in items]
+
+
+def test_stale_items_name_each_fp_and_fn_with_its_kind(tmp_path: Path) -> None:
+    gold = _gold_with()
+    gold["claims"].append(
+        {"id": "c2", "anchor": [4, 4], "claim_type": "port", "subject": {"polarity": "current", "port": 8080},
+         "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:8113"]}
+    )
+    case = load_case(_write_case(tmp_path, gold=gold))
+    s = score(
+        case,
+        [
+            {**_pred([3, 3], "parameter", "stale", ["tool:run"]), "method": "llm", "claim_id": 7},  # wrong_label
+            {**_pred([4, 4], "port", "stale", ["tool:run"]), "method": "deterministic"},  # wrong_evidence
+            {**_pred([1, 1], "path", "stale", []), "method": "llm"},  # extra
+        ],
+        "final",
+    )
+    assert _items(s.stale_fp_items) == [
+        ("c1", "wrong_label", "verified", "stale", "llm"),
+        ("c2", "wrong_evidence", "stale", "stale", "deterministic"),
+        (None, "extra", None, "stale", "llm"),
+    ]
+    assert _items(s.stale_fn_items) == [("c2", "wrong_evidence", "stale", "stale", "deterministic")]
+    assert s.stale_tp_items == []
+    assert (len(s.stale_fp_items), len(s.stale_fn_items)) == (s.total.stale_fp, s.total.stale_fn)
+    assert s.stale_fp_items[0].claim_id == 7
+    assert s.stale_fp_items[0].predicted_evidence_keys == ("tool:run",)
+    assert s.stale_fp_items[2].predicted_anchor == (1, 1) and s.stale_fp_items[2].gold_anchor is None
+
+
+def test_stale_items_missed_and_not_stale_fn(case: GoldenCase) -> None:
+    missed = score(case, [_pred([3, 3], "parameter", "verified")], "final")
+    assert _items(missed.stale_fn_items) == [("c2", "missed", "stale", None, None)]
+    deferred = score(case, [_pred([3, 3], "parameter", "verified"), _pred([4, 4], "port", None)], "final")
+    assert _items(deferred.stale_fn_items) == [("c2", "wrong_label", "stale", "deferred", "none")]
+    assert deferred.stale_fp_items == []
+
+
+def test_stale_tp_is_recorded_as_a_match(case: GoldenCase) -> None:
+    s = score(case, [_pred([3, 3], "parameter", "verified"), _pred([4, 4], "port", "stale", ["port:8113"])], "final")
+    assert _items(s.stale_tp_items) == [("c2", "match", "stale", "stale", None)]
+    assert s.stale_fp_items == [] and s.stale_fn_items == []
+
+
+def test_combine_concatenates_the_stale_items(case: GoldenCase) -> None:
+    a = score(case, [_pred([3, 3], "parameter", "stale", ["tool:run"])], "final")
+    b = score(case, [_pred([4, 4], "port", "stale", ["port:8113"])], "final")
+    combined = Score.combine([a, b])
+    assert combined.stale_fp_items == a.stale_fp_items + b.stale_fp_items
+    assert combined.stale_fn_items == a.stale_fn_items + b.stale_fn_items
+    assert combined.stale_tp_items == b.stale_tp_items
+    assert len(combined.stale_fp_items) == combined.total.stale_fp
+    assert len(combined.stale_fn_items) == combined.total.stale_fn
+
+
+def test_a_prediction_with_an_unknown_method_is_rejected(case: GoldenCase) -> None:
+    with pytest.raises(ValueError):
+        score(case, [{**_pred([3, 3], "parameter", "verified"), "method": "heavy"}], "final")

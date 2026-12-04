@@ -6,7 +6,9 @@ A case is one directory under ``eval/golden/``:
 ``facts.json``  a frozen snapshot of facts, ``[{key, source_kind, source_ref, content}]``.
                 Frozen on purpose: facts read from a live repository would move
                 under the labels and rot them.
-``gold.json``   ``{claims, non_claims, injected_invalid}`` -- the labels
+``gold.json``   ``{split?, claims, non_claims, injected_invalid}`` -- the labels.
+                ``split`` is ``"dev"`` (the default when omitted) or ``"holdout"``:
+                holdout cases are kept out of tuning and evaluated once.
 
 Every gold claim carries **two** labels, because the pipeline has two places
 where an answer can be right:
@@ -60,6 +62,13 @@ FinalLabel = Literal["verified", "stale", "unverifiable"]
 DeterministicLabel = Literal["verified", "stale", "deferred"]
 Layer = Literal["deterministic", "final"]
 Result = Literal["verified", "stale", "unverifiable", "deferred"]
+Split = Literal["dev", "holdout"]
+Method = Literal["deterministic", "llm"]
+# Where a prediction's answer came from: ``verdict.method``, or "none" when the
+# claim has no verdict row (deferred). Nothing else exists: an unexpected
+# ``method`` stops the measurement (``verimend.eval.e2e._predictions``).
+Source = Literal["deterministic", "llm", "none"]
+StaleKind = Literal["extra", "wrong_label", "wrong_evidence", "missed", "match"]
 
 DEFERRED = "deferred"
 ORACLE_MODEL = "golden-oracle"
@@ -106,18 +115,30 @@ class InjectedInvalid(_Model):
 
 
 class _GoldFile(_Model):
+    split: Split = "dev"
     claims: Annotated[list[GoldClaim], Field(min_length=1)]
     non_claims: list[NonClaim] = []
     injected_invalid: list[InjectedInvalid] = []
 
 
 class Prediction(_Model):
-    """One claim the pipeline produced. ``result`` None means no verdict (= deferred)."""
+    """One claim the pipeline produced. ``result`` None means no verdict (= deferred).
+
+    ``claim_id`` (the ``claim.id`` row) and ``method`` (``verdict.method``) are
+    filled by the end-to-end run; hand-made predictions may leave them None.
+    """
 
     anchor: tuple[Line, Line]
     claim_type: ClaimType
     result: Result | None
     evidence_fact_keys: list[str] = []
+    claim_id: int | None = None
+    method: Method | None = None
+
+    @property
+    def source(self) -> Source | None:
+        """``none`` without a verdict, else ``method`` (None if the prediction did not record it)."""
+        return "none" if self.result is None else self.method
 
 
 @dataclass(frozen=True)
@@ -126,6 +147,7 @@ class GoldenCase:
     path: Path
     doc_lines: tuple[str, ...]
     repo: str
+    split: Split
     facts: tuple[GoldFact, ...]
     claims: tuple[GoldClaim, ...]
     non_claims: tuple[NonClaim, ...]
@@ -162,6 +184,7 @@ def load_case(path: Path | str) -> GoldenCase:
         path=path,
         doc_lines=lines,
         repo=_repo_of(path.name, facts),
+        split=gold.split,
         facts=facts,
         claims=tuple(gold.claims),
         non_claims=tuple(gold.non_claims),
@@ -278,6 +301,39 @@ class Mismatch:
     detail: str = ""
 
 
+@dataclass(frozen=True)
+class StaleItem:
+    """One stale false positive or false negative, with what the scorer knows of its cause.
+
+    ``kind`` for a false positive (the prediction said stale):
+      ``extra``          no gold claim was paired with the prediction
+      ``wrong_label``    paired, but the gold label is not stale
+      ``wrong_evidence`` the gold label is stale too, but no evidence key is shared
+    and for a false negative (the gold label is stale):
+      ``missed``         no prediction was paired with the gold claim
+      ``wrong_label``    paired, but the prediction is not stale
+      ``wrong_evidence`` the prediction is stale, but shares no evidence key
+
+    A ``wrong_evidence`` pair is one fp item and one fn item, as it is one of
+    each in the counts. A true positive is recorded too, as ``match``, so that
+    per-claim tables can count it. ``source`` is the prediction's (``Prediction.source``);
+    None for ``missed``.
+    """
+
+    case_id: str
+    gold_claim_id: str | None
+    claim_type: str
+    kind: StaleKind
+    expected: str | None
+    got: str | None
+    gold_anchor: tuple[int, int] | None
+    predicted_anchor: tuple[int, int] | None
+    predicted_evidence_keys: tuple[str, ...]
+    gold_evidence_keys: tuple[str, ...]
+    source: Source | None
+    claim_id: int | None
+
+
 @dataclass
 class Score:
     """Scores of one layer. Combine cases with ``Score.combine``.
@@ -296,6 +352,10 @@ class Score:
     non_claim_hits: int = 0
     mismatches: list[Mismatch] = field(default_factory=list)
     missed: list[tuple[str, str]] = field(default_factory=list)
+    # One item per counted stale fp / fn: len(stale_fp_items) == total.stale_fp.
+    stale_fp_items: list[StaleItem] = field(default_factory=list)
+    stale_fn_items: list[StaleItem] = field(default_factory=list)
+    stale_tp_items: list[StaleItem] = field(default_factory=list)
 
     @property
     def stale_precision(self) -> float | None:
@@ -327,6 +387,9 @@ class Score:
             out.non_claim_hits += s.non_claim_hits
             out.mismatches.extend(s.mismatches)
             out.missed.extend(s.missed)
+            out.stale_fp_items.extend(s.stale_fp_items)
+            out.stale_fn_items.extend(s.stale_fn_items)
+            out.stale_tp_items.extend(s.stale_tp_items)
         return out
 
 
@@ -367,6 +430,8 @@ def score(gold: GoldenCase, predicted: Sequence[Prediction | dict[str, Any]], la
         if gi not in pair:
             out.missed.append((gold.id, g.id))
             counts.stale_fn = int(expected == "stale")
+            if counts.stale_fn:
+                out.stale_fn_items.append(_item(gold, g, None, "missed", expected, None))
         else:
             counts.matched = 1
             p = preds[pair[gi]]
@@ -374,9 +439,17 @@ def score(gold: GoldenCase, predicted: Sequence[Prediction | dict[str, Any]], la
             evidence_hit = bool(set(p.evidence_fact_keys) & set(g.evidence_keys))
             if got == "stale" and expected == "stale" and evidence_hit:
                 counts.stale_tp = 1
+                out.stale_tp_items.append(_item(gold, g, p, "match", expected, got))
             else:
                 counts.stale_fp = int(got == "stale")
                 counts.stale_fn = int(expected == "stale")
+                both_stale = counts.stale_fp and counts.stale_fn
+                if counts.stale_fp:
+                    kind = "wrong_evidence" if both_stale else "wrong_label"
+                    out.stale_fp_items.append(_item(gold, g, p, kind, expected, got))
+                if counts.stale_fn:
+                    kind = "wrong_evidence" if both_stale else "wrong_label"
+                    out.stale_fn_items.append(_item(gold, g, p, kind, expected, got))
             if got == expected and (got != "stale" or evidence_hit):
                 counts.agree = 1
             else:
@@ -395,7 +468,27 @@ def score(gold: GoldenCase, predicted: Sequence[Prediction | dict[str, Any]], la
             extra = Counts(stale_fp=1)
             out.total.add(extra)
             out._type(p.claim_type).add(extra)
+            out.stale_fp_items.append(_item(gold, None, p, "extra", None, "stale"))
     return out
+
+
+def _item(
+    case: GoldenCase, g: GoldClaim | None, p: Prediction | None, kind: StaleKind, expected: str | None, got: str | None
+) -> StaleItem:
+    return StaleItem(
+        case_id=case.id,
+        gold_claim_id=None if g is None else g.id,
+        claim_type=(g or p).claim_type,  # type: ignore[union-attr]
+        kind=kind,
+        expected=expected,
+        got=got,
+        gold_anchor=None if g is None else g.anchor,
+        predicted_anchor=None if p is None else p.anchor,
+        predicted_evidence_keys=() if p is None else tuple(p.evidence_fact_keys),
+        gold_evidence_keys=() if g is None else tuple(g.evidence_keys),
+        source=None if p is None else p.source,
+        claim_id=None if p is None else p.claim_id,
+    )
 
 
 # ------------------------------------------------------------------ oracle
@@ -450,27 +543,29 @@ def run_oracle(case: GoldenCase) -> OracleResult:
         reconcile(conn, run_id)
 
         verdicts = {
-            row[0]: (row[1], json.loads(row[2]))
+            row[0]: (row[1], json.loads(row[2]), row[3])
             for row in conn.execute(
-                "SELECT v.claim_id, v.result, v.evidence_json FROM verdict AS v JOIN claim AS c ON c.id = v.claim_id"
+                "SELECT v.claim_id, v.result, v.evidence_json, v.method FROM verdict AS v JOIN claim AS c ON c.id = v.claim_id"
                 " WHERE c.run_id = ?",
                 (run_id,),
             )
         }
         predictions = []
         for claim_id, c in zip(gold_ids, case.claims):
-            result, evidence = verdicts.get(claim_id, (None, {}))
+            result, evidence, method = verdicts.get(claim_id, (None, {}, None))
             predictions.append(
                 Prediction(
                     anchor=c.anchor,
                     claim_type=c.claim_type,
                     result=result,
                     evidence_fact_keys=[key_of[i] for i in evidence.get("fact_ids", [])],
+                    claim_id=claim_id,
+                    method=method,
                 )
             )
         injected = []
         for claim_id, i in zip(injected_ids, case.injected_invalid):
-            result, evidence = verdicts.get(claim_id, (None, {}))
+            result, evidence, _ = verdicts.get(claim_id, (None, {}, None))
             injected.append(InjectedOutcome(i.note, result, evidence.get("error")))
         (stats_json,) = conn.execute("SELECT stats_json FROM crawl_run WHERE id = ?", (run_id,)).fetchone()
         totals = json.loads(stats_json)["reconcile"]
