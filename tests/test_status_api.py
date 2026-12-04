@@ -87,11 +87,18 @@ def test_an_id_outside_sqlite_integer_range_is_404(tmp_path: Path, run_id: int) 
 
 
 @pytest.mark.parametrize("run_id", [2**63 - 1, -(2**63)])
-def test_an_id_at_the_sqlite_integer_bounds_is_queried_and_404(tmp_path: Path, run_id: int) -> None:
+def test_a_row_at_the_sqlite_integer_bounds_is_returned(tmp_path: Path, run_id: int) -> None:
     db = tmp_path / "v.sqlite3"
     migrate(db)
+    with connection(db) as conn:
+        conn.execute(
+            "INSERT INTO crawl_run (id, started_at, status) VALUES (?, ?, ?)",
+            (run_id, "2026-12-05T00:00:00+00:00", "succeeded"),
+        )
     with _client(db) as client:
-        assert client.get(f"/runs/{run_id}").status_code == 404
+        response = client.get(f"/runs/{run_id}")
+    assert response.status_code == 200
+    assert response.json()["id"] == run_id
 
 
 @pytest.mark.parametrize(
