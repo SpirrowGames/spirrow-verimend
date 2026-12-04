@@ -200,3 +200,55 @@ def test_eval_cli_on_an_empty_golden_set_says_so_and_exits_non_zero(tmp_path, ca
     assert eval_cli.main(["--root", str(tmp_path)]) != 0
     assert f"no golden cases under {tmp_path}" in capsys.readouterr().err
     assert no_score == []
+
+
+# ------------------------------------------- claim id and verdict method
+
+
+def test_final_predictions_carry_the_claim_id_and_the_verdict_method() -> None:
+    recording = json.loads(RECORDED_FINAL.read_text(encoding="utf-8"))
+    case = load_case(GOLDEN_DIR / recording["case"])
+    s, _ = session(Replay(recording), strict=True)
+    result = run_e2e(case, s, _judge(JudgeReplay(recording)))
+    assert [p.claim_id for p in result.final_predictions] == [p.claim_id for p in result.predictions]
+    # The judge only answers claims the checkers left without a verdict; a checker's verdict keeps its method.
+    for before, after in zip(result.predictions, result.final_predictions):
+        if before.source == "none":
+            assert after.source == "llm"
+        else:
+            assert (after.source, after.result) == ("deterministic", before.result)
+    assert {p.source for p in result.predictions} == {"deterministic", "none"}
+    assert all(isinstance(p.claim_id, int) for p in result.final_predictions)
+
+
+def _bare_db(method: str | None):
+    """claim / verdict tables without migration 0002's CHECK, so that an unexpected method can be stored."""
+    import sqlite3
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute(
+        "CREATE TABLE claim (id INTEGER PRIMARY KEY, run_id INTEGER, anchor_start INTEGER, anchor_end INTEGER, claim_type TEXT)"
+    )
+    conn.execute(
+        "CREATE TABLE verdict (id INTEGER PRIMARY KEY, claim_id INTEGER, result TEXT, method TEXT, evidence_json TEXT)"
+    )
+    conn.execute("INSERT INTO claim VALUES (1, 1, 3, 3, 'port')")
+    conn.execute("INSERT INTO verdict VALUES (1, 1, 'stale', ?, '{}')", (method,))
+    return conn
+
+
+@pytest.mark.parametrize("method", ["heavy", "", None, "LLM"])
+def test_predictions_refuses_an_unexpected_verdict_method(method) -> None:
+    from verimend.eval.e2e import _predictions
+
+    with pytest.raises(ValueError, match="verdict.method"):
+        _predictions(_bare_db(method), 1, {})
+
+
+@pytest.mark.parametrize("method", ["deterministic", "llm"])
+def test_predictions_reads_the_two_known_methods(method) -> None:
+    from verimend.eval.e2e import _predictions
+
+    (p,) = _predictions(_bare_db(method), 1, {})
+    assert (p.claim_id, p.method, p.source, p.result) == (1, method, method, "stale")

@@ -30,8 +30,12 @@ Each `doc.md` was written for this set. The drift in it is deliberate.
 eval/golden/<case-id>/
   doc.md      the document; anchors are 1-based inclusive line ranges into it
   facts.json  [{key, source_kind, source_ref, content}]
-  gold.json   {claims, non_claims, injected_invalid}
+  gold.json   {split?, claims, non_claims, injected_invalid}
 ```
+
+`split` is `"dev"` (the default when the field is omitted) or `"holdout"`. Improvements are
+tuned on the dev cases only. A holdout case is evaluated once, on a frozen implementation,
+and is never used for tuning (thread `T-verimend-stale-precision-to-90`).
 
 In the JSON files every fact, claim and other record sits on its own line, so a
 change to one label shows up in a diff as a change to one line.
@@ -73,3 +77,36 @@ compares the predictions with that layer's labels.
 `run_oracle(case)` loads the facts and the gold subjects into an in-memory database,
 along with the `injected_invalid` claims. It then runs `reconcile()` and scores the
 result on the deterministic layer.
+
+## Running the evaluation
+
+`python -m verimend.eval` (needs `VERIMEND_LEXORA_URL`) runs every case through the
+extractor, the checkers and the LLM judge, and scores the `deterministic` and `final`
+layers.
+
+| flag | effect |
+|---|---|
+| `--split dev\|holdout\|all` | which cases (default `all`). With `all`, the totals are also given per split. |
+| `--repeat N` | N runs. Each run is reported, then all of them pooled. |
+| `--json PATH` | writes the predictions of every run (anchor, type, result, evidence keys, `claim_id`, `method`) and the scores, including every stale fp / fn item. |
+| `--rescore PATH` | scores the predictions saved by `--json` against the current labels, without calling Lexora. Every selected case must be in every saved run, under the split it has now. Every saved verdict must name its `method`, and a prediction without a verdict must name none; any other file is refused. |
+
+Every precision and recall is printed with tp / fp / fn and its denominator, for example
+`P=86.4% (19/22)`. A zero denominator prints `n/a`. When holdout cases are selected, the report
+also says whether the pooled final-layer holdout precision is confirmable. It is not
+confirmable when fewer than 15 stale predictions (tp+fp) were made over all runs, whatever
+the ratio.
+
+Each stale false positive and false negative is listed with a `kind`:
+
+- false positive: `extra` (paired with no gold claim), `wrong_label` (the gold label is not
+  stale), `wrong_evidence` (gold stale too, but no evidence key shared)
+- false negative: `missed` (no prediction paired), `wrong_label` (the prediction is not
+  stale), `wrong_evidence`
+
+Each item also has a `source`, which is the prediction's `verdict.method` (`deterministic` or
+`llm`), or `none` when the claim has no verdict. Any other `method` stops the measurement with
+an error. The report ends with a per-claim table showing, over the runs, how often each claim
+was predicted stale and how many of those were tp and fp. Repeated runs of one case are not
+independent examples.
+

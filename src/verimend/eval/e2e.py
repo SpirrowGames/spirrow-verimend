@@ -30,6 +30,7 @@ from verimend.extractor import Document, ExtractionSession, extract_documents
 from verimend.reconciler import JudgeSession, judge_deferred, reconcile
 
 DOC_PATH = "doc.md"
+KNOWN_METHODS = frozenset({"deterministic", "llm"})  # = the CHECK on verdict.method (migration 0002)
 
 
 @dataclass(frozen=True)
@@ -90,12 +91,24 @@ def run_e2e(case: GoldenCase, session: ExtractionSession, judge: JudgeSession | 
 
 
 def _predictions(conn: sqlite3.Connection, run_id: int, key_of: dict[int, str]) -> list[Prediction]:
+    """The run's claims with their verdicts, in claim order.
+
+    Each prediction carries its ``claim.id`` and ``verdict.method``. ``method``
+    is read, never inferred: a verdict whose method is neither ``deterministic``
+    nor ``llm`` raises ``ValueError`` and stops the measurement rather than be
+    counted under a guessed origin
+    (tests/test_eval_e2e.py::test_predictions_refuses_an_unexpected_verdict_method).
+    """
     predictions = []
     for row in conn.execute(
-        "SELECT c.anchor_start, c.anchor_end, c.claim_type, v.result, v.evidence_json"
+        "SELECT c.id AS claim_id, c.anchor_start, c.anchor_end, c.claim_type, v.id AS verdict_id, v.result, v.method,"
+        " v.evidence_json"
         " FROM claim AS c LEFT JOIN verdict AS v ON v.claim_id = c.id WHERE c.run_id = ? ORDER BY c.id",
         (run_id,),
     ):
+        method = row["method"]
+        if row["verdict_id"] is not None and method not in KNOWN_METHODS:
+            raise ValueError(f"claim {row['claim_id']}: verdict.method {method!r} is not one of {sorted(KNOWN_METHODS)}")
         evidence = json.loads(row["evidence_json"]) if row["evidence_json"] else {}
         predictions.append(
             Prediction(
@@ -103,6 +116,8 @@ def _predictions(conn: sqlite3.Connection, run_id: int, key_of: dict[int, str]) 
                 claim_type=row["claim_type"],
                 result=row["result"],
                 evidence_fact_keys=[key_of[i] for i in evidence.get("fact_ids", []) if i in key_of],
+                claim_id=row["claim_id"],
+                method=method,
             )
         )
     return predictions
