@@ -306,3 +306,22 @@ def test_a_writable_ancestor_is_refused(tmp_path: Path, mode: int) -> None:
         state = parent / "spirrow-verimend"
     assert _run_script(state).returncode == 1
     assert not state.exists()
+
+
+@posix
+def test_a_sticky_writable_ancestor_above_the_parent_is_accepted(tmp_path: Path) -> None:
+    """Gate round 2 advisory: an explicit sticky, world-writable ancestor (like /tmp), not the host's own /tmp.
+
+    Above the parent, sticky + writable is allowed: nobody else can swap the entry
+    below it, and that entry's owner is checked next.
+    """
+    os.chmod(tmp_path, 0o700)
+    sticky = tmp_path / "sticky"
+    sticky.mkdir()
+    os.chmod(sticky, 0o1777)
+    (sticky / "sub").mkdir(mode=0o700)
+    state = sticky / "sub" / "spirrow-verimend"
+    result = _run_script(state)
+    assert result.returncode == 0, result.stderr
+    assert stat.S_IMODE(os.stat(state).st_mode) == 0o710
+    assert stat.S_IMODE(os.stat(state / "verimend.lock").st_mode) == 0o640

@@ -21,6 +21,7 @@ from verimend.db import connection
 from verimend.extractor import session_from_settings
 from verimend.ops import LockBusy, run_lock
 from verimend.mender import PublishConfig, mend_stage_failed, mender_from_settings, publish_prs
+from verimend.mender.escalation import MODE_OFF, EscalationConfig, escalate_run
 from verimend.pipeline import run_pipeline
 from verimend.reconciler import judge_from_settings
 from verimend.db import migrate as run_migrations
@@ -122,6 +123,10 @@ def _run(settings, repos: list[str] | None) -> int:
 
     run_migrations(settings.db_path)
     checkout = github_checkout(settings.github_base_url, settings.clone_timeout_s)
+    escalation = EscalationConfig.from_settings(settings)
+    escalate = None
+    if escalation.mode != MODE_OFF:
+        escalate = lambda c, run_id, status: escalate_run(c, run_id, status, escalation)  # noqa: E731
     with connection(settings.db_path) as conn:
         result = run_pipeline(
             conn,
@@ -132,6 +137,7 @@ def _run(settings, repos: list[str] | None) -> int:
             make_judge=lambda: judge_from_settings(settings),
             make_mender=lambda: mender_from_settings(settings),
             publish=lambda c, run_id: publish_prs(c, run_id, PublishConfig.from_settings(settings, targets)),
+            escalate=escalate,
         )
     print(f"crawl_run {result.run_id}: {result.status}")
     print(json.dumps(result.stats, indent=2, ensure_ascii=False))

@@ -8,6 +8,8 @@ Read-only by construction: the database is opened with SQLite's
 (``verimend.ops.liveness``), and ``abandoned`` is true only when
 ``status == "running"`` and ``liveness == "dead"`` -- ``unknown`` never makes a
 run abandoned (tests/test_status_api.py::test_abandoned_only_when_running_and_dead).
+``escalation`` is ``stats_json.escalation`` (M4 (c1)) or ``None``
+(tests/test_status_api.py::test_escalation_is_returned_whole_or_none).
 """
 
 from __future__ import annotations
@@ -103,4 +105,17 @@ def read_run(conn: sqlite3.Connection, run_id: int | None, judge: Liveness = liv
         if identity is None
         else {"boot_id": identity.boot_id, "pid": identity.pid, "pid_starttime": identity.pid_starttime},
         "stats_summary": summarize(stats),
+        "escalation": escalation(stats),
     }
+
+
+def escalation(stats: Any) -> dict[str, Any] | None:
+    """``stats.escalation`` as recorded (M4 (c1)), or ``None`` when the run has none (``VERIMEND_ESCALATE=off``).
+
+    Returned whole, unlike ``stats_summary``: it is four small fields, and the
+    reasons are what a caller such as ``get_reconciliation_status`` needs to read.
+    """
+    if not isinstance(stats, dict) or not isinstance(stats.get("escalation"), dict):
+        return None
+    record = stats["escalation"]
+    return {key: record.get(key) for key in ("needed", "reasons", "path", "error")}

@@ -3,7 +3,7 @@
 M3a: ``mend_stale`` drafts ``verdict.patch_draft`` for the stale verdicts of a
 run, through Lexora's ``mender_tier``.
 M3b: ``publish_prs`` turns the drafts into one branch and pull request per repository.
-Escalations are not here yet.
+M4 (c1): ``escalation.escalate_run`` writes one summary per run locally (no posting).
 """
 
 from verimend.mender.draft import (

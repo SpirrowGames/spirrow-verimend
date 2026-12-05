@@ -73,6 +73,7 @@ def test_latest_and_by_id(tmp_path: Path) -> None:
         "finished_at": "2026-12-05T01:00:00+00:00",
         "process": {"boot_id": "boot", "pid": 1, "pid_starttime": 2},
         "stats_summary": {"targets": {"a/b": 0}, "mend": {"prs": 2, "mode": "dry_run"}},
+        "escalation": None,
     }
 
 
@@ -164,3 +165,17 @@ def test_every_route_is_a_read() -> None:
     assert {r.path for r in routes} == {"/health", "/runs/latest", "/runs/{run_id}"}
     for route in routes:
         assert route.methods <= {"GET", "HEAD"}, route.path
+
+
+def test_escalation_is_returned_whole_or_none(tmp_path: Path) -> None:
+    """M4 (c1): ``stats.escalation`` comes back as recorded; a run without one (``off``) has ``None``."""
+    db = tmp_path / "v.sqlite3"
+    migrate(db)
+    record = {"needed": True, "reasons": ["run_status", "findings_only"], "path": "/x/run-1__escalation.md",
+              "error": None}
+    with_one = _insert(db, "partial", stats={"targets": {}, "escalation": record}, finished="2026-12-05T01:00:00+00:00")
+    without = _insert(db, "succeeded", stats={"targets": {}}, finished="2026-12-05T02:00:00+00:00")
+    with _client(db) as client:
+        assert client.get(f"/runs/{with_one}").json()["escalation"] == record
+        assert client.get("/runs/latest").json()["escalation"] is None
+        assert client.get(f"/runs/{without}").json()["escalation"] is None
