@@ -40,7 +40,10 @@ night is skipped. It cannot read the database (0600, group unchanged).
 `deploy/install_state.py` sets this up. It is the only procedure that changes
 the owner or mode of the state directory, the lock or the DB, and it never
 replaces the lock file: re-running it while a run holds the lock keeps the
-inode, so the exclusion holds. It opens every path without following links
+inode, so the exclusion holds. It walks down from `/` to the state directory
+one component at a time without following any symlink (every ancestor must be
+root-owned and not writable by others unless sticky like `/tmp`; the parent
+not writable by others at all), opens every file the same way,
 and changes attributes through those descriptors only; any check failure
 (symlink, hard link, FIFO, directory in place of a file) exits 1 without
 changing an existing inode's owner or mode. If it created the lock before

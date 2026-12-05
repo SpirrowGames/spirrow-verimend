@@ -23,8 +23,12 @@ Two stages:
 1. Required creation and checks. The state directory is created with
    ``mkdir(dir_fd=parent)`` only if it is missing (``EEXIST`` from a
    concurrent creation is fine), and the lock with ``O_CREAT|O_EXCL`` mode
-   0600 only if it is missing. Every path is then opened with ``O_NOFOLLOW``
-   relative to the already-open directory descriptor and checked with
+   0600 only if it is missing. The parent is reached from ``/`` one
+   component at a time with ``O_NOFOLLOW`` (no symlink on the path is
+   followed; every ancestor is root-owned and not writable by others unless
+   sticky, the parent not writable by others at all). Every path is then
+   opened with ``O_NOFOLLOW`` relative to the already-open directory
+   descriptor and checked with
    ``fstat``: a regular file with one link (a directory for STATE_DIR). The
    attributes of anything that already existed are not changed in this stage.
 2. Changes through descriptors only (``fchown`` / ``fchmod``), after every
@@ -69,17 +73,50 @@ class StateError(RuntimeError):
     """A check failed; existing inodes were not changed."""
 
 
+_DIR_NOFOLLOW = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+
+
 def _open_parent(state_dir: Path) -> int:
-    parent = state_dir.parent
-    fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    """Open STATE_DIR's parent by walking down from ``/`` one component at a time.
+
+    Each component is opened with ``O_NOFOLLOW`` relative to the previous
+    descriptor, so no symlink anywhere on the path is followed
+    (tests/test_install_state.py::test_a_symlink_in_an_ancestor_is_refused).
+    Every directory on the way must be owned by root (or the invoker) and:
+
+    - an ancestor above the parent may be writable by group/others only if it
+      is sticky (``/tmp``): then nobody else can swap the entry below it, and
+      that entry's own owner is checked next;
+    - the parent itself must not be writable by group/others at all, sticky
+      or not, since STATE_DIR is created in it
+      (tests/test_install_state.py::test_a_writable_ancestor_is_refused).
+    """
+    parts = state_dir.parent.parts  # state_dir is absolute; parts[0] is the root
+    fd = os.open(parts[0], _DIR_NOFOLLOW)
+    try:
+        names = parts[1:]
+        _check_ancestor(fd, parts[0], last=not names)
+        for i, name in enumerate(names):
+            try:
+                child = os.open(name, _DIR_NOFOLLOW, dir_fd=fd)
+            except OSError as exc:  # a symlink gives ELOOP or ENOTDIR
+                raise StateError(f"{name}: not a plain directory on the path ({exc.strerror})") from exc
+            os.close(fd)
+            fd = child
+            _check_ancestor(fd, name, last=i == len(names) - 1)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _check_ancestor(fd: int, name: str, *, last: bool) -> None:
     st = os.fstat(fd)
     if st.st_uid not in (0, os.geteuid()):
-        os.close(fd)
-        raise StateError(f"{parent}: not owned by root (uid {st.st_uid})")
-    if st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
-        os.close(fd)
-        raise StateError(f"{parent}: writable by group or others")
-    return fd
+        raise StateError(f"{name}: not owned by root (uid {st.st_uid})")
+    writable = st.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+    if writable and (last or not st.st_mode & stat.S_ISVTX):
+        raise StateError(f"{name}: writable by group or others")
 
 
 def _open_state_dir(parent_fd: int, name: str) -> int:
@@ -88,7 +125,7 @@ def _open_state_dir(parent_fd: int, name: str) -> int:
     except FileExistsError:
         pass  # existing, or created concurrently: the checked open below decides
     try:
-        fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent_fd)
+        fd = os.open(name, _DIR_NOFOLLOW, dir_fd=parent_fd)
     except OSError as exc:  # a symlink gives ELOOP or ENOTDIR
         raise StateError(f"{name}: not a plain directory ({exc.strerror})") from exc
     if not stat.S_ISDIR(os.fstat(fd).st_mode):

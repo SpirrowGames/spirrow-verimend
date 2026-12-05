@@ -268,3 +268,41 @@ def test_a_group_writable_parent_is_refused(tmp_path: Path) -> None:
     state = tmp_path / "spirrow-verimend"
     assert _run_script(state).returncode == 1
     assert not state.exists()
+
+
+@posix
+def test_a_symlink_in_an_ancestor_is_refused(tmp_path: Path) -> None:
+    """Gate round 1: STATE_DIR given through an intermediate symlink to another tree."""
+    os.chmod(tmp_path, 0o700)
+    victim = tmp_path / "victim"
+    (victim / "ssh").mkdir(parents=True, mode=0o755)
+    os.chmod(victim, 0o755)
+    attacker = tmp_path / "attacker"
+    attacker.mkdir(mode=0o700)
+    (attacker / "link").symlink_to(victim)
+    before = _attrs(victim / "ssh")
+
+    assert _run_script(attacker / "link" / "ssh").returncode == 1
+
+    assert _attrs(victim / "ssh") == before
+    assert not (victim / "ssh" / "verimend.lock").exists()
+
+
+@posix
+@pytest.mark.parametrize("mode", [0o777, 0o1777])
+def test_a_writable_ancestor_is_refused(tmp_path: Path, mode: int) -> None:
+    """Non-sticky writable ancestor above the parent: refused. The parent itself: refused even if sticky."""
+    os.chmod(tmp_path, 0o700)
+    if mode == 0o777:
+        open_dir = tmp_path / "open"
+        open_dir.mkdir()
+        os.chmod(open_dir, mode)
+        (open_dir / "sub").mkdir(mode=0o700)
+        state = open_dir / "sub" / "spirrow-verimend"
+    else:
+        parent = tmp_path / "sticky"
+        parent.mkdir()
+        os.chmod(parent, mode)
+        state = parent / "spirrow-verimend"
+    assert _run_script(state).returncode == 1
+    assert not state.exists()
