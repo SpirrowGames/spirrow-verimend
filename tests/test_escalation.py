@@ -226,17 +226,43 @@ def test_the_summary_carries_no_setting_value_error_detail_or_patch(conn, tmp_pa
     assert "`mend.prs.o/b.publish_error.push`" in text and "`extract.aborted`" in text
 
 
-def test_a_long_findings_list_is_cut_with_a_count(conn, tmp_path: Path) -> None:
-    run_id = _run(conn, "succeeded", {"targets": {"o/a": {}}})
-    ids = [_finding(conn, run_id, "o/a", "x" * 500, line=i + 1) for i in range(200)]
-    stats = {"targets": {"o/a": {}}, "mend": {"findings_only": {"o/a": ids}}}
+def _many(conn: sqlite3.Connection, kind: str) -> int:
+    run_id = _run(conn, "partial", {"targets": {}})
+    if kind == "findings":
+        ids = [_finding(conn, run_id, "o/a", "x" * 500, line=i + 1) for i in range(200)]
+        stats = {"targets": {"o/a": {}}, "mend": {"findings_only": {"o/a": ids}}}
+    elif kind == "findings_in_many_repos":
+        findings = {f"o/{'r' * 60}{i}": [_finding(conn, run_id, f"o/{'r' * 60}{i}", "y" * 300)] for i in range(150)}
+        stats = {"targets": {repo: {} for repo in findings}, "mend": {"findings_only": findings}}
+    elif kind == "repos":
+        stats = {"targets": {f"o/{'r' * 80}{i}": {} for i in range(600)},
+                 "mend": {"prs": {f"o/{'r' * 80}{i}": {"mode": "github", "applied": [1], "url": "https://x/" + "u" * 80}
+                                  for i in range(600)}}}
+    else:  # failures
+        stats = {"targets": {f"o/{'f' * 80}{i}": {"error": "e", "extractors": {"service_health": {"error": "e"}}}
+                             for i in range(600)}}
     conn.execute("UPDATE crawl_run SET stats_json = ? WHERE id = ?", (canonical_json(stats), run_id))
     conn.commit()
-    _, record = escalate_run(conn, run_id, "succeeded", _config(tmp_path))
+    return run_id
+
+
+@pytest.mark.parametrize("kind", ["findings", "findings_in_many_repos", "repos", "failures"])
+def test_the_summary_never_exceeds_the_limit(conn, tmp_path: Path, kind: str) -> None:
+    """Gate round 1 on #27: every section, its heading and the cut notice count against BODY_MAX_CHARS."""
+    run_id = _many(conn, kind)
+    _, record = escalate_run(conn, run_id, "partial", _config(tmp_path))
     text = Path(record["path"]).read_text(encoding="utf-8")
-    assert len(text) <= BODY_MAX_CHARS + 100
-    assert "ほか " in text and "件（切り詰め）" in text
+    assert len(text) <= BODY_MAX_CHARS
+    assert "件（切り詰め）" in text
+    assert text.startswith(f"# Verimend escalation: run {run_id}\n")
     assert "x" * 201 not in text  # one claim is at most CLAIM_MAX_CHARS
+
+
+def test_a_short_summary_has_no_cut_notice(conn, tmp_path: Path) -> None:
+    run_id = _with_findings(conn, "partial")
+    _, record = escalate_run(conn, run_id, "partial", _config(tmp_path))
+    text = Path(record["path"]).read_text(encoding="utf-8")
+    assert "切り詰め" not in text and "## findings_only" in text and "## リポジトリ" in text
 
 
 # --- the pipeline and the CLI --------------------------------------------------

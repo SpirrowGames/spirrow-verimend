@@ -27,6 +27,9 @@ PR URLs, artefact file names relative to its own directory, and the claim text
 of findings_only verdicts in code spans. It carries no setting value, no
 error detail and no patch
 (tests/test_escalation.py::test_the_summary_carries_no_setting_value_error_detail_or_patch).
+The whole text, headings and the cut notice included, is at most
+``BODY_MAX_CHARS`` (20,000) characters; what does not fit is cut in reading
+order and counted (tests/test_escalation.py::test_the_summary_never_exceeds_the_limit).
 
 ``stats.escalation`` = ``{needed, reasons, path, error}``. A summary that could
 not be saved is ``error``; it makes a ``succeeded`` run ``partial`` and leaves a
@@ -132,36 +135,82 @@ def escalate_run(
 def render_escalation(
     conn: sqlite3.Connection, run_id: int, status: str, stats: dict[str, Any], reasons: list[str]
 ) -> str:
+    """The summary text, at most ``BODY_MAX_CHARS`` characters in total, headings and the cut notice included.
+
+    (tests/test_escalation.py::test_the_summary_never_exceeds_the_limit)
+    """
     mend = stats.get("mend", {})
     prs = mend.get("prs", {})
     findings = mend.get("findings_only", {})
-    parts = [
-        f"# Verimend escalation: run {run_id}\n",
+    head = [
+        f"# Verimend escalation: run {run_id}",
+        "",
         f"- status: `{status}`",
         f"- reasons: {', '.join(f'`{r}`' for r in reasons)}",
-        f"- PR drafts: {len(pr_drafts(stats))}\n",
+        f"- PR drafts: {len(pr_drafts(stats))}",
     ]
-    failures = failure_locations(stats)
-    if failures:
-        parts.append("## 失敗の箇所\n")
-        parts.extend(f"- `{f}`" for f in failures)
-        parts.append("")
+    sections: list[tuple[str, list[str]]] = [
+        ("## 失敗の箇所\n", [f"- `{f}`" for f in failure_locations(stats)]),
+    ]
     repos = sorted(set(stats.get("targets", {})) | set(prs))
-    if repos:
-        parts.append("## リポジトリ\n")
-        parts.append("| repo | applied | skipped | findings_only | PR |")
-        parts.append("|---|---|---|---|---|")
-        for repo in repos:
-            record = prs.get(repo, {})
-            parts.append(
-                f"| {_code(repo)} | {len(record.get('applied', []))} | {len(record.get('skipped', []))} "
-                f"| {len(findings.get(repo, []))} | {_pr_cell(run_id, repo, record)} |"
-            )
-        parts.append("")
-    body = "\n".join(parts)
-    if any(findings.values()):
-        body += _render_findings(conn, run_id, findings, BODY_MAX_CHARS - len(body))
-    return body
+    sections.append((
+        "## リポジトリ\n\n| repo | applied | skipped | findings_only | PR |\n|---|---|---|---|---|",
+        [
+            f"| {_code(repo)} | {len(prs.get(repo, {}).get('applied', []))} "
+            f"| {len(prs.get(repo, {}).get('skipped', []))} | {len(findings.get(repo, []))} "
+            f"| {_pr_cell(run_id, repo, prs.get(repo, {}))} |"
+            for repo in repos
+        ],
+    ))
+    first = True
+    for repo in sorted(findings):
+        ids = findings[repo]
+        if not ids:
+            continue
+        heading = f"### {_code(repo)}: {len(ids)} 件（`{repo.replace('/', '__')}__findings.md`）\n"
+        if first:
+            heading = "## findings_only\n\n" + heading
+            first = False
+        sections.append((heading, [_finding_line(*row) for row in _claims(conn, run_id, ids)]))
+    return _assemble(head, sections, BODY_MAX_CHARS)
+
+
+def _finding_line(verdict_id: int, doc_path: str, start: int | None, end: int | None, text: str) -> str:
+    flat = text if len(text) <= CLAIM_MAX_CHARS else text[:CLAIM_MAX_CHARS] + "..."
+    where = doc_path if start is None or end is None else _where(doc_path, (start, end))
+    return f"- {_code(where)} (verdict {verdict_id}): {_code(flat)}"
+
+
+def _cut_notice(count: int) -> str:
+    return f"\nほか {count} 件（切り詰め）\n"
+
+
+def _assemble(head: list[str], sections: list[tuple[str, list[str]]], limit: int) -> str:
+    """``head``, then each section's heading and lines in order, never longer than ``limit``.
+
+    Room for the cut notice is kept back from the start (sized for every line
+    being cut), so the notice always fits. Once one line is cut, every later
+    line is cut too, so what is shown is a prefix in reading order. A heading
+    appears only with at least one of its lines.
+    """
+    total = sum(len(lines) for _, lines in sections)
+    budget = limit - len(_cut_notice(total))
+    out = "\n".join(head) + "\n"
+    if len(out) > budget:  # keeps the bound whatever the head holds
+        out = out[:budget]
+    cut = 0
+    for heading, lines in sections:
+        shown = False
+        for line in lines:
+            add = ("\n" + heading + "\n" if not shown else "") + line + "\n"
+            if cut or len(out) + len(add) > budget:
+                cut += 1
+                continue
+            out += add
+            shown = True
+    if cut:
+        out += _cut_notice(cut)
+    return out
 
 
 def failure_locations(stats: dict[str, Any]) -> list[str]:
@@ -197,35 +246,6 @@ def _pr_cell(run_id: int, repo: str, record: dict[str, Any]) -> str:
     if record.get("body_path"):
         return f"`{Path(record['body_path']).name}` (dry_run)"
     return f"`{record['reason']}`" if record.get("reason") else "-"
-
-
-def _render_findings(conn: sqlite3.Connection, run_id: int, findings: dict[str, list[int]], room: int) -> str:
-    """The findings_only claims, per repository, with the findings file each came from. Bounded by ``room``."""
-    lines = ["## findings_only\n"]
-    used = len(lines[0]) + 1
-    omitted = 0
-    for repo in sorted(findings):
-        ids = findings[repo]
-        if not ids:
-            continue
-        head = [f"### {_code(repo)}: {len(ids)} 件（`{repo.replace('/', '__')}__findings.md`）\n"]
-        for verdict_id, doc_path, start, end, text in _claims(conn, run_id, ids):
-            flat = text if len(text) <= CLAIM_MAX_CHARS else text[:CLAIM_MAX_CHARS] + "..."
-            where = doc_path if start is None or end is None else _where(doc_path, (start, end))
-            line = f"- {_code(where)} (verdict {verdict_id}): {_code(flat)}"
-            cost = len(line) + 1 + sum(len(h) + 1 for h in head)
-            if used + cost > room:
-                omitted += 1
-                continue
-            lines.extend(head)
-            head = []
-            lines.append(line)
-            used += cost
-        if not head:
-            lines.append("")
-    if omitted:
-        lines.append(f"ほか {omitted} 件（切り詰め）")
-    return "\n".join(lines) + "\n"
 
 
 def _claims(conn: sqlite3.Connection, run_id: int, ids: list[int]) -> list[tuple[int, str, int, int, str]]:
