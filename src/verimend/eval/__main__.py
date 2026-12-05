@@ -8,7 +8,8 @@ or any transient failure raises (no score is printed): see
 ``--repeat N`` makes N runs and reports each and their pool. ``--split`` picks
 the dev or the holdout cases (``gold.json`` ``split``). ``--json PATH`` writes
 the predictions and every stale fp / fn item. ``--rescore PATH`` scores the
-predictions saved by ``--json`` against the current labels, without Lexora.
+predictions saved by ``--json`` against the current labels, without Lexora;
+a PATH ending in ``.gz`` is read as gzip.
 See ``verimend.eval.runs``.
 """
 
@@ -37,7 +38,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--repeat", type=int, default=1, metavar="N", help="run the selected cases N times (default 1)")
     parser.add_argument("--json", metavar="PATH", help="write predictions and scores as JSON")
     parser.add_argument(
-        "--rescore", metavar="PATH", help="score the predictions saved in PATH (by --json) with the current labels; no Lexora"
+        "--rescore", metavar="PATH", help="score the predictions saved in PATH (by --json; .gz is read as gzip) with the current labels; no Lexora"
     )
     args = parser.parse_args(argv)
     if args.repeat < 1:
@@ -62,7 +63,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
 
     if args.rescore:
-        saved = runs_mod.from_json(json.loads(Path(args.rescore).read_text(encoding="utf-8")))
+        saved = runs_mod.read_file(args.rescore)
     else:
         saved = []
         settings = get_settings()

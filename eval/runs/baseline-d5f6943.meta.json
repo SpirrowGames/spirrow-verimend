@@ -1,0 +1,18 @@
+{
+  "file": "baseline-d5f6943.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "56cadfdc35d2f2d65b2d7aa5a4a02f56f16d684efeaff872f1459faa611b81dc",
+  "sha256_gz": "9416f7b10df9ead3e636bbb95f286cafd2776be3bf3a186bb8f3883e893fc54f",
+  "commit": "d5f6943131d6055e8b97c4fbbc28da3022d81e8d",
+  "command": "python -m verimend.eval --split dev --repeat 3 --json baseline-d5f6943.json",
+  "lexora_tier": "light",
+  "lexora_model": null,
+  "lexora_model_note": "not recorded: the eval CLI at d5f6943 does not write the model Lexora answered with",
+  "finished_at": "2026-12-04T15:11:44Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "cases": "dev, 23",
+  "runs": 3,
+  "final_stale_pooled": {"tp": 57, "fp": 9, "fn": 30, "precision": "57/66", "recall": "57/87"},
+  "final_stale_per_run": {"tp": 19, "fp": 3, "fn": 10, "note": "identical in runs 1, 2 and 3"},
+  "use": "the fixed dev baseline for condition (iii) of T-verimend-stale-precision-to-90 (msg-383, msg-419, msg-450): compare only after checking both sha256; never regenerate it"
+}

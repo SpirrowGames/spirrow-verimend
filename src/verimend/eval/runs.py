@@ -17,8 +17,11 @@ were made over all the runs, whatever the ratio
 
 from __future__ import annotations
 
+import gzip
+import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 from verimend.eval import golden
@@ -81,6 +84,27 @@ def to_json(runs: Sequence[Sequence[CaseRun]]) -> dict[str, Any]:
             for i, run in enumerate(runs, start=1)
         ],
     }
+
+
+def read_file(path: str | Path) -> list[list[CaseRun]]:
+    """Read a predictions file written by ``--json``, gzip-compressed when its name ends in ``.gz``.
+
+    The decompressed document goes through ``from_json`` like a plain one, so a
+    ``.gz`` file gets the same provenance checks
+    (tests/test_eval_saved_runs.py::test_cli_rescore_refuses_a_gz_file_with_inconsistent_provenance).
+    """
+    path = Path(path)
+    raw = path.read_bytes()
+    if path.suffix == ".gz":
+        try:
+            raw = gzip.decompress(raw)
+        except (OSError, EOFError) as exc:
+            raise RunsFileError(f"{path}: not a readable gzip file: {exc!r}") from exc
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RunsFileError(f"{path}: not a JSON document: {exc!r}") from exc
+    return from_json(data)
 
 
 def from_json(data: Any) -> list[list[CaseRun]]:
