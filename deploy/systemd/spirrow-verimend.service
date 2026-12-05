@@ -16,8 +16,10 @@ User=verimend
 Group=verimend
 WorkingDirectory=/opt/spirrow-verimend
 EnvironmentFile=/etc/spirrow-verimend/verimend.env
-StateDirectory=spirrow-verimend
-StateDirectoryMode=0750
+# The state directory is prepared once by deploy/install_state.py (owner,
+# group verimend-lock, 0710); no StateDirectory= here, so systemd never resets it.
+# UMask=0077: the DB, -wal and -shm this unit creates are 0600.
+UMask=0077
 ExecStart=/opt/spirrow-verimend/.venv/bin/verimend run
 # A run takes 67-110 min on the development host; past 3 h systemd kills the
 # whole control group (KillMode=control-group, the default), git children

@@ -216,6 +216,9 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
   - §3 の flock は Python 側で取る。ロックのパスは DB から導く（`<DB の実パスの親>/verimend.lock`）。`collect` / `run` / `publish` は最初にこれを取り、取れなければ exit 3 で crawl_run を作らない
   - crawl_run の登録と同じトランザクションで、登録したプロセスの `(boot_id, pid, pid_starttime)` を `crawl_run_process` に記録する。status API は DB の status をそのまま返し、別項目の `liveness`（`n/a` / `alive` / `dead` / `unknown`）を読むときに導く。`abandoned` は status=running かつ liveness=dead のときだけ。判定表は `verimend/ops/liveness.py`
   - 実行ユーザは `verimend`、DB は `/var/lib/spirrow-verimend/verimend.sqlite3`。timer は置くが enable しない（§8 の稼働基準）
+- M4 (b2-v) の実装メモ（`deploy/install_state.py`）:
+  - Magickit の deploy runner のユーザだけを group `verimend-lock` に入れ、deploy のあいだ `verimend.lock` の排他ロックを取らせる（人の判断 msg-431）。state ディレクトリは `verimend:verimend-lock` 0710、lock は 0640、DB・`-wal`・`-shm` は 0600（group は変えない）
+  - unit から `StateDirectory=` を外し（systemd が所有者を戻さないように）、`UMask=0077` を足す。所有者と mode を変えるのは `install_state.py` だけで、lock を置き換えない（inode を保つので、run が持つ排他は崩れない）。パスは `O_NOFOLLOW` で開き、検査がすべて通ってから記述子に対してだけ `fchown`/`fchmod` する
 
 ## 8. テスト戦略
 

@@ -15,18 +15,45 @@ the deploy (see "After the first deploy").
 |---|---|---|
 | code + venv | `/opt/spirrow-verimend` (`.venv/`, `config/targets.yaml`) | root, read-only to `verimend` |
 | environment | `/etc/spirrow-verimend/verimend.env` (from `systemd/verimend.env.example`) | `root:verimend` 0640 |
-| state (DB, run lock, mend artefacts) | `/var/lib/spirrow-verimend/` (`StateDirectory=`) | `verimend` 0750 |
-| database | `/var/lib/spirrow-verimend/verimend.sqlite3` | |
-| run lock | `/var/lib/spirrow-verimend/verimend.lock` (derived from the DB path, never configured) | |
+| state (DB, run lock, mend artefacts) | `/var/lib/spirrow-verimend/` (prepared by `install_state.py`, not `StateDirectory=`) | `verimend:verimend-lock` 0710 |
+| database (+ `-wal`, `-shm`) | `/var/lib/spirrow-verimend/verimend.sqlite3` | `verimend` 0600 (`UMask=0077` in both units) |
+| run lock | `/var/lib/spirrow-verimend/verimend.lock` (derived from the DB path, never configured) | `verimend:verimend-lock` 0640 |
 
 One system user, `verimend`, runs both units and every manual command. This is
 a requirement, not a convenience:
 
-- the run lock is per database; a process under another user could not open it;
+- the run lock is per database and the run creates and takes it as `verimend`;
 - the status API decides that a `running` run is `dead` when its
   `/proc/<pid>/stat` is gone (ENOENT). With `/proc` mounted `hidepid=`, another
   user's process is invisible and would look dead. The API and the run share
   the user, so they always see each other.
+
+### The deploy runner and `verimend-lock`
+
+The Magickit deploy runner's user is the only member of group `verimend-lock`
+(human ruling, msg-431 on T-verimend-m4-nightly-operation). It may pass
+through the state directory (0710: no listing) and open `verimend.lock` (0640)
+to take the same exclusive `flock` a run takes, for the whole of one deploy.
+While it holds it, a run started by the timer or by hand exits 3 and that
+night is skipped. It cannot read the database (0600, group unchanged).
+
+`deploy/install_state.py` sets this up. It is the only procedure that changes
+the owner or mode of the state directory, the lock or the DB, and it never
+replaces the lock file: re-running it while a run holds the lock keeps the
+inode, so the exclusion holds. It walks down from `/` to the state directory
+one component at a time without following any symlink (every ancestor must be
+root-owned and not writable by others unless sticky like `/tmp`; the parent
+not writable by others at all), opens every file the same way,
+and changes attributes through those descriptors only; any check failure
+(symlink, hard link, FIFO, directory in place of a file) exits 1 without
+changing an existing inode's owner or mode. If it created the lock before
+failing, that lock stays (root-owned 0600, so the runner's open fails and the
+deploy stops); fix the cause and run it again. Run it from the root-owned
+checkout, never from a copy `verimend` can write.
+
+If the step is forgotten, the run creates the lock itself as
+`verimend:verimend` 0600 (`UMask=0077`); the runner gets EACCES and the deploy
+stops before switching a release. It fails closed, never silently unlocked.
 
 ## Units
 
@@ -42,9 +69,12 @@ Logs go to journald: `journalctl -u spirrow-verimend -u spirrow-verimend-api`.
 ## Install
 
 ```sh
-sudo useradd --system --home-dir /var/lib/spirrow-verimend --shell /usr/sbin/nologin verimend
+sudo useradd --system --home-dir /var/lib/spirrow-verimend --no-create-home --shell /usr/sbin/nologin verimend
+sudo groupadd --system verimend-lock
+sudo usermod -aG verimend-lock <deploy-runner-user>   # the Magickit deploy runner's user, and nobody else
 sudo git clone https://github.com/SpirrowGames/spirrow-verimend.git /opt/spirrow-verimend
 cd /opt/spirrow-verimend && sudo uv sync --no-dev
+sudo /usr/bin/python3 -I deploy/install_state.py   # /var/lib/spirrow-verimend verimend verimend-lock
 sudo install -d -m 0750 -o root -g verimend /etc/spirrow-verimend
 sudo install -m 0640 -o root -g verimend deploy/systemd/verimend.env.example /etc/spirrow-verimend/verimend.env
 sudoedit /etc/spirrow-verimend/verimend.env      # set the upstream URLs
@@ -54,6 +84,11 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now spirrow-verimend-api.service
 # Do NOT enable spirrow-verimend.timer here (see below).
 ```
+
+On a host that already has `/var/lib/spirrow-verimend` (installed with the
+earlier `StateDirectory=` units), apply the same step: install the new unit
+files, `daemon-reload`, then run `deploy/install_state.py` as above. It may
+run while a run is in progress.
 
 ## Starting a run by hand
 
