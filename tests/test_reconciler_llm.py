@@ -14,7 +14,8 @@ from extractor_fakes import FakeClient, http, transport
 from verimend.collector.facts import canonical_json
 from verimend.db import connection, migrate
 from verimend.reconciler import JudgeAborted, JudgeConfigError, JudgeSession, judge_deferred, reconcile
-from verimend.reconciler.llm import validate_judgment
+from verimend.reconciler.llm import ClaimToJudge, validate_judgment
+from verimend.reconciler.retrieval import FactDoc
 from verimend.settings import Settings
 
 REPO = "SpirrowGames/spirrow-magickit"
@@ -454,3 +455,126 @@ def test_a_non_strict_abort_logs_the_cause_traceback(conn, caplog) -> None:
         _both_stages(conn, run, _judge(FakeClient(http(400), http(400), third)))
     (record,) = [r for r in caplog.records if r.getMessage().startswith("LLM judge aborted")]
     assert record.exc_info is not None and record.exc_info[1].__cause__ is third
+
+
+# ---------------------------------------------------- open-signature guard
+
+TOOL_SUBJECT = {"polarity": "current", "tool": "run_workflow", "param": "timeout"}
+
+
+def _schema(fact_id: int, tool: str = "run_workflow", params=("workflow",), open_parameters: Any = True) -> FactDoc:
+    content: dict[str, Any] = {
+        "extractor": "mcp_schema",
+        "tool": tool,
+        "parameters": None if params is None else [{"name": p} for p in params],
+    }
+    if open_parameters is not ...:
+        content["open_parameters"] = open_parameters
+    return FactDoc(fact_id, "tool_schema", content)
+
+
+def _param_claim(subject: Any = TOOL_SUBJECT) -> ClaimToJudge:
+    return ClaimToJudge(
+        1, REPO, "README.md", (4, 4), "run_workflow takes timeout", "parameter", json.dumps(subject)
+    )
+
+
+def _judged(candidates: list[FactDoc], fact_ids: list[int], result: str = "stale", subject: Any = TOOL_SUBJECT):
+    return _judge(FakeClient(answer(result, fact_ids))).judge(_param_claim(subject), candidates)
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        _schema(10),  # **kwargs / *args
+        _schema(10, open_parameters=None),  # the function could not be resolved
+        _schema(10, params=None, open_parameters=None),
+        _schema(10, open_parameters=...),  # a fact older than the key: unknown
+    ],
+    ids=["open", "null", "unresolved", "key-missing"],
+)
+def test_open_signature_guard_downgrades_a_stale_resting_only_on_an_open_list(schema: FactDoc) -> None:
+    judged = _judged([schema], [10])
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgraded"] is True
+    assert judged.evidence["downgrade_reason"] == "open_parameters"
+    assert judged.evidence["fact_ids"] == [10]
+
+
+def test_open_signature_guard_downgrades_when_every_cited_fact_is_an_open_list() -> None:
+    judged = _judged([_schema(10), _schema(11, params=("workflow", "name"))], [10, 11])
+    assert judged.result == "unverifiable" and judged.evidence["downgrade_reason"] == "open_parameters"
+
+
+def test_open_signature_guard_keeps_a_stale_with_other_evidence() -> None:
+    removed = FactDoc(11, "file", {"extractor": "changelog", "text": "run_workflow: the timeout parameter was removed"})
+    judged = _judged([_schema(10), removed], [10, 11])
+    assert judged.result == "stale"
+    assert "downgraded" not in judged.evidence and "downgrade_reason" not in judged.evidence
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        _schema(11, tool="notify"),  # another tool's schema
+        _schema(11, params=("workflow", "timeout")),  # a definition that lists the param
+        _schema(11, open_parameters=False),  # a closed definition
+    ],
+    ids=["other-tool", "lists-param", "closed"],
+)
+def test_open_signature_guard_keeps_a_stale_when_one_cited_fact_is_outside_the_condition(other: FactDoc) -> None:
+    judged = _judged([_schema(10), other], [10, 11])
+    assert judged.result == "stale" and "downgrade_reason" not in judged.evidence
+
+
+def test_open_signature_guard_keeps_a_stale_on_a_closed_signature() -> None:
+    judged = _judged([_schema(10, open_parameters=False)], [10])
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+def test_open_signature_guard_keeps_a_stale_when_the_list_has_the_param() -> None:
+    judged = _judged([_schema(10, params=("workflow", "timeout"))], [10])
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+def test_open_signature_guard_ignores_an_env_subject() -> None:
+    judged = _judged([_schema(10)], [10], subject={"polarity": "current", "env": "MAGICKIT_TIMEOUT"})
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+def test_open_signature_guard_ignores_another_claim_type() -> None:
+    claim = ClaimToJudge(1, REPO, "README.md", (4, 4), "run_workflow times out", "behavior", None)
+    judged = _judge(FakeClient(answer("stale", [10]))).judge(claim, [_schema(10)])
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+@pytest.mark.parametrize("result", ["verified", "unverifiable"])
+def test_open_signature_guard_touches_only_a_stale(result: str) -> None:
+    judged = _judged([_schema(10)], [10], result=result)
+    assert judged.result == result and "downgrade_reason" not in judged.evidence
+
+
+def test_open_signature_guard_leaves_an_evidence_less_stale_to_the_hallucination_guard() -> None:
+    judged = _judged([_schema(10)], [9999])
+    assert judged.result == "unverifiable" and judged.evidence["fact_ids"] == []
+    assert judged.evidence["downgraded"] is True and "downgrade_reason" not in judged.evidence
+
+
+def test_open_signature_guard_is_written_and_counted_through_the_stage(conn) -> None:
+    run = _run(conn)
+    fact = conn.execute(
+        "INSERT INTO fact (run_id, source_kind, source_ref, content, content_hash) VALUES (?, 'tool_schema', ?, ?, 'h')",
+        (
+            run,
+            f"{REPO}@abc:src/magickit/mcp/tools/workflow.py:40",
+            canonical_json(_schema(0).content),
+        ),
+    ).lastrowid
+    claim = _claim(conn, run, "run_workflow takes a timeout", "parameter", TOOL_SUBJECT)
+    conn.commit()
+    _both_stages(conn, run, _judge(FakeClient(answer("stale", [fact]))))
+    got, method, evidence = _verdict(conn, claim)
+    assert (got, method) == ("unverifiable", "llm")
+    assert evidence["downgrade_reason"] == "open_parameters" and evidence["fact_ids"] == [fact]
+    stats = _stats(conn, run)
+    assert stats["llm_downgraded"] == 1 and stats["llm_stale"] == 0

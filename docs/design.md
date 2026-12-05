@@ -154,6 +154,7 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
   - トークン化（決定的、形態素解析器なし）: NFKC で正規化 → 英数字と `_` `-` `.` `/` の連なりを小文字 1 トークン（前後の `.` `-` `/` は落とす。文末の `.` で `8113.` にならないように）→ ひらがな・カタカナ（長音符・半角カナを含む）・漢字（統合漢字と拡張 A）の連なりは文字 2-gram（1 文字だけならその 1 文字）→ それ以外は区切り。クエリとファクトに同じ関数を使う
   - LLM の入力: クレーム本文、`doc_path` と anchor の行、候補（`fact_id`、kind、content の JSON を 1 件 1500 文字で切る）。出力は `{result, fact_ids, reason}`（`reason` は 300 文字で切る）。外枠の違反（JSON でない、キーの過不足、未知の `result`、型違い）は違反の要約を添えて 1 回だけ再試行し、それでも失敗したら verdict を書かずに `deferred` のまま残す（`llm_failed` に `{claim_id, error:"schema"}`）
   - 幻覚ガード: 提示していない `fact_ids` は捨てる。捨てた後で `fact_ids` が空の `stale` **と `verified`** は `unverifiable` に降格し、`evidence.downgraded = true`。根拠の無い判定はどちらの向きでも残さない
+  - 開いたシグネチャのガード（幻覚ガードの後）: `parameter` クレームで subject が `{tool, param}`、結果が `stale`、かつ残った `fact_ids` が 1 件以上で **その全部が** 同じ tool の `tool_schema` ファクト（`open_parameters` が `false` でなく、`parameters` に param が無い）なら、`unverifiable` に降格し `evidence.downgraded = true`・`evidence.downgrade_reason = "open_parameters"`。完全と分かっていない一覧に無いことは反証にならない。根拠に別の種類のファクト・別の tool のファクト・param を載せた一覧・閉じたシグネチャが 1 件でもあれば stale のまま（明示的な反証を不完全な一覧で打ち消さない）。決定的段の `parameter`（tool）と同じ「`open_parameters == false` のときだけ一覧は完全」という意味を LLM の判定にも当てはめたもの
   - Lexora の失敗は 5.2 と同じ区分（`verimend/llm_policy.py`）で、単位はクレーム。**この段の失敗はどの区分でも run を `partial` にする（`failed` にはしない）**。抽出は成功しているので、`failed` にすると次の run でキャッシュが使えず全文書を抽出し直すことになる
     - 設定の誤り（401 / 403 / 404）: その場で段を止め、残りのクレームは呼ばずに `deferred`。`stats_json.reconcile.llm_config_error = {status, at_claim}`、`log.error`。決定的段の verdict と、それまでの LLM の verdict は残す
     - 一時的: 1 回だけ再試行し、失敗したらクレーム失敗（`deferred` のまま、`llm_failed`）。クレームをまたいで連続 3 回で打ち切り（`consecutive_transient_failures`）
@@ -201,6 +202,7 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
   - extractor: **Light**（高頻度・定型抽出）
   - reconciler: **Light**、根拠が拮抗する場合のみ **Heavy** で再判定
     - M2c では Heavy での再判定は未実装（Light のみ、`VERIMEND_RECONCILER_TIER`）。「拮抗」を決定的に定める材料がまだ無いので、Light での final 層の誤判定を見てから条件を決める
+    - final 層の誤判定を分類した結果（T-verimend-stale-precision-to-90 の計測 1、dev 23 件 × 3 回）でも未実装のまま。fp 3 件はどれも根拠が拮抗した例ではなく（開いたシグネチャの欠落を反証にした 2 件は 5.3 の決定的なガードで直し、残る 1 件は extractor の型の選び方）、「拮抗」の条件を作れる実例がまだ無い
   - mender（パッチ草案）: **Heavy**（件数少・品質優先）
 - vLLM の直接運用・スロット管理は Verimend の関心事から除外（Lexora の責務）
 
