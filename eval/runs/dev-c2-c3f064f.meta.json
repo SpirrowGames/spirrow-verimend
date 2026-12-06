@@ -1,0 +1,29 @@
+{
+  "file": "dev-c2-c3f064f.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "01fab8e8806d27890f667e82a5bec5fb6c270ef32a5526c557e761d144b2e423",
+  "sha256_gz": "78a93e3273eff602b089d6c24d46329f96ccc98585985726ace8de538841736d",
+  "commit": "c3f064f65b54e530634841ed373abf84f6ac1cd8",
+  "command": "python -m verimend.eval --split dev --repeat 3 --json c2-c3f064f.json",
+  "lexora_tier": "light",
+  "lexora_model": null,
+  "lexora_model_note": "not recorded: the eval CLI does not write the model Lexora answered with",
+  "finished_at": "2026-12-06T15:17:17Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "cases": "dev, 23",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 60,
+    "fp": 0,
+    "fn": 27,
+    "precision": "60/60",
+    "recall": "60/87"
+  },
+  "final_stale_per_run": {
+    "tp": 20,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "C2 side of the PR-C2 comparison (msg-473): main fcd2ff0 plus the extractor prompt line for a variable assigned a port number. Judged against the fixed C1 criterion P=57/60, R=57/87."
+}

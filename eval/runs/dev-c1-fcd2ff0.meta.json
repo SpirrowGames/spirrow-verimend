@@ -1,0 +1,29 @@
+{
+  "file": "dev-c1-fcd2ff0.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "d223fde906b09ce2a8c7a4cd04346c46ddb2c50127d8ebb60f81dce230f27f00",
+  "sha256_gz": "02f8cee0dbe7d2b1565e75c3b1286037e189f40adeb33ee96f0cce592bd32f96",
+  "commit": "fcd2ff0db86758c02ff2a7ffbb799f4c6c58396a",
+  "command": "python -m verimend.eval --split dev --repeat 3 --json c1-fcd2ff0.json",
+  "lexora_tier": "light",
+  "lexora_model": null,
+  "lexora_model_note": "not recorded: the eval CLI does not write the model Lexora answered with",
+  "finished_at": "2026-12-06T15:17:08Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "cases": "dev, 23",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 57,
+    "fp": 3,
+    "fn": 30,
+    "precision": "57/60",
+    "recall": "57/87"
+  },
+  "final_stale_per_run": {
+    "tp": 19,
+    "fp": 1,
+    "fn": 10,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "C1 side of the PR-C2 comparison (msg-473): the C1 predictions rebuilt on main after b946d6f. Recorded apart from the fixed C1 criterion P=57/60, R=57/87 (msg-450, msg-474), which this file does not replace; it reproduced those figures."
+}
