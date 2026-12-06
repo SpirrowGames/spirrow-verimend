@@ -55,6 +55,23 @@ def test_cli_rescore_of_the_gz_baseline_reproduces_measurement_1(capsys) -> None
         assert f"RUN {i} final dev: stale P=86.4% (19/22) R=65.5% (19/29) (tp=19 fp=3 fn=10)" in out
 
 
+@pytest.mark.parametrize("meta_path", METAS, ids=lambda p: p.name)
+def test_cli_rescore_of_a_saved_run_reproduces_its_recorded_final_scores(meta_path: Path, capsys) -> None:
+    # The pooled and per-run final-layer counts a meta records are what --rescore prints for its file.
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert eval_cli.main(["--split", "dev", "--rescore", str(RUNS_DIR / meta["file"])]) == 0
+    out = capsys.readouterr().out
+    pooled = meta["final_stale_pooled"]
+    assert f"({pooled['precision']}) R=" in out
+    assert f"({pooled['recall']}) (tp={pooled['tp']} fp={pooled['fp']} fn={pooled['fn']})" in out
+    pooled_line = next(line for line in out.splitlines() if line.startswith("POOLED final dev:"))
+    assert f"(tp={pooled['tp']} fp={pooled['fp']} fn={pooled['fn']})" in pooled_line
+    per = meta["final_stale_per_run"]
+    for i in range(1, meta["runs"] + 1):
+        run_line = next(line for line in out.splitlines() if line.startswith(f"RUN {i} final dev:"))
+        assert f"(tp={per['tp']} fp={per['fp']} fn={per['fn']})" in run_line
+
+
 def _tampered(tmp_path: Path, edit) -> Path:
     doc: dict[str, Any] = json.loads(gzip.decompress(BASELINE.read_bytes()))
     edit(doc)
