@@ -12,12 +12,12 @@ from typing import Any
 import pytest
 from extractor_fakes import FakeClient
 from test_mender import TEXT, _docs, _draft, _fact, _mend_stats, _mender, _run, _stale, conn, lines  # noqa: F401
-from test_mender_publish import A, add_draft, config, gh, make_run, remotes  # noqa: F401
+from test_mender_publish import A, DOC, add_draft, config, gh, make_run, remotes  # noqa: F401
 
 from verimend.decide.lexora import POLICY_DRIFT, POLICY_PATCH_RISK, Decision
 from verimend.decide.routing import Thresholds
 from verimend.decide.stage import Decider, decider_from_settings, patch_sha256
-from verimend.mender import mend_stage_failed, mend_stale, publish_prs
+from verimend.mender import build_patch, mend_stage_failed, mend_stale, publish_prs
 from verimend.mender.draft import mender_from_settings
 from verimend.settings import Settings
 
@@ -342,6 +342,43 @@ def test_all_findings_only_opens_no_pr(conn, remotes, gh, tmp_path) -> None:
     prs = publish_prs(conn, run, config(remotes, gh, tmp_path))
     assert prs[A]["reason"] == "all_findings_only" and prs[A]["findings_only"] == [verdict]
     assert gh.calls == []
+
+
+def _group_with_one_findings_only(conn, remotes, *, mode: str) -> tuple[int, int, list[int]]:
+    """One kept draft at line 3, and a two-verdict group sharing one patch at line 6 whose second
+    verdict alone has a ``findings_only`` row (the msg-336 rule: any one of a group decides it)."""
+    run = make_run(conn, {A: {"commit": remotes.create(A)}})
+    kept = add_draft(conn, run, A, (3, 3))
+    patch = build_patch("README.md", DOC.splitlines(keepends=True), (6, 6), ["fixed"])
+    group = [add_draft(conn, run, A, patch=patch, claim=f"group claim {n}") for n in range(2)]
+    _row(conn, kept, "auto", mode=mode)
+    _row(conn, group[0], "auto", mode=mode)
+    _row(conn, group[1], "findings_only", mode=mode)
+    return run, kept, group
+
+
+def test_enforce_one_findings_only_verdict_keeps_its_whole_group_out_of_the_pr(conn, remotes, gh, tmp_path) -> None:
+    run, kept, group = _group_with_one_findings_only(conn, remotes, mode="enforce")
+    prs = publish_prs(conn, run, config(remotes, gh, tmp_path, mode="dry_run"))
+    assert prs[A]["applied"] == [kept]
+    assert prs[A]["findings_only"] == group
+    with open(prs[A]["findings_path"], encoding="utf-8") as f:
+        report = f.read()
+    assert "group claim 0" in report and "group claim 1" in report
+    assert "group claim" not in _body(prs[A])
+    stats = json.loads(conn.execute("SELECT stats_json FROM crawl_run WHERE id = ?", (run,)).fetchone()[0])
+    assert stats["mend"]["findings_only"] == {A: group}
+
+
+def test_observe_the_same_group_changes_nothing(conn, remotes, gh, tmp_path) -> None:
+    run, kept, group = _group_with_one_findings_only(conn, remotes, mode="observe")
+    prs = publish_prs(conn, run, config(remotes, gh, tmp_path, mode="dry_run"))
+    assert sorted(prs[A]["applied"]) == sorted([kept, *group])
+    assert "findings_only" not in prs[A] and "findings_path" not in prs[A] and "label" not in prs[A]
+    body = _body(prs[A])
+    assert not body.startswith("Label:") and "group claim 0" in body and "group claim 1" in body
+    stats = json.loads(conn.execute("SELECT stats_json FROM crawl_run WHERE id = ?", (run,)).fetchone()[0])
+    assert "findings_only" not in stats["mend"]
 
 
 def test_findings_survive_a_missing_base_commit(conn, remotes, gh, tmp_path) -> None:

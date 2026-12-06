@@ -29,8 +29,12 @@ Verimend crawls the Spirrow products, detects drift between reality (code, confi
 Turning it on goes in this order (thread `T-decide-drift-score`, ruling of 2026-11-17):
 
 1. `off` (the default shipped by the code).
-2. `observe`: judgements are recorded in the `decision` table and change nothing. Enabling it in
-   production is a cost decision (Tier-C `cost`) and goes through the deploy-authority check (ADR-24).
+2. `observe`: judgements are recorded in the `decision` table and change nothing. Enabling it needs
+   no Tier-C `cost` decision: Takahito's ruling of 2026-12-04 (thread `T-verimend-decide-observe`)
+   puts Verimend inside the approved Jev pay-per-use scope and allows sending the judgement state.
+   ADR-24 D-6' -2 governs the production deploy of Magickit's services; adding this env var to a
+   manual run is not covered by it. When Verimend becomes a deploy target (M4), confirm then that its
+   production deploy happens only on Takahito's explicit instruction.
 3. `enforce`: judgement 1 skips confident non-drifts, and judgement 2 labels PRs and keeps
    `findings_only` drafts out of them. Takahito decides this switch separately, after reading the
    `observe` records.
