@@ -25,6 +25,10 @@ How the run ends (design 5.2):
   repository it could not publish makes the run ``partial``; what it has
   recorded survives even an unexpected error.
 - any other error marks the run ``failed`` and propagates.
+- ``escalate`` (M4 (c1), ``verimend.mender.escalation``) runs once after the
+  run is finished, on every one of the paths above. A summary it could not
+  save makes a ``succeeded`` run ``partial``; it never turns ``failed`` into
+  anything else, and never stops a propagating error from propagating.
 """
 
 from __future__ import annotations
@@ -59,6 +63,10 @@ from verimend.targets import Target
 log = logging.getLogger(__name__)
 
 
+# ``(conn, run_id, status) -> (status, stats.escalation or None)``: verimend.mender.escalation.escalate_run.
+Escalate = Callable[[sqlite3.Connection, int, str], tuple[str, "dict[str, Any] | None"]]
+
+
 @dataclass(frozen=True)
 class PipelineResult:
     run_id: int
@@ -75,6 +83,7 @@ def run_pipeline(
     make_judge: Callable[[], JudgeSession] | None = None,
     make_mender: Callable[[], MenderSession] | None = None,
     publish: Callable[[sqlite3.Connection, int], Any] | None = None,
+    escalate: Escalate | None = None,
 ) -> PipelineResult:
     """Run every stage into one new crawl_run and return how it ended.
 
@@ -84,7 +93,7 @@ def run_pipeline(
     the LLM stage does not run and undecided claims stay ``deferred``.
     ``make_mender`` is called once, after the reconciler; without it no patch
     draft is written. ``publish`` is called once, after the mender, and only
-    when there is one.
+    when there is one. ``escalate`` is called once, after the run is finished.
     """
     run_id = start_run(conn)
     stats: dict[str, Any] = {"targets": {}}
@@ -108,7 +117,8 @@ def run_pipeline(
             log.error("extraction stage: configuration error %s; the run fails and is not reconciled", exc.reason)
             extract["config_error"] = exc.reason
             finish_run(conn, run_id, STATUS_FAILED, stats)
-            return PipelineResult(run_id, STATUS_FAILED, stats)
+            status = _escalate(conn, run_id, STATUS_FAILED, stats, escalate)
+            return PipelineResult(run_id, status, stats)
 
         failed = bool(extract.get("failed_chunks")) or "aborted" in extract
         status = STATUS_PARTIAL if failed or has_errors(stats) else STATUS_SUCCEEDED
@@ -131,9 +141,28 @@ def run_pipeline(
         if "mend" in json.loads(stored or "{}"):
             stats["mend"] = json.loads(stored)["mend"]
         finish_run(conn, run_id, STATUS_FAILED, stats)
+        _escalate(conn, run_id, STATUS_FAILED, stats, escalate)
         raise
     finish_run(conn, run_id, status, stats)
+    status = _escalate(conn, run_id, status, stats, escalate)
     return PipelineResult(run_id, status, stats)
+
+
+def _escalate(
+    conn: sqlite3.Connection, run_id: int, status: str, stats: dict[str, Any], escalate: Escalate | None
+) -> str:
+    """Run ``escalate`` on the finished run; return the run's status. Its own errors are logged, never raised."""
+    if escalate is None:
+        return status
+    try:
+        status, record = escalate(conn, run_id, status)
+    except Exception:
+        log.exception("run %d: escalation failed; the run keeps status %s", run_id, status)
+        conn.rollback()
+        return status
+    if record is not None:
+        stats["escalation"] = record
+    return status
 
 
 def _judge(conn: sqlite3.Connection, run_id: int, make_judge: Callable[[], JudgeSession]) -> None:

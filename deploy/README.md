@@ -116,6 +116,13 @@ table). `abandoned` is true only for `running` + `dead` -- a run killed by the
 timeout or a reboot. `unknown` (a run recorded before migration 0005, or
 `/proc` unreadable) is never reported as abandoned.
 
+`escalation` is the run's escalation record (`{needed, reasons, path, error}`),
+or `null` when `VERIMEND_ESCALATE=off` (the default). With
+`VERIMEND_ESCALATE=file` a run that ended `failed`/`partial`, has findings_only
+drafts, or has more PR drafts than `VERIMEND_ESCALATE_MAX_PRS` (3) gets a summary
+at `<VERIMEND_MEND_ARTEFACT_DIR>/run-<id>/run-<id>__escalation.md`. Nothing is
+posted anywhere: chatroom delivery is (c2), not built yet.
+
 ## Human decisions this deploy does not make
 
 1. Enabling the timer (`systemctl enable --now spirrow-verimend.timer`):

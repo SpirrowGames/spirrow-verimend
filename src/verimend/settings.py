@@ -68,11 +68,25 @@ class Settings(BaseSettings):
     # ``enforce`` applies the skip / routing rules. Enabling anything but ``off``
     # in production is a separate cost decision, not made by the code default.
     decide_mode: Literal["off", "observe", "enforce"] = "off"
+    # M4 (c1): the run's escalation summary (verimend.mender.escalation). ``off``
+    # writes nothing; ``file`` writes run-<id>__escalation.md under
+    # mend_artefact_dir and stats.escalation. Nothing is posted anywhere: chatroom
+    # delivery is (c2), pending a human decision. An unknown value is rejected here.
+    escalate: Literal["off", "file"] = "off"
+    # More repositories with a PR draft in one run than this is a reason to escalate.
+    escalate_max_prs: int = 3
     decide_drift_min_level: int = 1
     decide_min_mapping_correct: float = 0.40
     decide_auto_pr_max_risk: float = 0.25
     decide_min_confidence: float = 0.60
     decide_findings_only_min_claim_risk: float = 0.75
+
+    @field_validator("escalate_max_prs")
+    @classmethod
+    def _non_negative(cls, value: int) -> int:
+        if value < 0:
+            raise ValueError("escalate_max_prs must not be negative")
+        return value
 
     @field_validator("decide_drift_min_level")
     @classmethod

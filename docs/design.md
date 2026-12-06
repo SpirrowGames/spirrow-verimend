@@ -221,6 +221,12 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
 - M4 (b2-v) の実装メモ（`deploy/install_state.py`）:
   - Magickit の deploy runner のユーザだけを group `verimend-lock` に入れ、deploy のあいだ `verimend.lock` の排他ロックを取らせる（人の判断 msg-431）。state ディレクトリは `verimend:verimend-lock` 0710、lock は 0640、DB・`-wal`・`-shm` は 0600（group は変えない）
   - unit から `StateDirectory=` を外し（systemd が所有者を戻さないように）、`UMask=0077` を足す。所有者と mode を変えるのは `install_state.py` だけで、lock を置き換えない（inode を保つので、run が持つ排他は崩れない）。パスは `O_NOFOLLOW` で開き、検査がすべて通ってから記述子に対してだけ `fchown`/`fchmod` する
+- M4 (c1) の実装メモ（`verimend/mender/escalation.py`）: エスカレーションの本文を作り、ローカルに保存し、status に出すところまで。**投稿はしない**。chatroom への配送（T06 の findings の付け替えを含む）は (c2) としてスレッド `T-verimend-m4-nightly-operation` で続け、投稿権限について人の判断を得てから実装する。(c1) の merge で M4 のエスカレーションは完了しない
+  - `VERIMEND_ESCALATE` = `off`（既定。ファイルも `stats_json.escalation` も書かない）| `file`。知らない値は起動時に弾く
+  - 条件（run が終わった後に 1 回）: run が `failed` / `partial`（`run_status`）、`stats_json.mend.findings_only` が空でない（`findings_only`）、PR 草案のあるリポジトリ（`stats_json.mend.prs[*].applied` が空でない）が `VERIMEND_ESCALATE_MAX_PRS`（既定 3）を超える（`too_many_prs`）
+  - 出力: `<VERIMEND_MEND_ARTEFACT_DIR>/run-<id>/run-<id>__escalation.md`（一時ファイルに書いて rename）。中身は run_id、status、失敗の箇所（stats のキーだけ。detail の文字列は入れない）、リポジトリごとの件数と PR の URL、findings_only のクレーム本文（1 件 200 文字、全体 20,000 文字で切る）。設定値・error の detail・patch は入れない。同じ run で保存し直しても同じ内容になる
+  - `stats_json.escalation = {needed, reasons, path, error}`。status API（`/runs/latest`、`/runs/{id}`）は `escalation` としてそのまま返す
+  - 保存に失敗したら `error` を記録し、`succeeded` の run だけを `partial` にする。`failed` と `partial` は変えない。PR と findings.md は取り消さない
 
 ## 8. テスト戦略
 
