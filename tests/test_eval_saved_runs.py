@@ -1,0 +1,93 @@
+"""Saved evaluation predictions under ``eval/runs/`` are byte-for-byte what their ``.meta.json`` records.
+
+A saved run is stored gzip-compressed (``<name>.json.gz``); the bytes that must
+not change are the decompressed JSON the run wrote (``sha256_json``), and the
+stored file is pinned too (``sha256_gz``). The CLI tests read the stored file
+through ``python -m verimend.eval --rescore``, the path the baseline comparison
+uses, so that the gzip branch is shown not to skip the split and provenance checks.
+"""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from verimend.eval import __main__ as eval_cli
+from verimend.eval import runs
+
+RUNS_DIR = Path(__file__).resolve().parents[1] / "eval" / "runs"
+METAS = sorted(RUNS_DIR.glob("*.meta.json"))
+BASELINE = RUNS_DIR / "baseline-d5f6943.json.gz"
+
+
+def test_there_is_at_least_one_saved_run() -> None:
+    assert METAS
+
+
+@pytest.mark.parametrize("meta_path", METAS, ids=lambda p: p.name)
+def test_a_saved_run_matches_its_recorded_sha256_and_loads(meta_path: Path) -> None:
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    path = RUNS_DIR / meta["file"]
+    assert path.suffix == ".gz"
+    stored = path.read_bytes()
+    assert hashlib.sha256(stored).hexdigest() == meta["sha256_gz"]
+    data = gzip.decompress(stored)
+    assert hashlib.sha256(data).hexdigest() == meta["sha256_json"]
+    runs.from_json(json.loads(data))
+
+
+def test_the_baseline_keeps_the_measurement_1_json_bytes() -> None:
+    # msg-421 recorded this sha256 for the uncompressed baseline; compression must not change it.
+    data = gzip.decompress(BASELINE.read_bytes())
+    assert hashlib.sha256(data).hexdigest() == "56cadfdc35d2f2d65b2d7aa5a4a02f56f16d684efeaff872f1459faa611b81dc"
+
+
+def test_cli_rescore_of_the_gz_baseline_reproduces_measurement_1(capsys) -> None:
+    assert eval_cli.main(["--split", "dev", "--rescore", str(BASELINE)]) == 0
+    out = capsys.readouterr().out
+    assert "POOLED final dev: stale P=86.4% (57/66) R=65.5% (57/87) (tp=57 fp=9 fn=30)" in out
+    for i in (1, 2, 3):
+        assert f"RUN {i} final dev: stale P=86.4% (19/22) R=65.5% (19/29) (tp=19 fp=3 fn=10)" in out
+
+
+def _tampered(tmp_path: Path, edit) -> Path:
+    doc: dict[str, Any] = json.loads(gzip.decompress(BASELINE.read_bytes()))
+    edit(doc)
+    path = tmp_path / "tampered.json.gz"
+    path.write_bytes(gzip.compress(json.dumps(doc).encode("utf-8")))
+    return path
+
+
+def test_cli_rescore_refuses_a_gz_file_whose_case_moved_split(tmp_path: Path) -> None:
+    def move(doc: dict[str, Any]) -> None:
+        doc["runs"][0]["cases"][0]["split"] = "holdout"
+
+    path = _tampered(tmp_path, move)
+    with pytest.raises(runs.RunsFileError, match=r"saved holdout, now dev"):
+        eval_cli.main(["--split", "dev", "--rescore", str(path)])
+
+
+def test_cli_rescore_refuses_a_gz_file_with_inconsistent_provenance(tmp_path: Path) -> None:
+    def drop_method(doc: dict[str, Any]) -> None:
+        for case in doc["runs"][0]["cases"]:
+            for p in case["predictions"]["final"]:
+                if p.get("result") is not None:
+                    p["method"] = None
+                    return
+        raise AssertionError("the baseline has no final verdict to tamper with")
+
+    path = _tampered(tmp_path, drop_method)
+    with pytest.raises(runs.RunsFileError, match="method None"):
+        eval_cli.main(["--split", "dev", "--rescore", str(path)])
+
+
+def test_cli_rescore_refuses_a_gz_name_that_is_not_gzip(tmp_path: Path) -> None:
+    path = tmp_path / "plain.json.gz"
+    path.write_bytes(gzip.decompress(BASELINE.read_bytes()))
+    with pytest.raises(runs.RunsFileError, match="not a readable gzip file"):
+        eval_cli.main(["--split", "dev", "--rescore", str(path)])
