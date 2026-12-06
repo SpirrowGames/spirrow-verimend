@@ -333,7 +333,10 @@ def test_an_escalation_that_raises_leaves_the_run_as_it_finished(tmp_path, sourc
     result, (status, stats) = _pipeline(
         tmp_path, source, lambda: session(FakeClient(by_chunk=lambda s: "[]"))[0], broken
     )
-    assert result.status == status == "succeeded" and "escalation" not in stats
+    # M4 (c2): the run keeps its status, and the failure itself is recorded (G2).
+    assert result.status == status == "succeeded"
+    assert stats["escalation"] == {"needed": True, "reasons": ["escalation_error"], "path": None,
+                                   "error": "RuntimeError"}
 
 
 @pytest.mark.parametrize("mode", [None, "off", "file"])

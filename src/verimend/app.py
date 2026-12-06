@@ -1,19 +1,22 @@
 """FastAPI application for the Verimend service (docs/design.md section 7).
 
 Every route is a read: ``/health`` for service_health, ``/runs/latest`` and
-``/runs/{id}`` for the run status. No route starts a run
+``/runs/{id}`` for the run status, ``/attention`` for what needs a person
+(M4 (c2), ``verimend.ops.attention``; read by Magickit's やること board). No route starts a run
 (tests/test_status_api.py::test_every_route_is_a_read); in production runs
 start only from systemd (the timer, or ``systemctl start spirrow-verimend``).
 """
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from verimend import __version__
+from verimend.ops.attention import attention, read_runs
 from verimend.ops.status import NoDatabase, open_readonly, read_run
 from verimend.settings import Settings, get_settings
 
@@ -56,6 +59,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/runs/{run_id}")
     def one_run(run_id: int) -> dict[str, Any]:
         return _run(run_id)
+
+    @app.get("/attention")
+    def attention_now(closed_since: str | None = None) -> dict[str, Any]:
+        """Open episodes, closed ones with ``closed_at >= closed_since``, and the ``stuck`` / ``stale`` notices.
+
+        ``closed_since`` must carry an offset; anything else is 422
+        (tests/test_attention.py::test_closed_since_must_be_an_aware_time). A missing
+        database is 404 like ``/runs/latest``, so a wrong path is never read as "no runs".
+        """
+        since = None
+        if closed_since is not None:
+            try:
+                since = datetime.fromisoformat(closed_since)
+            except ValueError:
+                raise HTTPException(status_code=422, detail="closed_since is not an ISO 8601 time") from None
+            if since.tzinfo is None:
+                raise HTTPException(status_code=422, detail="closed_since needs a UTC offset")
+        try:
+            conn = open_readonly(settings.db_path)
+        except NoDatabase:
+            raise HTTPException(status_code=404, detail="no run recorded") from None
+        try:
+            runs = read_runs(conn)
+        finally:
+            conn.close()
+        return attention(
+            runs,
+            now=datetime.now(timezone.utc),
+            stuck_after_h=settings.status_stuck_after_h,
+            stale_after_h=settings.status_stale_after_h,
+            closed_since=since,
+        )
 
     return app
 

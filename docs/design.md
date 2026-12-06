@@ -227,6 +227,11 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
   - 出力: `<VERIMEND_MEND_ARTEFACT_DIR>/run-<id>/run-<id>__escalation.md`（一時ファイルに書いて rename）。中身は run_id、status、失敗の箇所（stats のキーだけ。detail の文字列は入れない）、リポジトリごとの件数と PR の URL、findings_only のクレーム本文（1 件 200 文字、全体 20,000 文字で切る）。設定値・error の detail・patch は入れない。同じ run で保存し直しても同じ内容になる
   - `stats_json.escalation = {needed, reasons, path, error}`。status API（`/runs/latest`、`/runs/{id}`）は `escalation` としてそのまま返す
   - 保存に失敗したら `error` を記録し、`succeeded` の run だけを `partial` にする。`failed` と `partial` は変えない。PR と findings.md は取り消さない
+- M4 (c2) の実装メモ（`verimend/ops/attention.py`、スレッド `T-verimend-m4-nightly-operation` msg-500/502/504/506）: 人の判断 msg-491 により**投稿しない**（D 案）。Magickit がやること board のために `GET /attention` を読む。verimend に書き込み権限は足さない
+  - run の開始時（`start_run` と同じ INSERT）に `stats_json.escalation_mode` / `escalation_max_prs` を書く。無い既存の run は `unrecorded` とし、今の設定を当てはめない
+  - `escalate` 自体が例外を出したら、最小の記録 `{needed: true, reasons: ["escalation_error"], path: null, error: <クラス名>}` を 1 回だけ書く。それも失敗したら記録は無く、`escalation_missing` で拾う
+  - 判定は全履歴に対して行う（窓・ページング・打ち切りなし）。理由ごと・run ごとに 陽性 / 陰性 / 判定不能。区間（episode）は陽性で開き、陰性を確認した run でだけ閉じる。`episode_id = <reason>:<start_run_id>`。開いている区間はすべて、閉じた区間は `closed_at >= closed_since` のものを返す
+  - `stuck`（running・今の liveness が unknown・起動から `VERIMEND_STATUS_STUCK_AFTER_H` 時間超）と `stale`（全 run の最新の `started_at`。既定は無効）は notice だけで、区間にしない
 
 ## 8. テスト戦略
 

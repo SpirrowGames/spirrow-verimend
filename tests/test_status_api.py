@@ -74,6 +74,7 @@ def test_latest_and_by_id(tmp_path: Path) -> None:
         "process": {"boot_id": "boot", "pid": 1, "pid_starttime": 2},
         "stats_summary": {"targets": {"a/b": 0}, "mend": {"prs": 2, "mode": "dry_run"}},
         "escalation": None,
+        "attention": {"needed": False, "reasons": []},
     }
 
 
@@ -162,7 +163,7 @@ def test_every_route_is_a_read() -> None:
     from fastapi.routing import APIRoute
 
     routes = [r for r in create_app().routes if isinstance(r, APIRoute)]
-    assert {r.path for r in routes} == {"/health", "/runs/latest", "/runs/{run_id}"}
+    assert {r.path for r in routes} == {"/health", "/runs/latest", "/runs/{run_id}", "/attention"}
     for route in routes:
         assert route.methods <= {"GET", "HEAD"}, route.path
 
