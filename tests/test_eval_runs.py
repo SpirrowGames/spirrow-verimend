@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -13,6 +14,7 @@ from verimend.eval import __main__ as eval_cli
 from verimend.eval import runs
 from verimend.eval.e2e import E2EResult
 from verimend.eval.golden import GoldenCase, Prediction, load_case, load_cases, score
+from verimend.extractor import Completion
 
 REPO = "SpirrowGames/spirrow-magickit"
 DOC = "# T\n\nIt listens on port 8080.\nThe admin port is 9000.\n"
@@ -198,15 +200,22 @@ def test_scores_json_lists_every_item_and_the_pooled_numbers(root: Path) -> None
 # ------------------------------------------------------------------- CLI
 
 
+class _OneModel:
+    def complete(self, messages, tier):
+        return Completion(text="[]", model="fake-model")
+
+
 @pytest.fixture
 def fake_lexora(monkeypatch):
-    """The CLI with run_e2e answered from a script, and no Lexora session."""
+    """The CLI with run_e2e answered from a script, and sessions whose fake client names one model."""
     monkeypatch.setattr(eval_cli, "get_settings", lambda: None)
-    monkeypatch.setattr(eval_cli, "session_from_settings", lambda *a, **k: nullcontext())
-    monkeypatch.setattr(eval_cli, "judge_from_settings", lambda *a, **k: nullcontext())
+    monkeypatch.setattr(eval_cli, "session_from_settings", lambda *a, **k: nullcontext(SimpleNamespace(client=_OneModel())))
+    monkeypatch.setattr(eval_cli, "judge_from_settings", lambda *a, **k: nullcontext(SimpleNamespace(client=_OneModel())))
     calls: list[str] = []
 
     def fake_run_e2e(case, session, judge):
+        session.client.complete([], "light")
+        judge.client.complete([], "light")
         calls.append(case.id)
         final = BAD if len(calls) % 2 == 0 else GOOD
         det = (_p(3, None), _p(4, None))
