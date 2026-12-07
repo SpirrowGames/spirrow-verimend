@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "archive_batch", "param": "keep_last"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:archive_batch"], "note": "keep_last belongs to prune_versions"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "restore_snapshot", "param": "compress"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:restore_snapshot"], "note": "compress belongs to archive_batch"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "prune_versions", "param": "target_dir"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:prune_versions"], "note": "target_dir belongs to restore_snapshot"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "restore_snapshot", "param": "snapshot_id"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": ""}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}
