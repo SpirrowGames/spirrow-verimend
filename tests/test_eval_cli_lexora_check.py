@@ -59,15 +59,22 @@ class Models:
         return Completion(text="[]", model=self.by_call(self.n))
 
 
-def _cli(monkeypatch, extract_models, judge_models) -> None:
-    """The CLI on fake sessions; each case makes one extraction and one judge call and logs its own id."""
-    monkeypatch.setattr(eval_cli, "get_settings", lambda: None)
-    monkeypatch.setattr(eval_cli, "session_from_settings", lambda *a, **k: nullcontext(SimpleNamespace(client=Models(extract_models))))
-    monkeypatch.setattr(eval_cli, "judge_from_settings", lambda *a, **k: nullcontext(SimpleNamespace(client=Models(judge_models))))
+def _cli(monkeypatch, extract_models, judge_models, *, settings=None, judge_tier=lambda n: "light") -> list[Models]:
+    """The CLI on fake sessions; each case makes one extraction and one judge call and logs its own id.
+
+    ``judge_tier(n)`` is the tier the n-th judge call is sent with. Returns the two
+    clients, so a test can see how many calls reached them.
+    """
+    clients = [Models(extract_models), Models(judge_models)]
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "session_from_settings", lambda *a, **k: nullcontext(SimpleNamespace(client=clients[0])))
+    monkeypatch.setattr(eval_cli, "judge_from_settings", lambda *a, **k: nullcontext(SimpleNamespace(client=clients[1])))
+    judge_calls = [0]
 
     def fake_run_e2e(case, s, judge):
         s.client.complete([], "light")
-        judge.client.complete([], "light")
+        judge_calls[0] += 1
+        judge.client.complete([], judge_tier(judge_calls[0]))
         logging.getLogger("verimend.reconciler.llm").warning("claim c1 of %s: judged stale on port:8113", case.id)
         final = (Prediction(anchor=(3, 3), claim_type="port", result="stale", evidence_fact_keys=["port:8113"],
                             claim_id=1, method="llm"),)
@@ -77,6 +84,7 @@ def _cli(monkeypatch, extract_models, judge_models) -> None:
                          final_predictions=final, reconcile={"llm_downgraded": 0})
 
     monkeypatch.setattr(eval_cli, "run_e2e", fake_run_e2e)
+    return clients
 
 
 # 2 cases x 3 runs = 6 calls per client.
@@ -210,3 +218,88 @@ def test_a_passing_check_replays_to_the_named_handler(named_handler, root, monke
     _cli(monkeypatch, lambda n: "A", lambda n: "A")
     assert eval_cli.main(["--root", str(root), "--repeat", "3"]) == 0
     assert named_handler.getvalue().splitlines() == [f"claim c1 of {c}: judged stale on port:8113" for c in (CASE_A, CASE_B) * 3]
+
+
+# ------------------------------------------------------------------ --expect-tier (thread msg-561)
+
+LIGHT = SimpleNamespace(extractor_tier="light", reconciler_tier="light")
+
+
+def test_a_sent_tier_other_than_the_expected_one_outputs_no_prediction_anywhere(
+    named_handler, root, tmp_path, monkeypatch, capsys, caplog
+) -> None:
+    """Settings on light pass the check before the calls; the judge then sends one call with heavy.
+
+    Every answer names one model, so the model check alone would pass (see the
+    control below): only the sent-tier check stands between the predictions and the output.
+    """
+    caplog.set_level(logging.DEBUG)
+    out_json = tmp_path / "out.json"
+    clients = _cli(monkeypatch, lambda n: "A", lambda n: "A", settings=LIGHT, judge_tier=lambda n: "heavy" if n == 4 else "light")
+
+    code = eval_cli.main(["--root", str(root), "--repeat", "3", "--expect-tier", "light", "--json", str(out_json)])
+
+    assert code == eval_cli.EXIT_LEXORA_CHECK_FAILED
+    assert [c.n for c in clients] == [6, 6]  # the check before the calls passed: every run ran
+    captured = capsys.readouterr()
+    document = json.loads(out_json.read_text(encoding="utf-8"))
+    everything = named_handler.getvalue() + captured.out + captured.err + caplog.text + out_json.read_text(encoding="utf-8")
+    for leak in LEAKS:
+        assert leak not in everything, leak
+    assert named_handler.getvalue() == ""
+    assert set(document) == {"lexora", "lexora_check"}
+    assert document["lexora_check"] == {
+        "ok": False, "reasons": ["tier_mismatch: 1 call(s) sent with tier heavy, expected light"], "expect_tier": "light"}
+    assert document["lexora"]["lexora_models"] == {"heavy": ["A"], "light": ["A"]}
+    assert "LEXORA check: FAILED: tier_mismatch" in captured.out
+    assert "POOLED" not in captured.out and "== run" not in captured.out
+
+
+def test_the_same_heavy_call_passes_without_expect_tier(root, monkeypatch, capsys) -> None:
+    """Control: without --expect-tier the run above passes the model check and outputs its predictions."""
+    _cli(monkeypatch, lambda n: "A", lambda n: "A", settings=LIGHT, judge_tier=lambda n: "heavy" if n == 4 else "light")
+    assert eval_cli.main(["--root", str(root), "--repeat", "3"]) == 0
+    assert CASE_A in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("tiers", [("light", "heavy"), ("heavy", "light"), ("heavy", "heavy")])
+def test_expect_tier_refuses_settings_on_another_tier_before_any_call(tiers, root, tmp_path, monkeypatch, capsys) -> None:
+    out_json = tmp_path / "out.json"
+    settings = SimpleNamespace(extractor_tier=tiers[0], reconciler_tier=tiers[1])
+    clients = _cli(monkeypatch, lambda n: "A", lambda n: "A", settings=settings)
+    opened = []
+    monkeypatch.setattr(eval_cli, "session_from_settings", lambda *a, **k: opened.append("session") or nullcontext(SimpleNamespace(client=clients[0])))
+
+    code = eval_cli.main(["--root", str(root), "--expect-tier", "light", "--json", str(out_json)])
+
+    assert code == eval_cli.EXIT_LEXORA_CHECK_FAILED
+    assert [c.n for c in clients] == [0, 0] and opened == []
+    captured = capsys.readouterr()
+    assert "run " not in captured.err
+    document = json.loads(out_json.read_text(encoding="utf-8"))
+    assert set(document) == {"lexora", "lexora_check"}
+    assert document["lexora"]["runs"] == 0
+    assert document["lexora_check"]["ok"] is False
+    assert all(r.startswith("tier_mismatch: settings ") for r in document["lexora_check"]["reasons"])
+    assert len(document["lexora_check"]["reasons"]) == sum(t != "light" for t in tiers)
+    for leak in LEAKS:
+        assert leak not in captured.out + captured.err, leak
+
+
+def test_expect_tier_passes_when_settings_and_every_call_are_on_it(root, tmp_path, monkeypatch, capsys) -> None:
+    out_json = tmp_path / "out.json"
+    _cli(monkeypatch, lambda n: "A", lambda n: "A", settings=LIGHT)
+    assert eval_cli.main(["--root", str(root), "--repeat", "2", "--expect-tier", "light", "--json", str(out_json)]) == 0
+    document = json.loads(out_json.read_text(encoding="utf-8"))
+    assert document["lexora_check"] == {"ok": True, "reasons": [], "expect_tier": "light"}
+    assert set(document) == {"schema", "runs", "lexora", "lexora_check", "scores"}
+    assert CASE_A in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("tier", ["light", ""])
+def test_expect_tier_is_refused_with_rescore(root, tmp_path, capsys, tier) -> None:
+    # An empty value is still a supplied --expect-tier (PR #32 gate round 1).
+    with pytest.raises(SystemExit) as exc:
+        eval_cli.main(["--root", str(root), "--rescore", str(tmp_path / "x.json"), "--expect-tier", tier])
+    assert exc.value.code == 2
+    assert "takes no --expect-tier" in capsys.readouterr().err

@@ -22,6 +22,15 @@ log: log records are held in memory, and the only progress line is
 ``scores``), drops the held log records and the predictions, and exits
 ``EXIT_LEXORA_CHECK_FAILED``
 (tests/test_eval_cli_lexora_check.py::test_a_failed_check_outputs_no_prediction_anywhere).
+
+``--expect-tier NAME`` (thread msg-561) adds two checks. Before any
+Lexora call, the settings' ``extractor_tier`` and ``reconciler_tier`` must both
+be NAME, or the CLI exits ``EXIT_LEXORA_CHECK_FAILED`` having called nothing
+(tests/test_eval_cli_lexora_check.py::test_expect_tier_refuses_settings_on_another_tier_before_any_call).
+After every run, inside the same check as the models, every call must have
+been sent with NAME; a call sent with another tier fails the check and takes
+the same no-output path, even when each tier answered with one model
+(tests/test_eval_cli_lexora_check.py::test_a_sent_tier_other_than_the_expected_one_outputs_no_prediction_anywhere).
 """
 
 from __future__ import annotations
@@ -74,6 +83,11 @@ def _held_logs() -> Iterator[_Held]:
     ``tests/test_eval_cli_lexora_check.py::test_a_failed_check_reaches_no_named_handler``).
     The caller calls ``held.replay()`` once the Lexora check has passed, and
     otherwise drops the records: a log line can name a case or a claim's content.
+
+    The replacement is process-wide, not per thread: while the evaluation runs,
+    records logged by any other thread of the process are held too, and if the
+    check fails they are dropped with the rest (accepted in thread msg-546: a
+    narrower barrier could let a case line out through a thread a library starts).
     """
     held = _Held()
 
@@ -97,7 +111,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--rescore", metavar="PATH", help="score the predictions saved in PATH (by --json; .gz is read as gzip) with the current labels; no Lexora"
     )
+    parser.add_argument(
+        "--expect-tier", metavar="NAME", help="require the settings and every call sent to Lexora to use this tier (e.g. light)"
+    )
     args = parser.parse_args(argv)
+    if args.rescore and args.expect_tier is not None:
+        parser.error("--rescore makes no Lexora call; it takes no --expect-tier")
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
     if args.rescore and args.repeat != 1:
@@ -129,6 +148,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         saved = []
         settings = get_settings()
         log = lexora_config.ModelLog()
+        if args.expect_tier is not None:
+            reasons = lexora_config.settings_reasons(settings, args.expect_tier)
+            if reasons:  # no session is opened and no call is made
+                return _check_failed(
+                    lexora_config.observation_json(log, lexora_config.CheckResult(False, reasons), args.expect_tier), args.json
+                )
         with session_from_settings(settings, strict=True) as session, judge_from_settings(settings, strict=True) as judge:
             lexora_config.wrap(session, log)
             lexora_config.wrap(judge, log)
@@ -157,16 +182,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                         file=sys.stderr,
                     )
                     raise
-        result = lexora_config.check(log)
-        observation = lexora_config.observation_json(log, result)
+        result = lexora_config.check(log, args.expect_tier)
+        observation = lexora_config.observation_json(log, result, args.expect_tier)
         if not result.ok:
             saved.clear()  # the predictions are never output, saved or scored
-            for line in lexora_config.report_lines(observation):
-                print(line)
             print(f"{len(held.records)} held log record(s) dropped", file=sys.stderr)
-            if args.json:
-                Path(args.json).write_text(json.dumps(observation, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-            return EXIT_LEXORA_CHECK_FAILED
+            return _check_failed(observation, args.json)
         held.replay()
     scored = runs_mod.score_runs(saved, cases)
     for line in runs_mod.report(scored):
@@ -178,6 +199,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         document = runs_mod.to_json(saved) | (observation or {}) | {"scores": runs_mod.scores_json(scored)}
         Path(args.json).write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
+
+
+def _check_failed(observation: dict[str, Any], json_path: str | None) -> int:
+    """Output only the model observation and the reasons, and return ``EXIT_LEXORA_CHECK_FAILED``."""
+    for line in lexora_config.report_lines(observation):
+        print(line)
+    if json_path:
+        Path(json_path).write_text(json.dumps(observation, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return EXIT_LEXORA_CHECK_FAILED
 
 
 if __name__ == "__main__":
