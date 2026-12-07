@@ -1,6 +1,6 @@
 # Connecting to Tidewell
 
-The ingest service listens on port 7342.
-The ranker service listens on port 7343.
-The notifier service listens on port 7341.
-The dashboard listens on port 7344.
+The default port of the ingest service is 7352.
+The default port of the ranker service is 7353.
+The default port of the notifier service is 7351.
+The default port of the dashboard is 7344.

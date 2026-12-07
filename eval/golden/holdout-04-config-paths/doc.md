@@ -1,6 +1,6 @@
 # Quillmark operations
 
-Runtime settings are read from `conf/runtime.yaml`.
-Digest e-mails are rendered from `conf/templates/digest.j2`.
-Incoming events are validated against `conf/schema/event.json`.
-Alert rules are loaded from `conf/rules.toml`.
+The `config_file` setting defaults to `conf/runtime.yaml`.
+The `template_file` setting defaults to `conf/templates/digest.j2`.
+The `schema_file` setting defaults to `conf/schema/event.json`.
+The `rules_file` setting defaults to `conf/rules.toml`.

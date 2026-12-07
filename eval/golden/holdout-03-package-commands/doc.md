@@ -1,6 +1,6 @@
-# Starting the Brightmill packages
+# Running the Brightmill services
 
-Start the millstone package with `hopper-run`.
-Start the hopper package with `sieve-run`.
-Start the sieve package with `millstone-run`.
-Start the chute package with `chute-run`.
+The millstone unit starts `/opt/brightmill/env/bin/python -m millstone.mainloop`.
+The hopper unit starts `/opt/brightmill/env/bin/python -m hopper.pump`.
+The sieve unit starts `/opt/brightmill/env/bin/python -m sieve.app`.
+The chute unit starts `/opt/brightmill/env/bin/python -m chute.daemon`.
