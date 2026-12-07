@@ -321,6 +321,40 @@ def test_stale_uses_the_newest_start_so_an_abandoned_only_history_still_counts()
     assert _attention(runs, stale=10.0)["stale"]["exceeded"] is True
 
 
+ONE_SECOND_H = 1 / 3600
+
+
+def test_stuck_threshold_compares_unrounded_duration() -> None:
+    """6 h 1 s rounds to 6.0 for display, yet it is past a 6 h threshold; exactly 6 h is not."""
+    over = [_run(1, status="running", live=UNKNOWN, started=6 + ONE_SECOND_H, finished=None)]
+    (entry,) = _attention(over, stuck=6.0)["stuck"]["runs"]
+    assert entry["hours_since_start"] == 6.0
+    exact = [_run(1, status="running", live=UNKNOWN, started=6, finished=None)]
+    assert _attention(exact, stuck=6.0)["stuck"]["runs"] == []
+
+
+def test_stale_threshold_compares_unrounded_duration() -> None:
+    """30 h 1 s rounds to 30.0 for display, yet it exceeds a 30 h threshold; exactly 30 h does not."""
+    over = _attention([_run(1, stats=_quiet(), started=30 + ONE_SECOND_H)], stale=30.0)["stale"]
+    assert over["hours_since"] == 30.0 and over["exceeded"] is True
+    exact = _attention([_run(1, stats=_quiet(), started=30)], stale=30.0)["stale"]
+    assert exact["exceeded"] is False
+
+
+@pytest.mark.parametrize("field", ["status_stuck_after_h", "status_stale_after_h"])
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan"), 0.0, -1.0])
+def test_notice_hours_reject_non_finite(field: str, value: float) -> None:
+    with pytest.raises(ValueError):
+        Settings(**{field: value})
+
+
+@pytest.mark.parametrize("field", ["STUCK", "STALE"])
+def test_notice_hours_reject_infinity_from_the_environment(field: str, monkeypatch) -> None:
+    monkeypatch.setenv(f"VERIMEND_STATUS_{field}_AFTER_H", "inf")
+    with pytest.raises(ValueError):
+        Settings()
+
+
 # --- HTTP and the pipeline ---------------------------------------------------------------------------------
 
 

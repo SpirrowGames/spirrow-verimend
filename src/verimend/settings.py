@@ -10,6 +10,7 @@ sets ``WorkingDirectory`` or passes absolute paths via the environment.
 
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 from typing import Literal
@@ -99,8 +100,10 @@ class Settings(BaseSettings):
     @field_validator("status_stuck_after_h", "status_stale_after_h")
     @classmethod
     def _positive_hours(cls, value: float | None, info) -> float | None:
-        if value is not None and not value > 0:
-            raise ValueError(f"{info.field_name} must be positive")
+        # Finite as well as positive: an infinite threshold would reach the /attention body and fail JSON
+        # serialization (pinned by tests/test_attention.py::test_notice_hours_reject_non_finite).
+        if value is not None and not (math.isfinite(value) and value > 0):
+            raise ValueError(f"{info.field_name} must be a finite positive number")
         return value
 
     @field_validator("decide_drift_min_level")

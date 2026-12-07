@@ -290,8 +290,15 @@ def episodes(runs: Iterable[Run]) -> tuple[list[dict[str, Any]], dict[str, dict[
     return out, state
 
 
-def _hours(since: datetime | None, now: datetime) -> float | None:
-    return None if since is None else round((now - since).total_seconds() / 3600, 2)
+def _elapsed_h(since: datetime | None, now: datetime) -> float | None:
+    """Unrounded hours since ``since``; thresholds compare against this, never the rounded display value
+    (pinned by tests/test_attention.py::test_stuck_threshold_compares_unrounded_duration and
+    ::test_stale_threshold_compares_unrounded_duration)."""
+    return None if since is None else (now - since).total_seconds() / 3600
+
+
+def _display_h(hours: float | None) -> float | None:
+    return None if hours is None else round(hours, 2)
 
 
 def read_runs(conn: sqlite3.Connection, judge: Liveness = liveness) -> list[Run]:
@@ -353,19 +360,19 @@ def attention(
     for run in runs:
         if run.status != STATUS_RUNNING or run.liveness != UNKNOWN:
             continue
-        hours = _hours(parse_time(run.started_at), now)
+        hours = _elapsed_h(parse_time(run.started_at), now)
         if hours is not None and hours > stuck_after_h:
-            stuck.append({"run_id": run.id, "started_at": run.started_at, "hours_since_start": hours})
+            stuck.append({"run_id": run.id, "started_at": run.started_at, "hours_since_start": _display_h(hours)})
     # stale: the newest start of any run (msg-502, Obj-17-4); an abandoned run has no finished_at.
     starts = [(parse_time(run.started_at), run.started_at) for run in runs]
     starts = [s for s in starts if s[0] is not None]
     newest = max(starts, default=None, key=lambda s: s[0])
-    hours_since = _hours(newest[0], now) if newest else None
+    hours_since = _elapsed_h(newest[0], now) if newest else None
     stale = {
         "enabled": stale_after_h is not None,
         "threshold_h": stale_after_h,
         "last_started_at": newest[1] if newest else None,
-        "hours_since": hours_since,
+        "hours_since": _display_h(hours_since),
         "exceeded": stale_after_h is not None and (hours_since is None or hours_since > stale_after_h),
     }
     return {
