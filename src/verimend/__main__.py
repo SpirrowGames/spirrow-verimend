@@ -21,7 +21,7 @@ from verimend.db import connection
 from verimend.extractor import session_from_settings
 from verimend.ops import LockBusy, run_lock
 from verimend.mender import PublishConfig, mend_stage_failed, mender_from_settings, publish_prs
-from verimend.mender.escalation import MODE_OFF, EscalationConfig, escalate_run
+from verimend.mender.escalation import MODE_OFF, EscalationConfig, escalate_run, run_meta
 from verimend.pipeline import run_pipeline
 from verimend.reconciler import judge_from_settings
 from verimend.db import migrate as run_migrations
@@ -138,6 +138,7 @@ def _run(settings, repos: list[str] | None) -> int:
             make_mender=lambda: mender_from_settings(settings),
             publish=lambda c, run_id: publish_prs(c, run_id, PublishConfig.from_settings(settings, targets)),
             escalate=escalate,
+            run_meta=run_meta(escalation),
         )
     print(f"crawl_run {result.run_id}: {result.status}")
     print(json.dumps(result.stats, indent=2, ensure_ascii=False))

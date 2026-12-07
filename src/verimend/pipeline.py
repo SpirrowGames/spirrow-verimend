@@ -29,6 +29,16 @@ How the run ends (design 5.2):
   run is finished, on every one of the paths above. A summary it could not
   save makes a ``succeeded`` run ``partial``; it never turns ``failed`` into
   anything else, and never stops a propagating error from propagating.
+- ``run_meta`` (M4 (c2)) is written into the run's ``stats_json`` together
+  with the INSERT of the row, so a run killed at any point still says which
+  escalation settings it ran under (``escalation_mode`` / ``escalation_max_prs``,
+  tests/test_attention.py::test_the_pipeline_records_the_escalation_settings_at_start).
+- When ``escalate`` itself raises, the run keeps its status and the minimal
+  record ``{needed: true, reasons: ["escalation_error"], path: null, error:
+  <class name>}`` is written, once. When that write fails too, the run has no
+  record and ``GET /attention`` reports ``escalation_missing`` for it
+  (tests/test_attention.py::test_an_escalation_that_raises_leaves_a_minimal_record
+  and ::test_when_the_minimal_record_fails_too_the_run_is_escalation_missing).
 """
 
 from __future__ import annotations
@@ -84,6 +94,7 @@ def run_pipeline(
     make_mender: Callable[[], MenderSession] | None = None,
     publish: Callable[[sqlite3.Connection, int], Any] | None = None,
     escalate: Escalate | None = None,
+    run_meta: dict[str, Any] | None = None,
 ) -> PipelineResult:
     """Run every stage into one new crawl_run and return how it ended.
 
@@ -95,8 +106,8 @@ def run_pipeline(
     draft is written. ``publish`` is called once, after the mender, and only
     when there is one. ``escalate`` is called once, after the run is finished.
     """
-    run_id = start_run(conn)
-    stats: dict[str, Any] = {"targets": {}}
+    stats: dict[str, Any] = {"targets": {}, **(run_meta or {})}
+    run_id = start_run(conn, stats)
     documents: list[Document] = []
 
     def read_documents(target: Target, tree: RepoTree, commit: str) -> None:
@@ -156,13 +167,29 @@ def _escalate(
         return status
     try:
         status, record = escalate(conn, run_id, status)
-    except Exception:
+    except Exception as exc:
         log.exception("run %d: escalation failed; the run keeps status %s", run_id, status)
         conn.rollback()
+        minimal = {"needed": True, "reasons": ["escalation_error"], "path": None, "error": exc.__class__.__name__}
+        try:
+            _store_escalation(conn, run_id, minimal)
+        except Exception:
+            log.exception("run %d: the minimal escalation record was not saved either", run_id)
+            conn.rollback()
+            return status
+        stats["escalation"] = minimal
         return status
     if record is not None:
         stats["escalation"] = record
     return status
+
+
+def _store_escalation(conn: sqlite3.Connection, run_id: int, record: dict[str, Any]) -> None:
+    (stats_json,) = conn.execute("SELECT stats_json FROM crawl_run WHERE id = ?", (run_id,)).fetchone()
+    stored = json.loads(stats_json or "{}")
+    stored["escalation"] = record
+    conn.execute("UPDATE crawl_run SET stats_json = ? WHERE id = ?", (canonical_json(stored), run_id))
+    conn.commit()
 
 
 def _judge(conn: sqlite3.Connection, run_id: int, make_judge: Callable[[], JudgeSession]) -> None:

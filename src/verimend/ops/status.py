@@ -10,19 +10,21 @@ Read-only by construction: the database is opened with SQLite's
 run abandoned (tests/test_status_api.py::test_abandoned_only_when_running_and_dead).
 ``escalation`` is ``stats_json.escalation`` (M4 (c1)) or ``None``
 (tests/test_status_api.py::test_escalation_is_returned_whole_or_none).
+``attention`` (M4 (c2)) is derived when read: the reasons this one run is
+positive for under ``verimend.ops.attention.judge_run``; a run in progress is
+not judged yet (tests/test_attention.py::test_per_run_attention). The judgement
+over the whole history is ``GET /attention``.
 """
 
 from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from verimend.ops.attention import Liveness, Run, run_attention
 from verimend.ops.liveness import DEAD, STATUS_RUNNING, ProcessIdentity, liveness
-
-Liveness = Callable[[str, ProcessIdentity | None], str]
 
 
 class NoDatabase(LookupError):
@@ -106,6 +108,10 @@ def read_run(conn: sqlite3.Connection, run_id: int | None, judge: Liveness = liv
         else {"boot_id": identity.boot_id, "pid": identity.pid, "pid_starttime": identity.pid_starttime},
         "stats_summary": summarize(stats),
         "escalation": escalation(stats),
+        "attention": run_attention(
+            Run(row["id"], row["status"], alive, row["started_at"], row["finished_at"],
+                stats if isinstance(stats, dict) else None)
+        ),
     }
 
 

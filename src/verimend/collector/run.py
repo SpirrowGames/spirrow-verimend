@@ -108,16 +108,18 @@ def collect(
     return CollectResult(run_id=run_id, status=status, stats=stats)
 
 
-def start_run(conn: sqlite3.Connection) -> int:
+def start_run(conn: sqlite3.Connection, stats: dict[str, Any] | None = None) -> int:
     """Insert a ``running`` crawl_run and return its id.
 
     The registering process's identity goes into ``crawl_run_process`` in the
     same transaction, so the status API can tell a run whose process died
-    (``verimend.ops.liveness``) from one still working.
+    (``verimend.ops.liveness``) from one still working. ``stats``, when given,
+    is the row's first ``stats_json`` (the pipeline records the escalation
+    settings of the run there, M4 (c2)); without it the column stays NULL.
     """
     run_id = conn.execute(
-        "INSERT INTO crawl_run (started_at, status) VALUES (?, ?)",
-        (_now(), STATUS_RUNNING),
+        "INSERT INTO crawl_run (started_at, status, stats_json) VALUES (?, ?, ?)",
+        (_now(), STATUS_RUNNING, None if stats is None else canonical_json(stats)),
     ).lastrowid
     identity = current_identity()
     conn.execute(
