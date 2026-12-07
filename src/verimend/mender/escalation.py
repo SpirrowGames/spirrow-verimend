@@ -7,9 +7,9 @@ finished (``finish_run``), and only when ``VERIMEND_ESCALATE=file``. The default
 
 This stage never posts anywhere. It renders the summary and stores it locally;
 delivering it to a chatroom is (c2), tracked on thread
-T-verimend-m4-nightly-operation and waiting for a human decision on the posting
-permission. Its reader is a person on the host or, through the status API
-(``escalation`` of ``GET /runs/latest``), Magickit's ``get_reconciliation_status``.
+T-verimend-m4-nightly-operation; the human decided (msg-491) that nothing is
+posted: Magickit reads ``GET /attention`` (verimend.ops.attention) instead. Its
+reader is a person on the host or, through the status API, Magickit.
 
 When a run needs one (``reasons``):
 
@@ -76,6 +76,15 @@ class EscalationConfig:
     @classmethod
     def from_settings(cls, settings: Any) -> "EscalationConfig":
         return cls(mode=settings.escalate, artefact_dir=settings.mend_artefact_dir, max_prs=settings.escalate_max_prs)
+
+
+def run_meta(config: EscalationConfig) -> dict[str, Any]:
+    """What a run records at start about its escalation settings (M4 (c2)).
+
+    ``GET /attention`` judges every run under these recorded values, never the
+    current settings (verimend.ops.attention).
+    """
+    return {"escalation_mode": config.mode, "escalation_max_prs": config.max_prs}
 
 
 def escalation_path(artefact_dir: Path, run_id: int) -> Path:

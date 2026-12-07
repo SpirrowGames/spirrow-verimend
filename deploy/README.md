@@ -121,7 +121,32 @@ or `null` when `VERIMEND_ESCALATE=off` (the default). With
 `VERIMEND_ESCALATE=file` a run that ended `failed`/`partial`, has findings_only
 drafts, or has more PR drafts than `VERIMEND_ESCALATE_MAX_PRS` (3) gets a summary
 at `<VERIMEND_MEND_ARTEFACT_DIR>/run-<id>/run-<id>__escalation.md`. Nothing is
-posted anywhere: chatroom delivery is (c2), not built yet.
+posted anywhere (human decision msg-491 on T-verimend-m4-nightly-operation).
+
+`attention` (`{needed, reasons}`) is the reasons this one run is positive for;
+a run still in progress is not judged yet.
+
+`GET /attention?closed_since=<ISO 8601 with offset>` is what Magickit's board
+reads (M4 (c2), `src/verimend/ops/attention.py`). It judges every run in the
+database for `run_status`, `abandoned`, `findings_only`, `too_many_prs`,
+`escalation_error` and `escalation_missing`, each run `positive` / `negative` /
+`unknown`, and returns the episodes: every open one, and the closed ones with
+`closed_at >= closed_since`. Only a confirmed `negative` closes an episode. A
+run records `escalation_mode` / `escalation_max_prs` when it starts; a run from
+before that is `unrecorded` and is never judged by today's settings.
+
+It also returns two notices, never episodes:
+
+- `stuck`: `running` runs whose liveness is `unknown` now and that started more
+  than `VERIMEND_STATUS_STUCK_AFTER_H` (6) hours ago, with `hours_since_start`.
+  How long a run has been `unknown` is not recorded.
+- `stale`: the newest start of any run, and whether it is older than
+  `VERIMEND_STATUS_STALE_AFTER_H`. Unset (the default) disables it. While it is
+  disabled, a failure before a crawl_run exists (migration, settings, targets)
+  is seen only by systemd: `systemctl status spirrow-verimend.service` and
+  `journalctl -u spirrow-verimend.service`. service_health's `/health` is the
+  resident API and does not see the oneshot run. Set it when the timer is
+  enabled.
 
 ## Human decisions this deploy does not make
 

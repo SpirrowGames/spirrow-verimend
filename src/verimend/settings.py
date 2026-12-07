@@ -10,6 +10,7 @@ sets ``WorkingDirectory`` or passes absolute paths via the environment.
 
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 from typing import Literal
@@ -70,11 +71,19 @@ class Settings(BaseSettings):
     decide_mode: Literal["off", "observe", "enforce"] = "off"
     # M4 (c1): the run's escalation summary (verimend.mender.escalation). ``off``
     # writes nothing; ``file`` writes run-<id>__escalation.md under
-    # mend_artefact_dir and stats.escalation. Nothing is posted anywhere: chatroom
-    # delivery is (c2), pending a human decision. An unknown value is rejected here.
+    # mend_artefact_dir and stats.escalation. Nothing is posted anywhere (msg-491:
+    # Magickit reads GET /attention instead). An unknown value is rejected here.
     escalate: Literal["off", "file"] = "off"
     # More repositories with a PR draft in one run than this is a reason to escalate.
     escalate_max_prs: int = 3
+    # M4 (c2), GET /attention (verimend.ops.attention). A ``running`` run whose
+    # liveness is ``unknown`` now and that started more than this many hours ago
+    # is listed in ``stuck`` (hours since start, not hours unknown: msg-506).
+    status_stuck_after_h: float = 6.0
+    # No last start of any run within this many hours is ``stale.exceeded``.
+    # Unset (the default) disables it: the timer stays off until design 8 is met,
+    # and until then only systemd / journald sees a failure before a crawl_run exists.
+    status_stale_after_h: float | None = None
     decide_drift_min_level: int = 1
     decide_min_mapping_correct: float = 0.40
     decide_auto_pr_max_risk: float = 0.25
@@ -86,6 +95,15 @@ class Settings(BaseSettings):
     def _non_negative(cls, value: int) -> int:
         if value < 0:
             raise ValueError("escalate_max_prs must not be negative")
+        return value
+
+    @field_validator("status_stuck_after_h", "status_stale_after_h")
+    @classmethod
+    def _positive_hours(cls, value: float | None, info) -> float | None:
+        # Finite as well as positive: an infinite threshold would reach the /attention body and fail JSON
+        # serialization (pinned by tests/test_attention.py::test_notice_hours_reject_non_finite).
+        if value is not None and not (math.isfinite(value) and value > 0):
+            raise ValueError(f"{info.field_name} must be a finite positive number")
         return value
 
     @field_validator("decide_drift_min_level")
