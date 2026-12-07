@@ -46,30 +46,45 @@ from verimend.settings import get_settings
 EXIT_LEXORA_CHECK_FAILED = 3
 
 
-class _Held(logging.Handler):
+class _Held:
+    """The log records captured while the barrier is up, in the order they were logged."""
+
     def __init__(self) -> None:
-        super().__init__(logging.NOTSET)
         self.records: list[logging.LogRecord] = []
 
-    def emit(self, record: logging.LogRecord) -> None:
-        self.records.append(record)
+    def replay(self) -> None:
+        """Dispatch each held record as it would have been dispatched: to its own logger's handlers, then up the chain."""
+        for record in self.records:
+            _DISPATCH(logging.getLogger(record.name), record)
+        self.records.clear()
+
+
+_DISPATCH = logging.Logger.callHandlers
 
 
 @contextmanager
 def _held_logs() -> Iterator[_Held]:
-    """Route every log record to memory instead of the root logger's handlers, until the block ends.
+    """Hold every log record in memory before any handler sees it, until the block ends.
 
-    The caller replays ``held.records`` once the Lexora check has passed, and
-    otherwise drops them: a log line can name a case or a claim's content.
+    ``Logger.callHandlers`` is where a record that passed its logger's level and
+    filters is handed to handlers: the logger's own, then its ancestors' while
+    ``propagate`` is true, then ``logging.lastResort``. Replacing it captures the
+    record before all of them, so a named logger with its own handler, with or
+    without ``propagate=False``, emits nothing either (pinned by
+    ``tests/test_eval_cli_lexora_check.py::test_a_failed_check_reaches_no_named_handler``).
+    The caller calls ``held.replay()`` once the Lexora check has passed, and
+    otherwise drops the records: a log line can name a case or a claim's content.
     """
-    root = logging.getLogger()
     held = _Held()
-    saved = root.handlers[:]
-    root.handlers = [held]
+
+    def hold(logger: logging.Logger, record: logging.LogRecord) -> None:
+        held.records.append(record)
+
+    logging.Logger.callHandlers = hold  # type: ignore[method-assign]
     try:
         yield held
     finally:
-        root.handlers = saved
+        logging.Logger.callHandlers = _DISPATCH  # type: ignore[method-assign]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -152,9 +167,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.json:
                 Path(args.json).write_text(json.dumps(observation, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             return EXIT_LEXORA_CHECK_FAILED
-        root = logging.getLogger()
-        for record in held.records:
-            root.handle(record)
+        held.replay()
     scored = runs_mod.score_runs(saved, cases)
     for line in runs_mod.report(scored):
         print(line)

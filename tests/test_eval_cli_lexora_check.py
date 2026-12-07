@@ -168,3 +168,45 @@ def test_the_recorded_responses_give_the_same_predictions_through_the_wrapped_cl
     assert document["lexora"]["lexora_models"] == {"light": ["Qwen3.8-27B"]}
     assert document["lexora"]["tiers"]["light"]["models"]["Qwen3.8-27B"]["answers"] == len(extract_client.calls) + len(judge_client.calls)
     assert document["lexora_check"]["ok"] is True
+
+
+@pytest.fixture(params=[True, False], ids=["propagate", "no_propagate"])
+def named_handler(request):
+    """A handler of the case-reporting logger's own, with ``propagate`` both ways (PR #31 review round 1)."""
+    import io
+
+    logger = logging.getLogger("verimend.reconciler.llm")
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    saved = logger.propagate
+    logger.addHandler(handler)
+    logger.propagate = request.param
+    try:
+        yield stream
+    finally:
+        logger.removeHandler(handler)
+        logger.propagate = saved
+
+
+@pytest.mark.parametrize("way", sorted(FAILING))
+def test_a_failed_check_reaches_no_named_handler(way, named_handler, root, tmp_path, monkeypatch, capsys, caplog) -> None:
+    caplog.set_level(logging.DEBUG)
+    _cli(monkeypatch, *FAILING[way])
+
+    assert eval_cli.main(["--root", str(root), "--repeat", "3"]) == eval_cli.EXIT_LEXORA_CHECK_FAILED
+    captured = capsys.readouterr()
+    everything = named_handler.getvalue() + captured.out + captured.err + caplog.text
+    for leak in LEAKS:
+        assert leak not in everything, leak
+    assert named_handler.getvalue() == ""
+    # The barrier is down again after the evaluation: the logger dispatches normally.
+    logging.getLogger("verimend.reconciler.llm").warning("after")
+    assert named_handler.getvalue() == "after\n"
+
+
+def test_a_passing_check_replays_to_the_named_handler(named_handler, root, monkeypatch, capsys, caplog) -> None:
+    """Control: the same handler does receive the held records, in order, once the check has passed."""
+    caplog.set_level(logging.DEBUG)
+    _cli(monkeypatch, lambda n: "A", lambda n: "A")
+    assert eval_cli.main(["--root", str(root), "--repeat", "3"]) == 0
+    assert named_handler.getvalue().splitlines() == [f"claim c1 of {c}: judged stale on port:8113" for c in (CASE_A, CASE_B) * 3]
