@@ -1,0 +1,6 @@
+[
+  {"key": "entry:brightmill-millstone.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-brightmill@golden-injected:deploy/brightmill-millstone.service:9", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "brightmill-millstone.service", "command": "/opt/brightmill/env/bin/python -m millstone.daemon"}},
+  {"key": "entry:brightmill-hopper.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-brightmill@golden-injected:deploy/brightmill-hopper.service:9", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "brightmill-hopper.service", "command": "/opt/brightmill/env/bin/python -m hopper.feeder"}},
+  {"key": "entry:brightmill-sieve.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-brightmill@golden-injected:deploy/brightmill-sieve.service:9", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "brightmill-sieve.service", "command": "/opt/brightmill/env/bin/python -m sieve.grader"}},
+  {"key": "entry:brightmill-chute.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-brightmill@golden-injected:deploy/brightmill-chute.service:9", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "brightmill-chute.service", "command": "/opt/brightmill/env/bin/python -m chute.daemon"}}
+]

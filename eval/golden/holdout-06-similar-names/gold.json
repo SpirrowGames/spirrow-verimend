@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "port", "subject": {"polarity": "current", "port": 7462, "service": "relay-admin"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "relay is 7461; relay-admin is 7462"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "fetch_records", "param": "page_token"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "fetch_record takes record_id; fetch_records takes page_token"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "cobaltgate-sync"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "cobaltgate is the main script; cobaltgate-sync the sync worker"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

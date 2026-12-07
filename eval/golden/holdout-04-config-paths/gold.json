@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "path", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:QUILLMARK_CONFIG_FILE"], "note": "config_file defaults to 'conf/runtime.toml', not conf/runtime.yaml: direct contradiction of the stated default, nothing inferred about file existence"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "path", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:QUILLMARK_TEMPLATE_FILE"], "note": "template_file defaults to 'conf/templates/digest.html.j2', not conf/templates/digest.j2: direct contradiction of the stated default, nothing inferred about file existence"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "path", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:QUILLMARK_SCHEMA_FILE"], "note": "schema_file defaults to 'conf/schema/event-v2.json', not conf/schema/event.json: direct contradiction of the stated default, nothing inferred about file existence"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "path", "subject": null, "final": "verified", "deterministic": "deferred", "evidence_keys": [], "note": "rules_file defaults to 'conf/rules.toml'"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

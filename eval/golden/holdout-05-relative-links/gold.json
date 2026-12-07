@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "link", "subject": null, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "no fact lists src/harborline/cli.py or says it is gone; the console_script targeting harborline.console does not rule out a cli.py wrapper"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "link", "subject": null, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "no fact lists src/harborline/worker.py or says it is gone; the harborline.jobs.worker module does not rule it out"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "link", "subject": null, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "no fact lists src/harborline/sweeper.py or says it is gone; the sweeper unit running harborline.tasks.sweep does not rule it out"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "link", "subject": null, "final": "verified", "deterministic": "deferred", "evidence_keys": [], "note": ""}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

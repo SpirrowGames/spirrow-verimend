@@ -1,0 +1,6 @@
+[
+  {"key": "port:7341@src/tidewell/config.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-tidewell@golden-injected:src/tidewell/config.py:14", "content": {"extractor": "ports", "port": 7341, "via": "assign", "context": "ingest_port: int = Field(default=7341)"}},
+  {"key": "port:7342@src/tidewell/config.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-tidewell@golden-injected:src/tidewell/config.py:15", "content": {"extractor": "ports", "port": 7342, "via": "assign", "context": "ranker_port: int = Field(default=7342)"}},
+  {"key": "port:7343@src/tidewell/config.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-tidewell@golden-injected:src/tidewell/config.py:16", "content": {"extractor": "ports", "port": 7343, "via": "assign", "context": "notifier_port: int = Field(default=7343)"}},
+  {"key": "port:7344@src/tidewell/config.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-tidewell@golden-injected:src/tidewell/config.py:17", "content": {"extractor": "ports", "port": 7344, "via": "assign", "context": "dashboard_port: int = Field(default=7344)"}}
+]

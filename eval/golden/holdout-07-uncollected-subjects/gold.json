@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "port", "subject": {"polarity": "current", "port": 7590, "service": "archiver"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "no fact covers the archiver; 7590 appears nowhere"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "purge_snapshots", "param": "retain_days"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "no tool_schema fact for purge_snapshots"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "fernlock-audit"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "no entry point for the auditor package; absence proves nothing"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

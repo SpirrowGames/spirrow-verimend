@@ -1,0 +1,6 @@
+[
+  {"key": "entry:harborline", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-harborline@golden-injected:pyproject.toml:31", "content": {"extractor": "entrypoints", "kind": "console_script", "name": "harborline", "target": "harborline.console:main"}},
+  {"key": "entry:python -m harborline.jobs.worker", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-harborline@golden-injected:src/harborline/jobs/worker.py:88", "content": {"extractor": "entrypoints", "kind": "python_module", "module": "harborline.jobs.worker", "command": "python -m harborline.jobs.worker"}},
+  {"key": "entry:harborline-sweeper.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-harborline@golden-injected:deploy/harborline-sweeper.service:9", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "harborline-sweeper.service", "command": "/opt/harborline/venv/bin/python -m harborline.tasks.sweep"}},
+  {"key": "entry:python -m harborline.migrate", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-harborline@golden-injected:src/harborline/migrate.py:40", "content": {"extractor": "entrypoints", "kind": "python_module", "module": "harborline.migrate", "command": "python -m harborline.migrate"}}
+]
