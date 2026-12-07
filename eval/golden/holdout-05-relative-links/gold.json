@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "link", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:harborline"], "note": "the CLI is harborline.console (src/harborline/console.py)"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "link", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:python -m harborline.jobs.worker"], "note": "src/harborline/jobs/worker.py"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "link", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:harborline-sweeper.service"], "note": "src/harborline/tasks/sweep.py"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "link", "subject": null, "final": "verified", "deterministic": "deferred", "evidence_keys": [], "note": ""}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

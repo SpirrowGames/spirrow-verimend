@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "command", "subject": {"polarity": "current", "command": "hopper-run"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["entry:millstone-run", "entry:hopper-run"], "note": "exact match proves the script exists, not that it starts millstone (hopper.cli:main)"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "command", "subject": {"polarity": "current", "command": "sieve-run"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["entry:hopper-run", "entry:sieve-run"], "note": "exact match proves the script exists, not that it starts hopper (sieve.cli:main)"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "millstone-run"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["entry:sieve-run", "entry:millstone-run"], "note": "exact match proves the script exists, not that it starts sieve (millstone.cli:main)"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "command", "subject": {"polarity": "current", "command": "chute-run"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "console script"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

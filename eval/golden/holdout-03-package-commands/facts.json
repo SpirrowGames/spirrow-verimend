@@ -1,0 +1,6 @@
+[
+  {"key": "entry:millstone-run", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-brightmill@golden-injected:packages/millstone/pyproject.toml:22", "content": {"extractor": "entrypoints", "kind": "console_script", "name": "millstone-run", "target": "millstone.cli:main"}},
+  {"key": "entry:hopper-run", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-brightmill@golden-injected:packages/hopper/pyproject.toml:19", "content": {"extractor": "entrypoints", "kind": "console_script", "name": "hopper-run", "target": "hopper.cli:main"}},
+  {"key": "entry:sieve-run", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-brightmill@golden-injected:packages/sieve/pyproject.toml:24", "content": {"extractor": "entrypoints", "kind": "console_script", "name": "sieve-run", "target": "sieve.cli:main"}},
+  {"key": "entry:chute-run", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-brightmill@golden-injected:packages/chute/pyproject.toml:18", "content": {"extractor": "entrypoints", "kind": "console_script", "name": "chute-run", "target": "chute.cli:main"}}
+]
