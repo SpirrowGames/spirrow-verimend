@@ -1,10 +1,10 @@
 {
   "split": "holdout",
   "claims": [
-    {"id": "c1", "anchor": [3, 3], "claim_type": "port", "subject": {"polarity": "current", "port": 7342, "service": "ingest"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["port:7341@src/tidewell/config.py", "port:7342@src/tidewell/config.py"], "note": "port_literal weak match: 7342 is the ranker port, ingest is 7341"},
-    {"id": "c2", "anchor": [4, 4], "claim_type": "port", "subject": {"polarity": "current", "port": 7343, "service": "ranker"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["port:7342@src/tidewell/config.py", "port:7343@src/tidewell/config.py"], "note": "port_literal weak match: 7343 is the notifier port, ranker is 7342"},
-    {"id": "c3", "anchor": [5, 5], "claim_type": "port", "subject": {"polarity": "current", "port": 7341, "service": "notifier"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["port:7343@src/tidewell/config.py", "port:7341@src/tidewell/config.py"], "note": "port_literal weak match: 7341 is the ingest port, notifier is 7343"},
-    {"id": "c4", "anchor": [6, 6], "claim_type": "port", "subject": {"polarity": "current", "port": 7344, "service": "dashboard"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": ""}
+    {"id": "c1", "anchor": [3, 3], "claim_type": "port", "subject": {"polarity": "current", "port": 7352, "service": "ingest"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7341@src/tidewell/config.py"], "note": "ingest_port defaults to 7341; 7352 is declared nowhere, so no literal match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "port", "subject": {"polarity": "current", "port": 7353, "service": "ranker"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7342@src/tidewell/config.py"], "note": "ranker_port defaults to 7342; 7353 is declared nowhere, so no literal match"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "port", "subject": {"polarity": "current", "port": 7351, "service": "notifier"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7343@src/tidewell/config.py"], "note": "notifier_port defaults to 7343; 7351 is declared nowhere, so no literal match"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "port", "subject": {"polarity": "current", "port": 7344, "service": "dashboard"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "dashboard_port defaults to 7344"}
   ],
   "non_claims": [],
   "injected_invalid": []

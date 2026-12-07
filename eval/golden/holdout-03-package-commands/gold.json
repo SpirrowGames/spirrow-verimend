@@ -1,10 +1,10 @@
 {
   "split": "holdout",
   "claims": [
-    {"id": "c1", "anchor": [3, 3], "claim_type": "command", "subject": {"polarity": "current", "command": "hopper-run"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["entry:millstone-run", "entry:hopper-run"], "note": "exact match proves the script exists, not that it starts millstone (hopper.cli:main)"},
-    {"id": "c2", "anchor": [4, 4], "claim_type": "command", "subject": {"polarity": "current", "command": "sieve-run"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["entry:hopper-run", "entry:sieve-run"], "note": "exact match proves the script exists, not that it starts hopper (sieve.cli:main)"},
-    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "millstone-run"}, "final": "stale", "deterministic": "verified", "evidence_keys": ["entry:sieve-run", "entry:millstone-run"], "note": "exact match proves the script exists, not that it starts sieve (millstone.cli:main)"},
-    {"id": "c4", "anchor": [6, 6], "claim_type": "command", "subject": {"polarity": "current", "command": "chute-run"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "console script"}
+    {"id": "c1", "anchor": [3, 3], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/brightmill/env/bin/python -m millstone.mainloop"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:brightmill-millstone.service"], "note": "the millstone unit's ExecStart runs millstone.daemon; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/brightmill/env/bin/python -m hopper.pump"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:brightmill-hopper.service"], "note": "the hopper unit's ExecStart runs hopper.feeder; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/brightmill/env/bin/python -m sieve.app"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:brightmill-sieve.service"], "note": "the sieve unit's ExecStart runs sieve.grader; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/brightmill/env/bin/python -m chute.daemon"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "exact match with the chute unit's ExecStart"}
   ],
   "non_claims": [],
   "injected_invalid": []
