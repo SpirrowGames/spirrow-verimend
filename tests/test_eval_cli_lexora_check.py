@@ -296,6 +296,10 @@ def test_expect_tier_passes_when_settings_and_every_call_are_on_it(root, tmp_pat
     assert CASE_A in capsys.readouterr().out
 
 
-def test_expect_tier_is_refused_with_rescore(root, tmp_path, capsys) -> None:
-    with pytest.raises(SystemExit):
-        eval_cli.main(["--root", str(root), "--rescore", str(tmp_path / "x.json"), "--expect-tier", "light"])
+@pytest.mark.parametrize("tier", ["light", ""])
+def test_expect_tier_is_refused_with_rescore(root, tmp_path, capsys, tier) -> None:
+    # An empty value is still a supplied --expect-tier (PR #32 gate round 1).
+    with pytest.raises(SystemExit) as exc:
+        eval_cli.main(["--root", str(root), "--rescore", str(tmp_path / "x.json"), "--expect-tier", tier])
+    assert exc.value.code == 2
+    assert "takes no --expect-tier" in capsys.readouterr().err

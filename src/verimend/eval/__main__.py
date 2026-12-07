@@ -115,7 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--expect-tier", metavar="NAME", help="require the settings and every call sent to Lexora to use this tier (e.g. light)"
     )
     args = parser.parse_args(argv)
-    if args.rescore and args.expect_tier:
+    if args.rescore and args.expect_tier is not None:
         parser.error("--rescore makes no Lexora call; it takes no --expect-tier")
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
