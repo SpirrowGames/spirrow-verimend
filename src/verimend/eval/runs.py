@@ -93,6 +93,11 @@ def read_file(path: str | Path) -> list[list[CaseRun]]:
     ``.gz`` file gets the same provenance checks
     (tests/test_eval_saved_runs.py::test_cli_rescore_refuses_a_gz_file_with_inconsistent_provenance).
     """
+    return from_json(read_document(path))
+
+
+def read_document(path: str | Path) -> Any:
+    """The JSON document of a ``--json`` file (gzip when the name ends in ``.gz``), unchecked."""
     path = Path(path)
     raw = path.read_bytes()
     if path.suffix == ".gz":
@@ -104,7 +109,7 @@ def read_file(path: str | Path) -> list[list[CaseRun]]:
         data = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise RunsFileError(f"{path}: not a JSON document: {exc!r}") from exc
-    return from_json(data)
+    return data
 
 
 def from_json(data: Any) -> list[list[CaseRun]]:
