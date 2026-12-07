@@ -134,6 +134,38 @@ def test_check_refuses_an_evaluation_without_any_answer() -> None:
     assert lc.check(_log([], [])).reasons == ("no Lexora answer was observed",)
 
 
+def test_check_refuses_a_sent_tier_other_than_the_expected_one() -> None:
+    # One model per tier throughout: the model check alone passes; the tier does not.
+    run = [("light", "A"), ("heavy", "H"), ("heavy", "H")]
+    log = _log(run, run)
+    assert lc.check(log).ok
+    result = lc.check(log, "light")
+    assert not result.ok
+    assert result.reasons == ("tier_mismatch: 4 call(s) sent with tier heavy, expected light",)
+
+
+def test_check_passes_when_every_call_was_sent_with_the_expected_tier() -> None:
+    run = [("light", "A"), ("light", "A")]
+    assert lc.check(_log(run, run), "light") == lc.CheckResult(ok=True, reasons=())
+
+
+def test_settings_reasons_name_each_tier_setting_off_the_expected_tier() -> None:
+    from types import SimpleNamespace
+
+    assert lc.settings_reasons(SimpleNamespace(extractor_tier="light", reconciler_tier="light"), "light") == ()
+    assert lc.settings_reasons(SimpleNamespace(extractor_tier="light", reconciler_tier="heavy"), "light") == (
+        "tier_mismatch: settings reconciler_tier='heavy', expected 'light'",
+    )
+    assert len(lc.settings_reasons(SimpleNamespace(extractor_tier="heavy", reconciler_tier="heavy"), "light")) == 2
+
+
+def test_observation_json_names_the_expected_tier_only_when_given() -> None:
+    log = _log([("light", "A")])
+    assert "expect_tier" not in lc.observation_json(log, lc.check(log))["lexora_check"]
+    assert lc.observation_json(log, lc.check(log, "light"), "light")["lexora_check"] == {
+        "ok": True, "reasons": [], "expect_tier": "light"}
+
+
 def test_observation_json_holds_models_counts_and_unknowns_only() -> None:
     log = _log([("light", "A"), ("light", None)], [("light", "B")])
     out = lc.observation_json(log, lc.check(log))

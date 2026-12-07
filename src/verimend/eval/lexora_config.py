@@ -20,6 +20,14 @@ configuration held (tests/test_eval_lexora_config.py::test_check_refuses_a_missi
 A model that changes between runs fails as surely as one that changes inside
 a run (tests/test_eval_lexora_config.py::test_check_refuses_a_model_change_across_runs).
 
+``expect_tier`` (``--expect-tier``, thread msg-561) adds the tiers
+themselves to the check: every call ``RecordingClient`` recorded must have been
+sent with that tier, whatever model answered. One model throughout a tier
+that should not have been called still fails the check
+(tests/test_eval_lexora_config.py::test_check_refuses_a_sent_tier_other_than_the_expected_one).
+``settings_reasons`` is the same expectation applied to the settings before
+any call is made.
+
 What a failed check means for the measurement: the CLI discards the
 predictions without outputting or saving any of them, and writes only what
 ``observation_json`` and the reasons hold (tests/test_eval_cli_lexora_check.py).
@@ -91,12 +99,29 @@ class CheckResult:
     reasons: tuple[str, ...]
 
 
-def check(log: ModelLog) -> CheckResult:
-    """Whether the evaluation ran on one model per tier, every answer naming it. See the module docstring."""
+def settings_reasons(settings: Any, expect_tier: str) -> tuple[str, ...]:
+    """Why ``settings`` would not send every call with ``expect_tier``; empty when it would."""
+    return tuple(
+        f"tier_mismatch: settings {name}={getattr(settings, name)!r}, expected {expect_tier!r}"
+        for name in ("extractor_tier", "reconciler_tier")
+        if getattr(settings, name) != expect_tier
+    )
+
+
+def check(log: ModelLog, expect_tier: str | None = None) -> CheckResult:
+    """Whether the evaluation ran on one model per tier, every answer naming it, and (given ``expect_tier``) on that tier only.
+
+    See the module docstring.
+    """
     reasons: list[str] = []
     tiers = sorted({tier for run in log.runs for tier in run})
     if not tiers:
         reasons.append("no Lexora answer was observed")
+    if expect_tier is not None:
+        for tier in tiers:
+            if tier != expect_tier:
+                calls = sum(sum(run.get(tier, Counter()).values()) for run in log.runs)
+                reasons.append(f"tier_mismatch: {calls} call(s) sent with tier {tier}, expected {expect_tier}")
     for tier in tiers:
         runs_of: dict[str | None, list[int]] = {}
         missing = 0
@@ -116,11 +141,12 @@ def check(log: ModelLog) -> CheckResult:
     return CheckResult(ok=not reasons, reasons=tuple(reasons))
 
 
-def observation_json(log: ModelLog, result: CheckResult) -> dict[str, Any]:
+def observation_json(log: ModelLog, result: CheckResult, expect_tier: str | None = None) -> dict[str, Any]:
     """The model observation and the check: what may be output whatever the check says.
 
     Per tier, only model names with their answer counts over the whole
     evaluation and the runs each appeared in; nothing per case or per claim.
+    ``lexora_check`` names ``expect_tier`` only when one was given.
     """
     tiers: dict[str, Any] = {}
     for tier in sorted({tier for run in log.runs for tier in run}):
@@ -142,7 +168,8 @@ def observation_json(log: ModelLog, result: CheckResult) -> dict[str, Any]:
             "tiers": tiers,
             "lexora_models": {tier: sorted(t["models"]) for tier, t in tiers.items()},
         },
-        "lexora_check": {"ok": result.ok, "reasons": list(result.reasons)},
+        "lexora_check": {"ok": result.ok, "reasons": list(result.reasons)}
+        | ({"expect_tier": expect_tier} if expect_tier is not None else {}),
     }
 
 
