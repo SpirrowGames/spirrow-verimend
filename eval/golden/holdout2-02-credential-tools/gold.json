@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "issue_token", "param": "key_size"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:issue_token"], "note": "key_size belongs to rotate_keys; issue_token has a closed signature without it"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "rotate_keys", "param": "ttl_seconds"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:rotate_keys"], "note": "ttl_seconds belongs to issue_token; rotate_keys has a closed signature without it"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "issue_token", "param": "ttl_seconds"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": ""}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

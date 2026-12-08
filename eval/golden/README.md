@@ -60,6 +60,18 @@ Each entry in `claims` has the following fields:
 Case ids begin with `ctl-` (no planted drift), `trap-` (traps the deterministic stage
 must not call stale), or `stale-` (planted drift).
 
+Holdout cases are grouped by round, one prefix per round:
+
+- `holdout-` (round 1, H01-H07). Used: it was run once at `b0476d8` and scored a final
+  stale precision of 75.0% (27/36). It is kept unchanged as that round's record and is
+  not used to confirm anything again (thread `T-verimend-stale-precision-to-90`
+  msg-597/600).
+- `holdout2-` (round 2). The confirmation set for the 90% target. Its labels and
+  `alt_types` are fixed before its run, as round 1's were.
+
+The 20-30 cases in design §8 are a guide for the dev set, not a cap on the whole set
+(human ruling, msg-600).
+
 ## Claim types
 
 The scorer pairs on type, so a claim whose type the extractor could honestly choose

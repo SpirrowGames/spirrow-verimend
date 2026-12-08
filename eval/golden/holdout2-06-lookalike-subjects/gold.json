@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "port", "subject": {"polarity": "current", "port": 6279, "service": "beacon-admin"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only the beacon Service (6271) is collected; nothing covers beacon-admin, and 6279 appears nowhere"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "behavior", "subject": null, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: empty_bin deletes binned drafts at once, but no fact covers purge_drafts"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "python -m duskmere.export_job"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: duskmere.export is a runnable module, but a module list says nothing against duskmere.export_job existing"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}
