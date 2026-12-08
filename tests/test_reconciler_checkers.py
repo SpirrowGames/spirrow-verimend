@@ -50,6 +50,7 @@ PORT_FACTS = (GPU_METRICS_8000, MCP_8114)
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="T-verimend-checker-subject-binding: port_literal ignores subject.service",
 )
 def test_port_wrong_subject_is_not_verified():
