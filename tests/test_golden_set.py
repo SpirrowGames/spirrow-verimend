@@ -177,12 +177,14 @@ def test_oracle_settles_injected_subjects_as_unverifiable_not_deferred(
 
 # ---------------------------------------- round 3: facts the real collector emits
 
-# Round 3 onwards: every ``ports`` fact must be what ``collector/extractors/ports.py``
+# Round 3: every ``ports`` fact must be what ``collector/extractors/ports.py``
 # emits for its source line, field by field (thread T-verimend-stale-precision-to-90
 # msg-641). The fact's ``context`` is that line, so writing it alone into a file of the
 # fact's path and running the extractor reproduces the fact. A fact whose line cannot
 # be checked this way (it needs lines around it) is left out of the round, not explained.
 # Rounds 1 and 2 are used and stay as they were, so they are not checked here.
+# Only the prefixes listed below are checked: a later round is not picked up on its
+# own, so add its prefix here when that round's data is added.
 COLLECTOR_CHECKED_PREFIXES = ("holdout3-",)
 
 
