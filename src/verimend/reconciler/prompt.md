@@ -10,6 +10,8 @@ Decide one result:
 - `stale`: at least one fact shows the claim is false or out of date (it contradicts the claim).
 - `unverifiable`: the facts neither confirm nor contradict the claim. A fact that simply does not mention something is NOT a contradiction: the facts are incomplete, and absence proves nothing.
 
+Before answering `stale`, check what the contradicting fact is about. A fact contradicts the claim when it is about the same thing the claim is about (the same service, job, tool, setting or file) and states a different value for it: another port, another default, another command for the same job. A fact about a different thing does not contradict the claim, and a name that merely resembles, contains or is contained in the claim's name does not make it the same thing. Such a fact alone is not grounds for `stale`.
+
 Read the claim carefully: a claim can be negated ("do not use port 8000") or historical ("used to listen on 8117"), and it is true or false as stated.
 
 Return ONLY a JSON object, with no prose and no code fence, with exactly these keys:
