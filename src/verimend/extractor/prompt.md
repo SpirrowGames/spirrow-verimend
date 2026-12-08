@@ -16,6 +16,7 @@ Subject rules:
 - `parameter` of an MCP tool: `{"polarity": ..., "tool": <tool name>, "param": <parameter name>}`
 - `parameter` that is an environment variable: `{"polarity": ..., "env": <VARIABLE_NAME>}`
 - A variable assigned a port number (`MAGICKIT_MCP_PORT=8118`) states which port is used: emit `port` with that number, not `parameter`. A variable named without a value stays `parameter`.
+- An environment variable assigned a file or directory path stays `parameter` with `{"polarity": ..., "env": <VARIABLE_NAME>}`; it is not `path`.
 - `command`: `{"polarity": ..., "command": <the command as a user would type it>}`
 - every other `claim_type`: `subject` MUST be `null`.
 - No other keys. Integers are JSON numbers, not strings.
