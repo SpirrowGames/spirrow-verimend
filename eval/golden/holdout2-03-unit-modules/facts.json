@@ -1,0 +1,5 @@
+[
+  {"key": "entry:larkspan-indexer.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-larkspan@golden-injected:deploy/larkspan-indexer.service:8", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "larkspan-indexer.service", "command": "/opt/larkspan/runtime/bin/python -m larkspan.indexer"}},
+  {"key": "entry:larkspan-crawler.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-larkspan@golden-injected:deploy/larkspan-crawler.service:8", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "larkspan-crawler.service", "command": "/opt/larkspan/runtime/bin/python -m larkspan.crawler"}},
+  {"key": "entry:larkspan-janitor.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-larkspan@golden-injected:deploy/larkspan-janitor.service:8", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "larkspan-janitor.service", "command": "/opt/larkspan/runtime/bin/python -m larkspan.janitor"}}
+]

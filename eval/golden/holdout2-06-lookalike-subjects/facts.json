@@ -1,0 +1,5 @@
+[
+  {"key": "port:6271@src/duskmere/services.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-duskmere@golden-injected:src/duskmere/services.py:17", "content": {"extractor": "ports", "port": 6271, "via": "assign", "context": "beacon = Service(\"beacon\", port=6271)"}},
+  {"key": "tool:empty_bin", "source_kind": "tool_schema", "source_ref": "SpirrowGames/spirrow-duskmere@golden-injected:src/duskmere/mcp/tools/bin.py:58", "content": {"extractor": "mcp_schema", "tool": "empty_bin", "function": "empty_bin", "description_source": "docstring", "summary": "Delete binned drafts at once; nothing is kept for a retention period.", "parameters": [], "open_parameters": false, "returns": "dict[str, Any]"}},
+  {"key": "entry:python -m duskmere.export", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-duskmere@golden-injected:src/duskmere/export.py:66", "content": {"extractor": "entrypoints", "kind": "python_module", "module": "duskmere.export", "command": "python -m duskmere.export"}}
+]

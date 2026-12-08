@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:export_ledger"], "note": "export_ledger leaves the exported entries unchanged in the ledger"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:void_entry", "tool:issue_refund"], "note": "void_entry moves no money; the refund is issue_refund's job"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "behavior", "subject": null, "final": "verified", "deterministic": "deferred", "evidence_keys": [], "note": ""}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

@@ -32,10 +32,13 @@ def test_golden_dir_is_the_repository_eval_golden() -> None:
     assert (GOLDEN_DIR / "README.md").is_file()
 
 
-def test_every_case_loads_and_the_count_is_20_to_30(cases: list[GoldenCase]) -> None:
+def test_every_case_loads_and_dev_has_at_least_20(cases: list[GoldenCase]) -> None:
+    # design §8 asks for 20-30 cases. That is a guide, not a cap (human ruling,
+    # thread T-verimend-stale-precision-to-90 msg-600): holdout rounds are added
+    # on top, so only the dev floor is checked.
     case_dirs = [p for p in GOLDEN_DIR.iterdir() if p.is_dir()]
     assert len(cases) == len(case_dirs)
-    assert 20 <= len(cases) <= 30
+    assert sum(c.split == "dev" for c in cases) >= 20
 
 
 def test_docs_stay_within_one_chunk(cases: list[GoldenCase]) -> None:
