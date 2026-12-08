@@ -578,3 +578,15 @@ def test_open_signature_guard_is_written_and_counted_through_the_stage(conn) -> 
     assert evidence["downgrade_reason"] == "open_parameters" and evidence["fact_ids"] == [fact]
     stats = _stats(conn, run)
     assert stats["llm_downgraded"] == 1 and stats["llm_stale"] == 0
+
+
+def test_the_judge_prompt_requires_a_stale_fact_to_be_about_the_claims_subject() -> None:
+    # Thread T-verimend-stale-precision-to-90 msg-643 (Proposal C): an evidence
+    # requirement for `stale` only. It orders no `unverifiable`, and keeps a
+    # different value for the same subject as a contradiction.
+    from verimend.reconciler.llm import load_prompt
+
+    prompt = load_prompt()
+    assert "Before answering `stale`, check what the contradicting fact is about." in prompt
+    assert "another command for the same job" in prompt
+    assert "Such a fact alone is not grounds for `stale`." in prompt
