@@ -1,0 +1,5 @@
+[
+  {"key": "env:WRENFOLD_CACHE_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-wrenfold@golden-injected:src/wrenfold/settings.py:22", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "Settings", "field": "cache_dir", "env": "WRENFOLD_CACHE_DIR", "annotation": "str", "default": "'var/wrenfold/cache'"}},
+  {"key": "env:WRENFOLD_SPOOL_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-wrenfold@golden-injected:src/wrenfold/settings.py:23", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "Settings", "field": "spool_dir", "env": "WRENFOLD_SPOOL_DIR", "annotation": "str", "default": "'var/wrenfold/spool'"}},
+  {"key": "env:WRENFOLD_LOG_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-wrenfold@golden-injected:src/wrenfold/settings.py:24", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "Settings", "field": "log_dir", "env": "WRENFOLD_LOG_DIR", "annotation": "str", "default": "'var/wrenfold/logs'"}}
+]

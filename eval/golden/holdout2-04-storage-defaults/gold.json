@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "path", "alt_types": ["parameter"], "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:WRENFOLD_CACHE_DIR"], "note": "cache_dir defaults to 'var/wrenfold/cache': direct contradiction of the stated default, nothing inferred about file existence"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "path", "alt_types": ["parameter"], "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:WRENFOLD_SPOOL_DIR"], "note": "spool_dir defaults to 'var/wrenfold/spool': direct contradiction of the stated default, nothing inferred about file existence"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "path", "alt_types": ["parameter"], "subject": null, "final": "verified", "deterministic": "deferred", "evidence_keys": [], "note": "log_dir defaults to 'var/wrenfold/logs'"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

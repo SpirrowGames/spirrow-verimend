@@ -452,3 +452,98 @@ def test_combine_concatenates_the_stale_items(case: GoldenCase) -> None:
 def test_a_prediction_with_an_unknown_method_is_rejected(case: GoldenCase) -> None:
     with pytest.raises(ValueError):
         score(case, [{**_pred([3, 3], "parameter", "verified"), "method": "heavy"}], "final")
+
+
+# ------------------------------------------------------------ alt_types
+# A gold claim may name other types a prediction may carry (thread msg-597/599).
+
+
+def _alt_case(tmp_path: Path, **c2_changes: Any) -> GoldenCase:
+    gold = {
+        "claims": [
+            _gold_with()["claims"][0],
+            {
+                "id": "c2",
+                "anchor": [4, 4],
+                "claim_type": "port",
+                "subject": {"polarity": "current", "port": 8080},
+                "final": "stale",
+                "deterministic": "deferred",
+                "evidence_keys": ["port:8113"],
+                **c2_changes,
+            },
+        ]
+    }
+    return load_case(_write_case(tmp_path, gold=gold))
+
+
+def test_alt_types_keeps_the_primary_type_match(tmp_path: Path) -> None:
+    case = _alt_case(tmp_path, alt_types=["architecture"])
+    s = score(case, [_pred([3, 3], "parameter", "verified"), _pred([4, 4], "port", "stale", ["port:8113"])], "final")
+    assert (s.total.matched, s.total.stale_tp, s.total.stale_fp, s.total.stale_fn) == (2, 1, 0, 0)
+
+
+def test_alt_types_pairs_a_prediction_of_an_alternative_type(tmp_path: Path) -> None:
+    case = _alt_case(tmp_path, alt_types=["architecture"])
+    s = score(case, [_pred([3, 3], "parameter", "verified"), _pred([4, 4], "architecture", "stale", ["port:8113"])], "final")
+    assert (s.total.matched, s.extra, s.total.stale_tp, s.total.stale_fp, s.total.stale_fn) == (2, 0, 1, 0, 0)
+    # counted under the gold claim's own type
+    assert s.by_type["port"].stale_tp == 1 and "architecture" not in s.by_type
+
+
+def test_alt_types_does_not_pair_a_type_outside_the_allowed_set(tmp_path: Path) -> None:
+    case = _alt_case(tmp_path, alt_types=["architecture"])
+    s = score(case, [_pred([3, 3], "parameter", "verified"), _pred([4, 4], "behavior", "stale", ["port:8113"])], "final")
+    assert (s.total.matched, s.extra) == (1, 1)
+    assert (s.total.stale_tp, s.total.stale_fp, s.total.stale_fn) == (0, 1, 1)
+    assert [i.kind for i in s.stale_fp_items] == ["extra"]
+
+
+def test_without_alt_types_another_type_still_does_not_pair(tmp_path: Path) -> None:
+    case = _alt_case(tmp_path)
+    s = score(case, [_pred([4, 4], "architecture", "stale", ["port:8113"])], "final")
+    assert (s.total.matched, s.extra) == (0, 1)
+
+
+@pytest.mark.parametrize(
+    ("c1_changes", "c2_changes"),
+    [
+        ({}, {"anchor": [3, 4], "alt_types": ["parameter"]}),  # alternative of one = primary of the other
+        ({"alt_types": ["port"]}, {"anchor": [3, 4]}),  # the same, the other way round
+        ({"alt_types": ["path"]}, {"anchor": [3, 4], "alt_types": ["path"]}),  # alternative of both
+    ],
+)
+def test_load_case_rejects_overlapping_anchors_whose_allowed_types_intersect(
+    tmp_path: Path, c1_changes: dict, c2_changes: dict
+) -> None:
+    gold = {
+        "claims": [
+            {**_gold_with()["claims"][0], **c1_changes},
+            {
+                "id": "c2",
+                "anchor": [4, 4],
+                "claim_type": "port",
+                "subject": {"polarity": "current", "port": 8080},
+                "final": "stale",
+                "deterministic": "deferred",
+                "evidence_keys": ["port:8113"],
+                **c2_changes,
+            },
+        ]
+    }
+    with pytest.raises(GoldenCaseError, match="shared allowed type"):
+        load_case(_write_case(tmp_path, gold=gold))
+
+
+def test_load_case_accepts_overlapping_anchors_whose_allowed_types_are_disjoint(tmp_path: Path) -> None:
+    case = _alt_case(tmp_path, anchor=[3, 4], alt_types=["architecture"])
+    assert [c.allowed_types for c in case.claims] == [frozenset({"parameter"}), frozenset({"port", "architecture"})]
+
+
+@pytest.mark.parametrize(
+    ("alt_types", "message"),
+    [(["parameter"], "repeats its own claim_type"), (["path", "path"], "duplicate entry"), (["nope"], "alt_types")],
+)
+def test_load_case_rejects_a_broken_alt_types(tmp_path: Path, alt_types: list, message: str) -> None:
+    with pytest.raises(GoldenCaseError, match=message):
+        load_case(_write_case(tmp_path, gold=_gold_with(alt_types=alt_types)))

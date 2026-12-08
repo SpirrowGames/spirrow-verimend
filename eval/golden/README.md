@@ -51,6 +51,7 @@ Each entry in `claims` has the following fields:
 | `final` | `verified` / `stale` / `unverifiable`: the true answer against the frozen facts. Used to score the whole pipeline (extractor included). |
 | `deterministic` | `verified` / `stale` / `deferred`: what the M2a reconciler should answer when it is given the correct subject. Used to score oracle mode. It is `deferred` whenever no checker compares the claim (another type, or a non-`current` polarity). |
 | `evidence_keys` | required when either label is `stale`. These are the `facts.json` keys that contradict the claim. |
+| `alt_types` | optional, default `[]`. Other claim types a prediction may carry and still pair with this claim. Only for a claim the extractor prompt honestly lets be typed two ways; see "Claim types" below. |
 | `note` | what was planted |
 
 - `non_claims` is `[{anchor, reason}]`. It lists sentences that must not become claims: opinions, advice and plans.
@@ -59,13 +60,56 @@ Each entry in `claims` has the following fields:
 Case ids begin with `ctl-` (no planted drift), `trap-` (traps the deterministic stage
 must not call stale), or `stale-` (planted drift).
 
+Holdout cases are grouped by round, one prefix per round:
+
+- `holdout-` (round 1, H01-H07). Used: it was run once at `b0476d8` and scored a final
+  stale precision of 75.0% (27/36). It is kept unchanged as that round's record and is
+  not used to confirm anything again (thread `T-verimend-stale-precision-to-90`
+  msg-597/600).
+- `holdout2-` (round 2). The confirmation set for the 90% target. Its labels and
+  `alt_types` are fixed before its run, as round 1's were.
+
+The 20-30 cases in design §8 are a guide for the dev set, not a cap on the whole set
+(human ruling, msg-600).
+
+## Claim types
+
+The scorer pairs on type, so a claim whose type the extractor could honestly choose
+either way must say so **before** a run, in `alt_types`. Deciding it after seeing a
+run would move the labels to the predictions (thread `T-verimend-stale-precision-to-90`
+msg-597/599: the holdout H04 claims, settings whose default is a path, were typed
+`path` while the extractor, following `extractor/prompt.md` line 17, typed them
+`parameter`).
+
+Check every claim's type against `src/verimend/extractor/prompt.md` when it is
+written. The prompt defines `port`, `parameter` and `command` by their subject
+rules (lines 15-19) and names the other five types without defining them (line 9).
+A claim gets an alternative type when the prompt has no rule choosing between two
+types that both fit it:
+
+- **a variable or setting stated with a path value**: `parameter` (line 17) or
+  `path`. Line 18 settles the case of a port value (`port`) and of no value
+  (`parameter`), and nothing else.
+- **a literal that another type name denotes** carries the claim: a URL or a
+  Markdown link (`link`), a file or directory path (`path`). For example a port
+  claim stated as `http://localhost:8110` also fits `link`, and a Markdown link to a
+  repository file also fits `path`.
+
+A rule in the prompt that picks one type leaves no alternative: `MAGICKIT_MCP_PORT=8118`
+is `port` only, and a variable named without a value is `parameter` only.
+
+The loader rejects an `alt_types` entry equal to the claim's own type, a repeated
+entry, and two claims with overlapping anchors whose allowed types (`claim_type`
+plus `alt_types`) intersect, because one prediction could then pair with either.
+
 ## Scoring
 
 `score(case, predictions, layer)` takes a layer, `"deterministic"` or `"final"`, and
 compares the predictions with that layer's labels.
 
-- **Matching.** A prediction can pair with a gold claim only when both have the same
-  `claim_type` and their anchors overlap. Pairs are taken greedily, largest overlap
+- **Matching.** A prediction can pair with a gold claim only when the prediction's
+  `claim_type` is the gold `claim_type` or one of its `alt_types`, and their anchors
+  overlap. The pair is counted under the gold `claim_type`. Pairs are taken greedily, largest overlap
   first, and each side is used at most once. A prediction left without a partner
   counts as an extra extraction. If it also overlaps a `non_claims` anchor, it counts
   as a non-claim hit too.

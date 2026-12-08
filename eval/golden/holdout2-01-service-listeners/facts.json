@@ -1,0 +1,6 @@
+[
+  {"key": "port:6231@src/saltreach/services.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-saltreach@golden-injected:src/saltreach/services.py:12", "content": {"extractor": "ports", "port": 6231, "via": "assign", "context": "intake = Service(\"intake\", port=6231)"}},
+  {"key": "port:6232@src/saltreach/services.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-saltreach@golden-injected:src/saltreach/services.py:13", "content": {"extractor": "ports", "port": 6232, "via": "assign", "context": "lookup = Service(\"lookup\", port=6232)"}},
+  {"key": "port:6233@src/saltreach/services.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-saltreach@golden-injected:src/saltreach/services.py:14", "content": {"extractor": "ports", "port": 6233, "via": "assign", "context": "webhook = Service(\"webhook\", port=6233)"}},
+  {"key": "port:6234@src/saltreach/services.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-saltreach@golden-injected:src/saltreach/services.py:15", "content": {"extractor": "ports", "port": 6234, "via": "assign", "context": "uplink = Service(\"uplink\", port=6234)"}}
+]

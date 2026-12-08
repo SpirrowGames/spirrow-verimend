@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/larkspan/runtime/bin/python -m larkspan.index_loop"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:larkspan-indexer.service"], "note": "the indexer unit's ExecStart runs larkspan.indexer; a unit starts one command, and the claimed one is declared nowhere, so no exact or prefix match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/larkspan/runtime/bin/python -m larkspan.crawl_main"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:larkspan-crawler.service"], "note": "the crawler unit's ExecStart runs larkspan.crawler; a unit starts one command, and the claimed one is declared nowhere, so no exact or prefix match"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/larkspan/runtime/bin/python -m larkspan.janitor"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "exact match with the janitor unit's ExecStart"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}
