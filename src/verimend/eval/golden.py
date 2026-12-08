@@ -99,7 +99,16 @@ class GoldClaim(_Model):
     final: FinalLabel
     deterministic: DeterministicLabel
     evidence_keys: list[str] = []
+    # Other claim types a prediction may carry and still pair with this claim,
+    # for a claim the extractor prompt honestly lets be typed either way
+    # (thread T-verimend-stale-precision-to-90 msg-597/599). Fixed before a run.
+    alt_types: list[ClaimType] = []
     note: str = ""
+
+    @property
+    def allowed_types(self) -> frozenset[str]:
+        """``claim_type`` and every ``alt_types`` entry: the types a prediction may pair under."""
+        return frozenset((self.claim_type, *self.alt_types))
 
 
 class NonClaim(_Model):
@@ -257,11 +266,19 @@ def _validate(case: GoldenCase) -> None:
         unknown = set(c.evidence_keys) - set(keys)
         if unknown:
             fail(f"{where}: evidence_keys not in facts.json: {sorted(unknown)}")
+        if c.claim_type in c.alt_types:
+            fail(f"{where}: alt_types repeats its own claim_type {c.claim_type!r}")
+        if len(c.alt_types) != len(set(c.alt_types)):
+            fail(f"{where}: duplicate entry in alt_types")
 
     for i, a in enumerate(case.claims):
         for b in case.claims[i + 1 :]:
-            if a.claim_type == b.claim_type and _overlap(a.anchor, b.anchor):
-                fail(f"claims {a.id} and {b.id}: same claim_type with overlapping anchors cannot be matched unambiguously")
+            shared = a.allowed_types & b.allowed_types
+            if shared and _overlap(a.anchor, b.anchor):
+                fail(
+                    f"claims {a.id} and {b.id}: overlapping anchors and a shared allowed type {sorted(shared)} "
+                    "cannot be matched unambiguously"
+                )
 
     for n in case.non_claims:
         check_anchor("non_claim", n.anchor)
@@ -396,8 +413,9 @@ class Score:
 def score(gold: GoldenCase, predicted: Sequence[Prediction | dict[str, Any]], layer: Layer) -> Score:
     """Score ``predicted`` against one case's labels of ``layer``.
 
-    Matching: a prediction and a gold claim can pair only with the same
-    ``claim_type`` and overlapping anchors; pairs are taken greedily by largest
+    Matching: a prediction and a gold claim can pair only when the prediction's
+    ``claim_type`` is one of the gold claim's ``allowed_types`` (its own type
+    and its ``alt_types``) and their anchors overlap; pairs are taken greedily by largest
     overlap (ties: document order), each side at most once. An unpaired
     prediction is an extra extraction; one overlapping a ``non_claims`` anchor
     is also counted in ``non_claim_hits``. Gold claims stay unscored by
@@ -413,7 +431,7 @@ def score(gold: GoldenCase, predicted: Sequence[Prediction | dict[str, Any]], la
     candidates = []
     for gi, g in enumerate(gold.claims):
         for pi, p in enumerate(preds):
-            if g.claim_type == p.claim_type:
+            if p.claim_type in g.allowed_types:
                 overlap = _overlap(g.anchor, p.anchor)
                 if overlap:
                     candidates.append((-overlap, gi, pi))
