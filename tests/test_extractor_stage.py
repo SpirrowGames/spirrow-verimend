@@ -185,3 +185,16 @@ def test_a_partial_run_is_a_source_for_its_complete_documents(conn) -> None:
     extract_documents(conn, second, [DOC, OTHER], session(client)[0])
     assert client.chunk_starts() == [1]
     assert _doc_status(conn, second) == {"README.md": "cached", "docs/b.md": "extracted"}
+
+
+def test_the_extractor_prompt_types_a_path_valued_env_var_as_parameter() -> None:
+    # Thread T-verimend-stale-precision-to-90 msg-636 (Proposal B): an environment
+    # variable whose value is a path is `parameter` + `env`, never `path`.
+    # General (non-environment) variables holding a path stay undefined on purpose.
+    from verimend.extractor import load_prompt
+
+    prompt = load_prompt()
+    assert (
+        "An environment variable assigned a file or directory path stays `parameter` with "
+        '`{"polarity": ..., "env": <VARIABLE_NAME>}`; it is not `path`.'
+    ) in prompt
