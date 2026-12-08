@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/quillhaven/venv/bin/python -m quillhaven.jobs.reindex_all --full"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:quillhaven-reindex.service"], "note": "same job, different command: the reindex job's own unit runs quillhaven.jobs.rebuild_index; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/quillhaven/venv/bin/python -m quillhaven.jobs.send_digest --daily"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:quillhaven-digest.service"], "note": "same job, different command: the digest job's own unit runs quillhaven.mail.digest; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/quillhaven/venv/bin/python -m quillhaven.jobs.prune --older-than 30d"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "exact match with the prune job's unit ExecStart"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

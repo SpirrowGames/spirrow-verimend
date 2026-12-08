@@ -66,8 +66,16 @@ Holdout cases are grouped by round, one prefix per round:
   stale precision of 75.0% (27/36). It is kept unchanged as that round's record and is
   not used to confirm anything again (thread `T-verimend-stale-precision-to-90`
   msg-597/600).
-- `holdout2-` (round 2). The confirmation set for the 90% target. Its labels and
-  `alt_types` are fixed before its run, as round 1's were.
+- `holdout2-` (round 2). Used: it was run once at `869a8a7` and scored a final stale
+  precision of 84.6% (33/39). It is kept unchanged as that round's record, including
+  its `ports` facts whose `via` the real collector would not emit (thread
+  `T-verimend-stale-precision-to-90` msg-633/641).
+- `holdout3-` (round 3). The confirmation set after the reconciler subject rule (#39)
+  and the extractor's environment-variable path rule (#38). Its claim types were
+  checked against the extractor prompt after #38, its labels and `alt_types` are
+  fixed before its run, and every `ports` fact in it is what
+  `collector/extractors/ports.py` emits for its source line
+  (`tests/test_golden_set.py::test_round3_ports_facts_are_what_the_collector_emits`).
 
 The 20-30 cases in design §8 are a guide for the dev set, not a cap on the whole set
 (human ruling, msg-600).

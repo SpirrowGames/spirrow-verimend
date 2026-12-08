@@ -1,0 +1,5 @@
+[
+  {"key": "entry:quillhaven-reindex.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-quillhaven@golden-injected:deploy/quillhaven-reindex.service:9", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "quillhaven-reindex.service", "command": "/opt/quillhaven/venv/bin/python -m quillhaven.jobs.rebuild_index --full"}},
+  {"key": "entry:quillhaven-digest.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-quillhaven@golden-injected:deploy/quillhaven-digest.service:9", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "quillhaven-digest.service", "command": "/opt/quillhaven/venv/bin/python -m quillhaven.mail.digest --daily"}},
+  {"key": "entry:quillhaven-prune.service", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-quillhaven@golden-injected:deploy/quillhaven-prune.service:9", "content": {"extractor": "entrypoints", "kind": "systemd_exec", "unit": "quillhaven-prune.service", "command": "/opt/quillhaven/venv/bin/python -m quillhaven.jobs.prune --older-than 30d"}}
+]

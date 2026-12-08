@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "command", "subject": {"polarity": "current", "command": "fenlock-prune"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: the only nearby fact is fenlock-prune-mail, a console script for the mailroom (fenlock.mailroom:prune); its name contains the claim's, but nothing covers the backup-snapshot command"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "tag_snapshot", "param": "label"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only tag_snapshots (plural, a different tool) is collected; no fact covers tag_snapshot"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "env": "FENLOCK_ARCHIVE_ROOT"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only FENLOCK_ARCHIVE_ROOT_LEGACY (a different setting) is read; an environment variable with a path value is parameter + env (extractor prompt, after #38), and FENLOCK_ARCHIVE_ROOT is not read anywhere collected"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}
