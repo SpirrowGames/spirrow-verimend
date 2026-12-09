@@ -117,7 +117,7 @@ Holdout cases are grouped by round, one prefix per round:
   `stale`, 4 `verified`, 5 trap claims (all `unverifiable`). A run that gets every
   `stale` right reaches the per-run floor of 15 on tp alone.
   - The `stale` claims cover port (4), parameter (6), command (4), behavior (3) and path (3).
-    Seven are renames, where the subject is kept and the declared name differs:
+    Six are renames, where the subject is kept and the declared name differs:
     - three parameter renames in `holdout5-03`, where the tool name is kept exactly
       (`email_address`/`email`, `limit_mb`/`max_megabytes`, `expires`/`valid_until`);
     - three command renames in `holdout5-01`, the same job's own unit running a renamed
