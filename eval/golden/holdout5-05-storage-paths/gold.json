@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "path", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:HARTMOSS_EXPORT_DIR"], "note": "export_dir defaults to 'var/hartmoss/outbox', not var/hartmoss/exports: direct contradiction of the stated default, nothing inferred about file existence"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "path", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:HARTMOSS_LOCK_FILE"], "note": "lock_file defaults to 'run/hartmoss/daemon.lock', not run/hartmoss.lock: direct contradiction of the stated default, nothing inferred about file existence"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "path", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:HARTMOSS_INDEX_DIR"], "note": "index_dir defaults to 'var/hartmoss/search-index', not var/hartmoss/index: direct contradiction of the stated default, nothing inferred about file existence"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

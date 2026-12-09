@@ -185,7 +185,7 @@ def test_oracle_settles_injected_subjects_as_unverifiable_not_deferred(
 # Rounds 1 and 2 are used and stay as they were, so they are not checked here.
 # Only the prefixes listed below are checked: a later round is not picked up on its
 # own, so add its prefix here when that round's data is added.
-COLLECTOR_CHECKED_PREFIXES = ("holdout3-", "holdout4-")
+COLLECTOR_CHECKED_PREFIXES = ("holdout3-", "holdout4-", "holdout5-")
 
 
 def _ports_facts_to_check(cases: list[GoldenCase]) -> list[tuple[str, str, dict[str, Any]]]:

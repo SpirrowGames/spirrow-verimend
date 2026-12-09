@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "invite_member", "param": "email_address"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:invite_member"], "note": "param rename: the address argument is email; invite_member has a closed signature without email_address"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "invite_member", "param": "role"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": ""},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "set_quota", "param": "limit_mb"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:set_quota"], "note": "param rename: the size argument is max_megabytes; set_quota has a closed signature without limit_mb"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "set_quota", "param": "expires"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:set_quota"], "note": "param rename: the end date argument is valid_until; set_quota has a closed signature without expires"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}
