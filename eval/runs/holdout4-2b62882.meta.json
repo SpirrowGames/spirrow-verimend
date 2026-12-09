@@ -1,0 +1,31 @@
+{
+  "file": "holdout4-2b62882.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "ece43a156e8c2f5c40580d2afa105d6499d446bb733dea424a26a3e441077389",
+  "sha256_gz": "0d6e733e0fc8888f805c8bebd301deef6daca7e07474b732f79831bad9806d20",
+  "commit": "2b628823a8acef58e747df4735b48db677292eb5",
+  "commit_note": "local measuring-worktree commit, not pushed: e488fce plus src/verimend/eval and eval/runs from 0172af8 (#41), plus eval/golden, tests and docs from 6593b52 (#42). Its tree, 984fb65be7709fbf80cad10e9e01df335ffadad1, is the tree of main 6593b52, so checking out 6593b52 reproduces it.",
+  "command": "python -m verimend.eval --split holdout --case holdout4-01-batch-commands --case holdout4-02-gateway-ports --case holdout4-03-invoice-arguments --case holdout4-04-kiln-behavior --case holdout4-05-swapped-names --repeat 3 --expect-tier light --json r4-holdout4-2b62882.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (every answer of every run; check passed)",
+  "finished_at": "2026-12-09T09:10:26Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "holdout",
+  "cases": "holdout4, 5",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 30,
+    "fp": 6,
+    "fn": 3,
+    "precision": "30/36",
+    "recall": "30/33"
+  },
+  "final_stale_per_run": {
+    "tp": 10,
+    "fp": 2,
+    "fn": 1,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Round-4 holdout, run once (thread T-verimend-stale-precision-to-90 msg-699/701). Used. Alone: 83.3% final stale precision, not confirmable (12 per run < 15). Pooled with round 3 (C1 and C2 passed, so POOL = pass): 86.4% (57/66), confirmable on the per-run floor (22, 22, 22), below 90%."
+}
