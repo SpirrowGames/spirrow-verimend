@@ -82,7 +82,20 @@ Holdout cases are grouped by round, one prefix per round:
   re-running it (msg-677). Its claim types were checked against the extractor prompt
   after #38, its labels and `alt_types` were fixed before its run, and every `ports`
   fact in it is what `collector/extractors/ports.py` emits for its source line
-  (`tests/test_golden_set.py::test_round3_ports_facts_are_what_the_collector_emits`).
+  (`tests/test_golden_set.py::test_checked_rounds_ports_facts_are_what_the_collector_emits`).
+- `holdout4-` (round 4). Not run yet. It was added because round 3 alone is below the
+  per-run floor, and it is to be run once and pooled with round 3's saved predictions,
+  on the same frozen pipeline (`src/verimend/` at `e488fce` plus the pooling change of
+  #41), under the rule fixed before it was written (msg-675/677/687/689). Five cases,
+  18 claims: 11 `stale`, 4 `verified`, 3 trap claims (`holdout4-05`, all `unverifiable`).
+  The traps are lookalike names of shapes round 3 did not use: the opposite operation
+  (`archive_note` against `unarchive_note`), the same words in the other order
+  (`export_notes` against `notes_export`), and a word inserted in a setting's name
+  (`ASHGROVE_SYNC_INTERVAL` against `ASHGROVE_NOTE_SYNC_INTERVAL`). Its labels and
+  `alt_types` were fixed before any run, without any model, and its claim types were
+  checked against the extractor prompt (none needed `alt_types`). Its `ports` facts are
+  checked against the collector the same way as round 3's, and they use the `via` rules
+  round 3 did not: `default`, `lookup`, `host_port`, plus `url`.
 
 The 20-30 cases in design §8 are a guide for the dev set, not a cap on the whole set
 (human ruling, msg-600).

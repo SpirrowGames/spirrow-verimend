@@ -177,15 +177,15 @@ def test_oracle_settles_injected_subjects_as_unverifiable_not_deferred(
 
 # ---------------------------------------- round 3: facts the real collector emits
 
-# Round 3: every ``ports`` fact must be what ``collector/extractors/ports.py``
-# emits for its source line, field by field (thread T-verimend-stale-precision-to-90
+# Round 3 and every later round listed below: every ``ports`` fact must be what
+# ``collector/extractors/ports.py`` emits for its source line, field by field (thread T-verimend-stale-precision-to-90
 # msg-641). The fact's ``context`` is that line, so writing it alone into a file of the
 # fact's path and running the extractor reproduces the fact. A fact whose line cannot
 # be checked this way (it needs lines around it) is left out of the round, not explained.
 # Rounds 1 and 2 are used and stay as they were, so they are not checked here.
 # Only the prefixes listed below are checked: a later round is not picked up on its
 # own, so add its prefix here when that round's data is added.
-COLLECTOR_CHECKED_PREFIXES = ("holdout3-",)
+COLLECTOR_CHECKED_PREFIXES = ("holdout3-", "holdout4-")
 
 
 def _ports_facts_to_check(cases: list[GoldenCase]) -> list[tuple[str, str, dict[str, Any]]]:
@@ -201,11 +201,17 @@ def _ports_facts_to_check(cases: list[GoldenCase]) -> list[tuple[str, str, dict[
     return out
 
 
-def test_round3_has_ports_facts_to_check(cases: list[GoldenCase]) -> None:
+def test_checked_rounds_have_ports_facts_to_check(cases: list[GoldenCase]) -> None:
     assert _ports_facts_to_check(cases)
 
 
-def test_round3_ports_facts_are_what_the_collector_emits(cases: list[GoldenCase], make_tree) -> None:
+def test_every_collector_checked_round_has_ports_facts_to_check(cases: list[GoldenCase]) -> None:
+    # One round's facts must not make the check pass for another round that has none.
+    for prefix in COLLECTOR_CHECKED_PREFIXES:
+        assert any(label.startswith(prefix) for label, _, _ in _ports_facts_to_check(cases)), prefix
+
+
+def test_checked_rounds_ports_facts_are_what_the_collector_emits(cases: list[GoldenCase], make_tree) -> None:
     from verimend.collector.extractors import ports
 
     for label, path, content in _ports_facts_to_check(cases):

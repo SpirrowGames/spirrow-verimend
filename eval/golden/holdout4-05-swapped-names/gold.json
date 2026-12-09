@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "archive_note", "param": "retention"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only unarchive_note (the opposite operation, a different tool) is collected; it has no retention argument, but no fact covers archive_note"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "export_notes", "param": "format"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only notes_export (the same words in the other order, a different tool) is collected; its argument is target_format, but no fact covers export_notes"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "env": "ASHGROVE_SYNC_INTERVAL"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only ASHGROVE_NOTE_SYNC_INTERVAL (a word inserted in the middle, a different setting) is read; a variable named without a value is parameter + env, and ASHGROVE_SYNC_INTERVAL is not read anywhere collected"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

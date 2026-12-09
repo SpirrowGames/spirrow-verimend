@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "render_invoice", "param": "language"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:render_invoice"], "note": "the language argument is locale; render_invoice has a closed signature without language"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "render_invoice", "param": "page_format"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:render_invoice"], "note": "the page argument is paper_size; render_invoice has a closed signature without page_format"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "void_invoice", "param": "notify_customer"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": ""},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "void_invoice", "param": "cause"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:void_invoice"], "note": "the cancellation reason argument is reason_code; void_invoice has a closed signature without cause"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

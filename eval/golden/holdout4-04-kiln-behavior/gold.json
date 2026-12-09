@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:pause_kiln"], "note": "pausing holds the temperature, but the firing timer keeps running; it is not stopped"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:schedule_firing"], "note": "a start time in the past is accepted and the firing starts at once; it is not rejected"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "behavior", "subject": null, "final": "verified", "deterministic": "deferred", "evidence_keys": [], "note": ""}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

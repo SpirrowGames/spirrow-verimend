@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/thornwick/env/bin/python -m thornwick.batch.compact_shards --all"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:thornwick-compaction.service"], "note": "same job, different module: the compaction job's own unit runs thornwick.batch.merge_shards; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/thornwick/env/bin/python -m thornwick.batch.export_csv --nightly"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:thornwick-export.service"], "note": "same job, module moved package: the export job's own unit runs thornwick.reports.export_csv; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/thornwick/env/bin/python -m thornwick.batch.vacuum --analyze"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "exact match with the vacuum job's unit ExecStart"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/thornwick/env/bin/python -m thornwick.batch.audit_trail --since 7d"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:thornwick-audit.service"], "note": "same job and module, different argument: the audit job's own unit passes --since 14d; the claimed command is neither the declared one nor an extension of it, so no exact or prefix match"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}
