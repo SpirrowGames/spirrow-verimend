@@ -199,18 +199,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     for line in runs_mod.report(scored):
         print(line)
     if observation is not None:
-        for line in lexora_config.report_lines(observation):
+        for line in _observation_lines(observation):
             print(line)
     elif len(rescored) > 1:
         for path, obs in zip(args.rescore, rescored):
             print(f"== rescored file {path}")
-            for line in lexora_config.report_lines(obs) if obs is not None else ["(no Lexora observation saved)"]:
+            for line in _observation_lines(obs):
                 print(line)
     if args.json:
         provenance = {"rescored_from": [{"path": str(p), **(o or {})} for p, o in zip(args.rescore, rescored)]} if len(rescored) > 1 else {}
         document = runs_mod.to_json(saved) | (observation or {}) | provenance | {"scores": runs_mod.scores_json(scored)}
         Path(args.json).write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
+
+
+def _observation_lines(observation: dict[str, Any] | None) -> list[str]:
+    """Report lines for a saved observation: a Lexora one, or the sources of a pooled file, nested as saved."""
+    if observation is None:
+        return ["(no Lexora observation saved)"]
+    if "lexora" in observation:
+        return lexora_config.report_lines(observation)
+    lines: list[str] = []
+    for source in observation.get("rescored_from", []):
+        lines.append(f"== rescored file {source.get('path', '?')} (source of a pooled file)")
+        rest = {k: v for k, v in source.items() if k != "path"}
+        lines.extend(_observation_lines(rest or None))
+    return lines
 
 
 def _check_failed(observation: dict[str, Any], json_path: str | None) -> int:

@@ -148,7 +148,7 @@ layers.
 | `--split dev\|holdout\|all` | which cases (default `all`). With `all`, the totals are also given per split. |
 | `--repeat N` | N runs. Each run is reported, then all of them pooled. |
 | `--json PATH` | writes the predictions of every run (anchor, type, result, evidence keys, `claim_id`, `method`) and the scores, including every stale fp / fn item. |
-| `--rescore PATH` | scores the predictions saved by `--json` against the current labels, without calling Lexora. Repeatable: the runs of several files are matched by index (run r holds run r of every file); files with different numbers of runs, or that share a case, are refused. Every selected case must be in every saved run, under the split it has now. Every saved verdict must name its `method`, and a prediction without a verdict must name none; any other file is refused. |
+| `--rescore PATH` | scores the predictions saved by `--json` against the current labels, without calling Lexora. Repeatable: the runs of several files are matched by index (run r holds run r of every file); files with different numbers of runs, or that share a case, are refused. With `--json`, a pooled rescore saves each source file's Lexora observation under `rescored_from`; rescoring or pooling that file again keeps them, nested as saved. Every selected case must be in every saved run, under the split it has now. Every saved verdict must name its `method`, and a prediction without a verdict must name none; any other file is refused. |
 
 Every precision and recall is printed with tp / fp / fn and its denominator, for example
 `P=86.4% (19/22)`. A zero denominator prints `n/a`. When holdout cases are selected, the report

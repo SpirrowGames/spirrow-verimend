@@ -254,6 +254,38 @@ def test_cli_rescore_of_two_files_pools_them_by_run(tmp_path: Path, capsys) -> N
         eval_cli.main(["--root", str(root), "--rescore", str(a), "--rescore", str(c)])
 
 
+_OBS = {
+    "lexora": {"temperature_sent": 0, "unknown": [], "tiers": {"light": {"models": {"m": {"answers": 1, "runs": [1]}}, "answers_without_model": 0}}},
+    "lexora_check": {"ok": True, "reasons": []},
+}
+
+
+def test_rescore_keeps_the_sources_of_a_pooled_file(tmp_path: Path, capsys) -> None:
+    root = _holdout_root(tmp_path, ["x", "y", "z"])
+    cases = load_cases(root)
+    a, b, c = tmp_path / "a.json", tmp_path / "b.json", tmp_path / "c.json"
+    a.write_text(json.dumps(runs.to_json(_saved(cases[:1], 2)) | _OBS), encoding="utf-8")
+    b.write_text(json.dumps(runs.to_json(_saved(cases[1:2], 2)) | _OBS), encoding="utf-8")
+    c.write_text(json.dumps(runs.to_json(_saved(cases[2:], 2))), encoding="utf-8")
+    pooled, again, nested = tmp_path / "pooled.json", tmp_path / "again.json", tmp_path / "nested.json"
+    assert eval_cli.main(["--root", str(root), "--case", "x", "--case", "y", "--rescore", str(a), "--rescore", str(b), "--json", str(pooled)]) == 0
+    sources = json.loads(pooled.read_text(encoding="utf-8"))["rescored_from"]
+    assert [s["lexora_check"] for s in sources] == [_OBS["lexora_check"]] * 2
+    # Rescoring the pooled file alone keeps its sources.
+    assert eval_cli.main(["--root", str(root), "--case", "x", "--case", "y", "--rescore", str(pooled), "--json", str(again)]) == 0
+    assert json.loads(again.read_text(encoding="utf-8"))["rescored_from"] == sources
+    # Pooling it with another file nests them under its entry.
+    capsys.readouterr()
+    assert eval_cli.main(["--root", str(root), "--rescore", str(pooled), "--rescore", str(c), "--json", str(nested)]) == 0
+    out = capsys.readouterr().out
+    document = json.loads(nested.read_text(encoding="utf-8"))
+    assert document["rescored_from"][0]["rescored_from"] == sources
+    assert "rescored_from" not in document["rescored_from"][1] and "lexora" not in document["rescored_from"][1]
+    assert f"== rescored file {a} (source of a pooled file)" in out
+    assert out.count("LEXORA check: passed") == 2
+    assert "(no Lexora observation saved)" in out  # file c only
+
+
 def test_per_claim_counts_over_the_runs(root: Path) -> None:
     cases = load_cases(root)[:1]
     extra = GOOD + (Prediction(anchor=(1, 1), claim_type="path", result="stale", method="llm"),)

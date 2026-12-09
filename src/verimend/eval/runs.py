@@ -178,15 +178,32 @@ def combine(files: Sequence[Sequence[Sequence[CaseRun]]]) -> list[list[CaseRun]]
 
 
 def read_rescore(paths: Sequence[str | Path]) -> tuple[list[list[CaseRun]], list[dict[str, Any] | None]]:
-    """The runs of the ``--rescore`` files combined by ``combine``, and each file's Lexora observation (None if absent)."""
+    """The runs of the ``--rescore`` files combined by ``combine``, and each file's observation (see ``observation_of``)."""
     files: list[list[list[CaseRun]]] = []
     observations: list[dict[str, Any] | None] = []
     for path in paths:
         document = read_document(path)
         files.append(from_json(document))
-        lexora = document.get("lexora") if isinstance(document, dict) else None
-        observations.append({k: document[k] for k in ("lexora", "lexora_check") if k in document} if isinstance(lexora, dict) else None)
+        observations.append(observation_of(document))
     return combine(files), observations
+
+
+def observation_of(document: Any) -> dict[str, Any] | None:
+    """What a saved file records about where its predictions came from, or None if nothing.
+
+    A live run's file carries its Lexora observation (``lexora`` and
+    ``lexora_check``). A file written by a pooled ``--rescore`` carries
+    ``rescored_from`` instead, one entry per source file; that list is kept
+    as it is, so the source observations survive a later rescore or pooling
+    (tests/test_eval_runs.py::test_rescore_keeps_the_sources_of_a_pooled_file).
+    """
+    if not isinstance(document, dict):
+        return None
+    if isinstance(document.get("lexora"), dict):
+        return {k: document[k] for k in ("lexora", "lexora_check") if k in document}
+    if isinstance(document.get("rescored_from"), list):
+        return {"rescored_from": document["rescored_from"]}
+    return None
 
 
 def _saved_prediction(case_id: str, layer: str, data: Any) -> Prediction:
