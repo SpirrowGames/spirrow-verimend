@@ -82,7 +82,7 @@ Holdout cases are grouped by round, one prefix per round:
   re-running it (msg-677). Its claim types were checked against the extractor prompt
   after #38, its labels and `alt_types` were fixed before its run, and every `ports`
   fact in it is what `collector/extractors/ports.py` emits for its source line
-  (`tests/test_golden_set.py::test_round3_ports_facts_are_what_the_collector_emits`).
+  (`tests/test_golden_set.py::test_checked_rounds_ports_facts_are_what_the_collector_emits`).
 - `holdout4-` (round 4). Not run yet. It was added because round 3 alone is below the
   per-run floor, and it is to be run once and pooled with round 3's saved predictions,
   on the same frozen pipeline (`src/verimend/` at `e488fce` plus the pooling change of
