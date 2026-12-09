@@ -1,0 +1,6 @@
+[
+  {"key": "port:7614@src/oxbrook/relay.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-oxbrook@golden-injected:src/oxbrook/relay.py:9", "content": {"extractor": "ports", "port": 7614, "via": "keyword", "context": "relay = Listener(\"relay\", port=7614)"}},
+  {"key": "port:7625@deploy/oxbrook.yaml", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-oxbrook@golden-injected:deploy/oxbrook.yaml:6", "content": {"extractor": "ports", "port": 7625, "via": "key_value", "context": "console: {port: 7625}"}},
+  {"key": "port:7636@deploy/oxbrook-metrics.service", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-oxbrook@golden-injected:deploy/oxbrook-metrics.service:8", "content": {"extractor": "ports", "port": 7636, "via": "flag", "context": "ExecStart=/opt/oxbrook/bin/oxbrook-exporter --port 7636"}},
+  {"key": "port:7674@config/ingest.yaml", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-oxbrook@golden-injected:config/ingest.yaml:3", "content": {"extractor": "ports", "port": 7674, "via": "url", "context": "base_url: http://ingest.oxbrook.internal:7674"}}
+]

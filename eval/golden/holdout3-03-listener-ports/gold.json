@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "port", "subject": {"polarity": "current", "port": 7641, "service": "relay"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7614@src/oxbrook/relay.py"], "note": "relay.py declares the relay Listener on 7614; 7641 appears nowhere, so no literal match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "port", "subject": {"polarity": "current", "port": 7652, "service": "console"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7625@deploy/oxbrook.yaml"], "note": "the deploy config gives the console port 7625; 7652 appears nowhere, so no literal match"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "port", "subject": {"polarity": "current", "port": 7663, "service": "metrics exporter"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7636@deploy/oxbrook-metrics.service"], "note": "the metrics unit starts the exporter with --port 7636; 7663 appears nowhere, so no literal match"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "port", "subject": {"polarity": "current", "port": 7674, "service": "ingest API"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "the ingest config points at port 7674"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

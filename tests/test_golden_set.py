@@ -173,3 +173,41 @@ def test_oracle_settles_injected_subjects_as_unverifiable_not_deferred(
         assert result.totals["invalid_subject"] == len(case.injected_invalid), case.id
         # Deferred counts exactly the gold claims labelled deferred: none of the injected ones.
         assert result.totals["deferred"] == sum(c.deterministic == "deferred" for c in case.claims), case.id
+
+
+# ---------------------------------------- round 3: facts the real collector emits
+
+# Round 3: every ``ports`` fact must be what ``collector/extractors/ports.py``
+# emits for its source line, field by field (thread T-verimend-stale-precision-to-90
+# msg-641). The fact's ``context`` is that line, so writing it alone into a file of the
+# fact's path and running the extractor reproduces the fact. A fact whose line cannot
+# be checked this way (it needs lines around it) is left out of the round, not explained.
+# Rounds 1 and 2 are used and stay as they were, so they are not checked here.
+# Only the prefixes listed below are checked: a later round is not picked up on its
+# own, so add its prefix here when that round's data is added.
+COLLECTOR_CHECKED_PREFIXES = ("holdout3-",)
+
+
+def _ports_facts_to_check(cases: list[GoldenCase]) -> list[tuple[str, str, dict[str, Any]]]:
+    out = []
+    for case in cases:
+        if not case.id.startswith(COLLECTOR_CHECKED_PREFIXES):
+            continue
+        for fact in case.facts:
+            if fact.content.get("extractor") == "ports":
+                where = fact.source_ref.split("@", 1)[1].removeprefix("golden-injected:")
+                path = where.rsplit(":", 1)[0]
+                out.append((f"{case.id} {fact.key}", path, fact.content))
+    return out
+
+
+def test_round3_has_ports_facts_to_check(cases: list[GoldenCase]) -> None:
+    assert _ports_facts_to_check(cases)
+
+
+def test_round3_ports_facts_are_what_the_collector_emits(cases: list[GoldenCase], make_tree) -> None:
+    from verimend.collector.extractors import ports
+
+    for label, path, content in _ports_facts_to_check(cases):
+        emitted = [f.content for f in ports.extract(make_tree({path: content["context"] + "\n"}))]
+        assert emitted == [content], label

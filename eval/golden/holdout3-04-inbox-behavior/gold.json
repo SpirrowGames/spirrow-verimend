@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:snooze_thread"], "note": "a snoozed thread keeps the read state it had; it is not marked unread"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:merge_contacts"], "note": "merge_contacts keeps the duplicate and flags it; nothing is deleted"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "behavior", "subject": null, "final": "verified", "deterministic": "deferred", "evidence_keys": [], "note": ""}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

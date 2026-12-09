@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "find_listings", "param": "max_results"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:find_listings"], "note": "the result cap is top_n; find_listings has a closed signature without max_results"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "find_listings", "param": "sort_order"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:find_listings"], "note": "the ordering argument is sort_by; find_listings has a closed signature without sort_order"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "price_history", "param": "currency"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": ""},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "price_history", "param": "days"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:price_history"], "note": "the window argument is window_days; price_history has a closed signature without days"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}
