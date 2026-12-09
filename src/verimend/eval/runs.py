@@ -9,10 +9,23 @@ compared with a later run on the same cases and the same label version.
 
 Every precision / recall is reported with its tp / fp / fn and its denominator.
 A zero denominator is ``n/a``, never a number. For the holdout split, the
-report also states whether the final-layer precision is *confirmable*: it is
-not when fewer than ``HOLDOUT_MIN_PREDICTED_STALE`` stale predictions (tp+fp)
-were made over all the runs, whatever the ratio
-(tests/test_eval_runs.py::test_holdout_below_the_floor_is_not_confirmable).
+report also states whether the final-layer precision is *confirmable*. The
+floor ``HOLDOUT_MIN_PREDICTED_STALE`` applies to each run on its own: for each
+run, tp and fp are added over every selected holdout case, and every run needs
+tp+fp of at least the floor, whatever the ratio. Runs are never added to each
+other, because repeating a run adds no independent prediction: three runs of 10
+predictions are not confirmable
+(tests/test_eval_runs.py::test_three_runs_of_ten_are_not_confirmable,
+::test_one_run_below_the_floor_makes_the_whole_not_confirmable). The
+precision itself is still the pooled tp/(tp+fp) over all runs.
+
+Saved files from separate rounds can be rescored together (``read_rescore``,
+``--rescore A --rescore B``): their runs are matched by index, so run r of the
+result holds run r of every file, and the floor then applies to that sum
+(tests/test_eval_runs.py::test_ten_plus_five_per_run_over_two_files_is_confirmable).
+Files with different numbers of runs, or that share a case, are refused
+(tests/test_eval_runs.py::test_combine_refuses_files_with_different_run_counts,
+::test_combine_refuses_files_that_share_a_case).
 """
 
 from __future__ import annotations
@@ -143,6 +156,39 @@ def from_json(data: Any) -> list[list[CaseRun]]:
     return runs
 
 
+def combine(files: Sequence[Sequence[Sequence[CaseRun]]]) -> list[list[CaseRun]]:
+    """The runs of several saved files, matched by index: run r holds run r of every file.
+
+    Every file must hold the same number of runs, and no case may appear in
+    two files: pooling the same case twice would count its predictions twice.
+    Raises ``RunsFileError``.
+    """
+    if not files:
+        raise RunsFileError("no predictions file")
+    counts = [len(f) for f in files]
+    if len(set(counts)) != 1:
+        raise RunsFileError(f"the files hold different numbers of runs: {counts}")
+    owner: dict[str, int] = {}
+    for i, f in enumerate(files, start=1):
+        for case_id in sorted({c.case_id for run in f for c in run}):
+            if case_id in owner:
+                raise RunsFileError(f"case {case_id} is in file {owner[case_id]} and in file {i}")
+            owner[case_id] = i
+    return [[c for f in files for c in f[r]] for r in range(counts[0])]
+
+
+def read_rescore(paths: Sequence[str | Path]) -> tuple[list[list[CaseRun]], list[dict[str, Any] | None]]:
+    """The runs of the ``--rescore`` files combined by ``combine``, and each file's Lexora observation (None if absent)."""
+    files: list[list[list[CaseRun]]] = []
+    observations: list[dict[str, Any] | None] = []
+    for path in paths:
+        document = read_document(path)
+        files.append(from_json(document))
+        lexora = document.get("lexora") if isinstance(document, dict) else None
+        observations.append({k: document[k] for k in ("lexora", "lexora_check") if k in document} if isinstance(lexora, dict) else None)
+    return combine(files), observations
+
+
 def _saved_prediction(case_id: str, layer: str, data: Any) -> Prediction:
     """A saved prediction, held to the provenance the end-to-end run records.
 
@@ -203,14 +249,23 @@ def total(scored: Iterable[ScoredCase], layer: Layer, split: str | None = None) 
     return Score.combine(scores) if scores else None
 
 
-def holdout_confirmable(holdout_final: Score | None) -> tuple[bool, str]:
-    """Whether a holdout final-layer precision may be read at all (thread msg-381 Obj-1-1)."""
-    if holdout_final is None:
+def holdout_confirmable(per_run_holdout_final: Sequence[Score | None]) -> tuple[bool, str]:
+    """Whether a holdout final-layer precision may be read at all (thread msg-381 Obj-1-1, msg-675/677).
+
+    Takes one holdout final-layer total per run. Every run needs tp+fp of at
+    least ``HOLDOUT_MIN_PREDICTED_STALE``; the runs are not added to each other.
+    """
+    if not per_run_holdout_final or any(s is None for s in per_run_holdout_final):
         return False, "no holdout case"
-    predicted = holdout_final.total.stale_tp + holdout_final.total.stale_fp
-    if predicted < HOLDOUT_MIN_PREDICTED_STALE:
-        return False, f"tp+fp={predicted} < {HOLDOUT_MIN_PREDICTED_STALE}"
-    return True, f"tp+fp={predicted} >= {HOLDOUT_MIN_PREDICTED_STALE}"
+    predicted = [s.total.stale_tp + s.total.stale_fp for s in per_run_holdout_final]  # type: ignore[union-attr]
+    shown = ", ".join(str(n) for n in predicted)
+    if min(predicted) < HOLDOUT_MIN_PREDICTED_STALE:
+        return False, f"tp+fp per run={shown}; a run below {HOLDOUT_MIN_PREDICTED_STALE}"
+    return True, f"tp+fp per run={shown}; every run >= {HOLDOUT_MIN_PREDICTED_STALE}"
+
+
+def _holdout_per_run(runs: Sequence[Sequence[ScoredCase]]) -> list[Score | None]:
+    return [total(run, "final", "holdout") for run in runs]
 
 
 def per_claim(runs: Sequence[Sequence[ScoredCase]], layer: Layer) -> list[dict[str, Any]]:
@@ -270,7 +325,7 @@ def scores_json(runs: Sequence[Sequence[ScoredCase]]) -> dict[str, Any]:
             "stale_fn_items": [{"run": s.run, **asdict(item)} for s in flat for item in s.scores[layer].stale_fn_items],
             "per_claim": per_claim(runs, layer),
         }
-    confirmable, why = holdout_confirmable(total(flat, "final", "holdout"))
+    confirmable, why = holdout_confirmable(_holdout_per_run(runs))
     out["holdout_final_confirmable"] = {"confirmable": confirmable, "reason": why}
     return out
 
@@ -336,7 +391,7 @@ def report(runs: Sequence[Sequence[ScoredCase]]) -> list[str]:
             if sub is not None:
                 lines.append(f"POOLED {layer} {sp}: {summary(sub)}")
     if "holdout" in splits_present:
-        confirmable, why = holdout_confirmable(total(flat, "final", "holdout"))
+        confirmable, why = holdout_confirmable(_holdout_per_run(runs))
         lines.append(f"HOLDOUT final precision: {'confirmable' if confirmable else 'NOT confirmable'} ({why})")
 
     lines.append("== final-layer stale false positives")

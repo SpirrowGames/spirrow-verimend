@@ -152,15 +152,30 @@ def test_totals_split_by_dev_and_holdout(root: Path) -> None:
 
 def test_holdout_below_the_floor_is_not_confirmable(root: Path) -> None:
     holdout = load_case(root / "b-holdout")
-    # 14 predicted stale, all tp: 100% precision, still not confirmable.
+    # 14 predicted stale in the run, all tp: 100% precision, still not confirmable.
     s = runs.Score.combine([score(holdout, GOOD, "final")] * 14)
     assert s.stale_precision == 1.0
-    assert runs.holdout_confirmable(s) == (False, "tp+fp=14 < 15")
+    assert runs.holdout_confirmable([s]) == (False, "tp+fp per run=14; a run below 15")
     s15 = runs.Score.combine([score(holdout, GOOD, "final")] * 15)
-    assert runs.holdout_confirmable(s15) == (True, "tp+fp=15 >= 15")
+    assert runs.holdout_confirmable([s15]) == (True, "tp+fp per run=15; every run >= 15")
     # The floor is on tp+fp, not on the ratio: 15 with fps is confirmable (and then read as a ratio).
     mixed = runs.Score.combine([score(holdout, BAD, "final")] * 8)
-    assert runs.holdout_confirmable(mixed)[0] is True and mixed.stale_precision == 0.5
+    assert runs.holdout_confirmable([mixed])[0] is True and mixed.stale_precision == 0.5
+
+
+def test_three_runs_of_ten_are_not_confirmable(root: Path) -> None:
+    # msg-675/677: repeating a run adds no independent prediction, so 3 x 10 is not 30.
+    holdout = load_case(root / "b-holdout")
+    ten = runs.Score.combine([score(holdout, GOOD, "final")] * 10)
+    assert runs.holdout_confirmable([ten, ten, ten]) == (False, "tp+fp per run=10, 10, 10; a run below 15")
+
+
+def test_one_run_below_the_floor_makes_the_whole_not_confirmable(root: Path) -> None:
+    holdout = load_case(root / "b-holdout")
+    fifteen = runs.Score.combine([score(holdout, GOOD, "final")] * 15)
+    fourteen = runs.Score.combine([score(holdout, GOOD, "final")] * 14)
+    assert runs.holdout_confirmable([fifteen, fourteen]) == (False, "tp+fp per run=15, 14; a run below 15")
+    assert runs.holdout_confirmable([fifteen, fifteen]) == (True, "tp+fp per run=15, 15; every run >= 15")
 
 
 def test_a_zero_denominator_is_n_a_and_not_confirmable(root: Path) -> None:
@@ -168,8 +183,75 @@ def test_a_zero_denominator_is_n_a_and_not_confirmable(root: Path) -> None:
     s = score(holdout, (_p(3, "verified"), _p(4, "verified")), "final")
     assert s.stale_precision is None
     assert "P=n/a (0/0)" in runs.summary(s)
-    assert runs.holdout_confirmable(s) == (False, "tp+fp=0 < 15")
-    assert runs.holdout_confirmable(None) == (False, "no holdout case")
+    assert runs.holdout_confirmable([s]) == (False, "tp+fp per run=0; a run below 15")
+    assert runs.holdout_confirmable([None]) == (False, "no holdout case")
+    assert runs.holdout_confirmable([]) == (False, "no holdout case")
+
+
+def _holdout_root(tmp_path: Path, names: list[str]) -> Path:
+    r = tmp_path / "golden"
+    for n in names:
+        _write(r, n, "holdout")
+    return r
+
+
+def _saved(cases: list[GoldenCase], n_runs: int) -> list[list[runs.CaseRun]]:
+    # GOOD: one stale tp per case per run.
+    return [[_case_run(c, GOOD) for c in cases] for _ in range(n_runs)]
+
+
+def test_ten_plus_five_per_run_over_two_files_is_confirmable(tmp_path: Path) -> None:
+    # Round 3 gives 10 predicted stale per run, round 4 gives 5: added per run, 15 each, confirmable.
+    r3 = [f"r3-{i:02d}" for i in range(10)]
+    r4 = [f"r4-{i:02d}" for i in range(5)]
+    cases = load_cases(_holdout_root(tmp_path, r3 + r4))
+    by_id = {c.id: c for c in cases}
+    file3 = _saved([by_id[n] for n in r3], 3)
+    file4 = _saved([by_id[n] for n in r4], 3)
+    assert runs.holdout_confirmable(_per_run(file3, [by_id[n] for n in r3]))[0] is False  # round 3 alone
+    combined = runs.combine([file3, file4])
+    assert [len(run) for run in combined] == [15, 15, 15]
+    scored = runs.score_runs(combined, cases)
+    assert runs.scores_json(scored)["holdout_final_confirmable"] == {
+        "confirmable": True, "reason": "tp+fp per run=15, 15, 15; every run >= 15"
+    }
+
+
+def _per_run(saved: list[list[runs.CaseRun]], cases: list[GoldenCase]) -> list:
+    return [runs.total(run, "final", "holdout") for run in runs.score_runs(saved, cases)]
+
+
+def test_combine_refuses_files_with_different_run_counts(tmp_path: Path) -> None:
+    cases = load_cases(_holdout_root(tmp_path, ["x", "y"]))
+    with pytest.raises(runs.RunsFileError, match="different numbers of runs"):
+        runs.combine([_saved(cases[:1], 3), _saved(cases[1:], 2)])
+
+
+def test_combine_refuses_files_that_share_a_case(tmp_path: Path) -> None:
+    cases = load_cases(_holdout_root(tmp_path, ["x", "y"]))
+    with pytest.raises(runs.RunsFileError, match="case x is in file 1 and in file 2"):
+        runs.combine([_saved(cases, 3), _saved(cases[:1], 3)])
+
+
+def test_cli_rescore_of_two_files_pools_them_by_run(tmp_path: Path, capsys) -> None:
+    root = _holdout_root(tmp_path, ["x", "y"])
+    cases = load_cases(root)
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    a.write_text(json.dumps(runs.to_json(_saved(cases[:1], 2))), encoding="utf-8")
+    b.write_text(json.dumps(runs.to_json(_saved(cases[1:], 2))), encoding="utf-8")
+    out_json = tmp_path / "out.json"
+    assert eval_cli.main(["--root", str(root), "--rescore", str(a), "--rescore", str(b), "--json", str(out_json)]) == 0
+    out = capsys.readouterr().out
+    assert "RUN 1 final holdout: stale P=100.0% (2/2)" in out and "RUN 2 final holdout: stale P=100.0% (2/2)" in out
+    assert "HOLDOUT final precision: NOT confirmable (tp+fp per run=2, 2; a run below 15)" in out
+    assert f"== rescored file {a}" in out and f"== rescored file {b}" in out
+    document = json.loads(out_json.read_text(encoding="utf-8"))
+    assert [d["path"] for d in document["rescored_from"]] == [str(a), str(b)]
+    assert [len(r["cases"]) for r in document["runs"]] == [2, 2]
+    c = tmp_path / "c.json"
+    c.write_text(json.dumps(runs.to_json(_saved(cases[1:], 3))), encoding="utf-8")
+    with pytest.raises(runs.RunsFileError):
+        eval_cli.main(["--root", str(root), "--rescore", str(a), "--rescore", str(c)])
 
 
 def test_per_claim_counts_over_the_runs(root: Path) -> None:
@@ -193,7 +275,7 @@ def test_scores_json_lists_every_item_and_the_pooled_numbers(root: Path) -> None
         (1, "a-dev", "wrong_label", "llm"), (1, "b-holdout", "wrong_label", "llm"),
         (2, "a-dev", "wrong_label", "llm"), (2, "b-holdout", "wrong_label", "llm"),
     ]
-    assert out["holdout_final_confirmable"] == {"confirmable": False, "reason": "tp+fp=4 < 15"}
+    assert out["holdout_final_confirmable"] == {"confirmable": False, "reason": "tp+fp per run=2, 2; a run below 15"}
     json.dumps(out)  # serialisable
 
 
@@ -235,7 +317,7 @@ def test_cli_repeat_runs_every_selected_case_n_times(root: Path, fake_lexora, ca
     assert "== run 3/3" in out and "== pooled over 3 run(s)" in out
     assert "POOLED final all: stale P=66.7% (6/9) R=100.0% (6/6) (tp=6 fp=3 fn=0)" in out
     assert "POOLED final holdout:" in out and "POOLED final dev:" in out
-    assert "HOLDOUT final precision: NOT confirmable (tp+fp=" in out
+    assert "HOLDOUT final precision: NOT confirmable (tp+fp per run=" in out
     assert "wrong_label source=llm port expected=verified got=stale" in out
 
 
