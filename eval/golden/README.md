@@ -134,6 +134,9 @@ Holdout cases are grouped by round, one prefix per round:
     `stale` is contradicted by the job's own unit.
   - Its labels and `alt_types` were fixed before any run, without any model.
   - The BM25 top 5 holds every `stale` claim's evidence and every trap's lookalike.
+    Each case has at most five facts, so this only confirms the judge is shown each
+    lure. It says nothing about ranking: round 5 tests the judgement against nearby
+    subjects, not retrieval against competing facts.
   - Its `ports` facts are checked against the collector the same way as rounds 3 and 4.
 
 The 20-30 cases in design §8 are a guide for the dev set, not a cap on the whole set
