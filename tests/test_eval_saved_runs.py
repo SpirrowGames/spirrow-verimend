@@ -94,6 +94,24 @@ def test_the_round_3_holdout_rescores_to_its_measurement_and_is_not_confirmable(
     assert "HOLDOUT final precision: NOT confirmable (tp+fp per run=10, 10, 10; a run below 15)" in out
 
 
+def test_rounds_3_and_4_pooled_reach_the_floor_and_rescore_to_their_measurement(capsys) -> None:
+    # msg-701 (POOL = pass): round 3 pooled with round 4 by --rescore. 19/22 in every run, so
+    # every run reaches the per-run floor of 15, and the pooled precision is 57/66.
+    r3 = RUNS_DIR / "holdout3-e488fce.json.gz"
+    r4 = RUNS_DIR / "holdout4-2b62882.json.gz"
+    assert sorted(_case_args(r4)[1::2]) == [
+        "holdout4-01-batch-commands", "holdout4-02-gateway-ports", "holdout4-03-invoice-arguments",
+        "holdout4-04-kiln-behavior", "holdout4-05-swapped-names",
+    ]
+    argv = ["--split", "holdout", *_case_args(r3), *_case_args(r4), "--rescore", str(r3), "--rescore", str(r4)]
+    assert eval_cli.main(argv) == 0
+    out = capsys.readouterr().out
+    assert "POOLED final holdout: stale P=86.4% (57/66) R=90.5% (57/63) (tp=57 fp=9 fn=6)" in out
+    for i in (1, 2, 3):
+        assert f"RUN {i} final holdout: stale P=86.4% (19/22) R=90.5% (19/21) (tp=19 fp=3 fn=2)" in out
+    assert "HOLDOUT final precision: confirmable (tp+fp per run=22, 22, 22; every run >= 15)" in out
+
+
 def _tampered(tmp_path: Path, edit) -> Path:
     doc: dict[str, Any] = json.loads(gzip.decompress(BASELINE.read_bytes()))
     edit(doc)

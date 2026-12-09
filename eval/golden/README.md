@@ -83,8 +83,21 @@ Holdout cases are grouped by round, one prefix per round:
   after #38, its labels and `alt_types` were fixed before its run, and every `ports`
   fact in it is what `collector/extractors/ports.py` emits for its source line
   (`tests/test_golden_set.py::test_checked_rounds_ports_facts_are_what_the_collector_emits`).
-- `holdout4-` (round 4). Not run yet. It was added because round 3 alone is below the
-  per-run floor, and it is to be run once and pooled with round 3's saved predictions,
+- `holdout4-` (round 4). Used: it was run once on the frozen pipeline (tree of `6593b52`,
+  measured in a worktree built from `e488fce` plus #41's `src/verimend/eval/` and #42's
+  data) and observed a final stale precision of 83.3% (30/36 over 3 runs; 10/12 in each
+  run, the same predictions every time), not confirmable alone (12 per run). Pooled with
+  round 3 by `--rescore` (both pre-run checks on the frozen code and on round 3's saved
+  scores passed), it is 86.4% (57/66; 19/22 in each run): confirmable on the per-run floor
+  (22 per run) and below the 90% of §8 (thread `T-verimend-stale-precision-to-90`
+  msg-699/701). Its fps are two of its three traps, judged stale on the lookalike in every
+  run: `export_notes` on `notes_export` (the same words in the other order) and
+  `ASHGROVE_SYNC_INTERVAL` on `ASHGROVE_NOTE_SYNC_INTERVAL` (a word inserted). The opposite
+  operation (`archive_note` against `unarchive_note`) was judged `unverifiable`. Its fn,
+  `holdout4-02` c4 (port 7866 against the webhook URL's 7877, judged `unverifiable`), is on
+  the recall side. Its predictions are kept unchanged in `eval/runs/holdout4-2b62882.json.gz`.
+  It was added because round 3 alone is below the
+  per-run floor, and it was run once and pooled with round 3's saved predictions,
   on the same frozen pipeline (`src/verimend/` at `e488fce` plus the pooling change of
   #41), under the rule fixed before it was written (msg-675/677/687/689). Five cases,
   18 claims: 11 `stale`, 4 `verified`, 3 trap claims (`holdout4-05`, all `unverifiable`).
