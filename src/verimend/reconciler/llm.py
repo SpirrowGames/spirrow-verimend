@@ -39,7 +39,25 @@ Per claim:
    keeps the stale: an explicit contradiction is not cancelled by an
    incomplete list (tests/test_reconciler_llm.py::
    test_open_signature_guard_keeps_a_stale_with_other_evidence).
-5. The verdict is written with ``method = llm`` and evidence
+5. **Subject-tie guard** (``_subject_tie_guard``). A ``stale`` on a
+   ``parameter`` claim with a ``{tool, param}`` or ``{env}`` subject is
+   downgraded to ``unverifiable`` (``evidence.downgraded = true``,
+   ``evidence.downgrade_reason = "subject_untied"``) when no fact id left after
+   step 3 is a fact whose ``content.tool`` equals the subject's ``tool`` (or,
+   for an ``{env}`` subject, whose ``content.env`` equals its ``env``). The
+   comparison is exact, with no normalisation: ``tag_snapshots`` is not
+   ``tag_snapshot``, ``notes_export`` is not ``export_notes``
+   (tests/test_reconciler_llm.py::test_subject_tie_guard_does_not_normalise).
+   Only the cited facts count, not the other candidates
+   (test_subject_tie_guard_counts_only_cited_facts). A stale that cites
+   another tool's or setting's fact is about another subject, so it proves
+   nothing about this one; one tied fact among the evidence keeps it
+   (test_subject_tie_guard_keeps_a_stale_with_one_tied_fact). Other claim
+   types, a NULL subject and every result but ``stale`` are untouched
+   (test_subject_tie_guard_ignores_another_claim_type,
+   test_subject_tie_guard_ignores_a_parameter_claim_without_subject,
+   test_subject_tie_guard_touches_only_a_stale).
+6. The verdict is written with ``method = llm`` and evidence
    ``{"judge": "llm", "tier", "fact_ids", "reason"[, "downgraded"][, "downgrade_reason"]}``,
    and committed per claim, so whatever stops the stage later keeps it.
 
@@ -86,7 +104,7 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import Any
 
-from verimend.claims import SubjectError, ToolParameterSubject, parse_subject
+from verimend.claims import EnvParameterSubject, SubjectError, ToolParameterSubject, parse_subject
 from verimend.collector.facts import canonical_json
 from verimend.extractor.client import LexoraClient, LLMClient
 from verimend.llm_policy import (
@@ -248,7 +266,8 @@ class JudgeSession:
             return ClaimFailure(claim.id, exc.error)
         self.streaks.transient = 0
         self.streaks.permanent_schema = 0  # a well-formed response; see Streaks
-        return _open_signature_guard(_guard(parsed, candidates, self.tier, claim.id), claim, candidates)
+        judged = _open_signature_guard(_guard(parsed, candidates, self.tier, claim.id), claim, candidates)
+        return _subject_tie_guard(judged, claim, candidates)
 
     def _abort(self, reason: str, at_claim: int, *, cause: BaseException | None = None, **extra: Any) -> None:
         """Stop the stage: ``{reason, at_claim[, retry_after_s][, status]}``. Raises in strict mode.
@@ -379,6 +398,40 @@ def _open_signature_guard(judgment: Judgment, claim: ClaimToJudge, candidates: S
         claim.id, subject.param, subject.tool,
     )
     return Judgment("unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": OPEN_PARAMETERS})
+
+
+SUBJECT_UNTIED = "subject_untied"
+
+
+def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequence[FactDoc]) -> Judgment:
+    """Downgrade a parameter stale none of whose cited facts names the claim's own tool or env.
+
+    Applies to a ``parameter`` claim with a ``{tool, param}`` or ``{env}``
+    subject judged ``stale``. When no fact among its ``fact_ids`` has
+    ``content.tool == subject.tool`` (``content.env == subject.env`` for an env
+    subject), exactly, the verdict becomes ``unverifiable`` with
+    ``downgrade_reason = "subject_untied"``. Anything else is returned unchanged.
+    """
+    if judgment.result != "stale" or claim.claim_type != "parameter":
+        return judgment
+    try:
+        subject = parse_subject(claim.claim_type, claim.subject_json)
+    except SubjectError:
+        return judgment
+    if isinstance(subject, ToolParameterSubject):
+        field, name = "tool", subject.tool
+    elif isinstance(subject, EnvParameterSubject):
+        field, name = "env", subject.env
+    else:
+        return judgment
+    by_id = {f.id: f for f in candidates}
+    cited = [by_id[i] for i in judgment.evidence["fact_ids"]]
+    if not cited or any(f.content.get(field) == name for f in cited):
+        return judgment
+    log.warning(
+        "claim %s: stale cites no fact whose %s is %r, downgraded to unverifiable", claim.id, field, name,
+    )
+    return Judgment("unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": SUBJECT_UNTIED})
 
 
 def _incomplete_list_without(fact: FactDoc, subject: ToolParameterSubject) -> bool:

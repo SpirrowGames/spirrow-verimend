@@ -538,7 +538,10 @@ def test_open_signature_guard_keeps_a_stale_when_the_list_has_the_param() -> Non
 
 
 def test_open_signature_guard_ignores_an_env_subject() -> None:
-    judged = _judged([_schema(10)], [10], subject={"polarity": "current", "env": "MAGICKIT_TIMEOUT"})
+    # The env fact keeps the subject-tie guard (below) out of the way: this
+    # test is about the open-signature guard only.
+    env = FactDoc(11, "config", {"extractor": "config_keys", "env": "MAGICKIT_TIMEOUT", "default": "30"})
+    judged = _judged([_schema(10), env], [10, 11], subject={"polarity": "current", "env": "MAGICKIT_TIMEOUT"})
     assert judged.result == "stale" and "downgraded" not in judged.evidence
 
 
@@ -576,6 +579,115 @@ def test_open_signature_guard_is_written_and_counted_through_the_stage(conn) -> 
     got, method, evidence = _verdict(conn, claim)
     assert (got, method) == ("unverifiable", "llm")
     assert evidence["downgrade_reason"] == "open_parameters" and evidence["fact_ids"] == [fact]
+    stats = _stats(conn, run)
+    assert stats["llm_downgraded"] == 1 and stats["llm_stale"] == 0
+
+
+# ---------------------------------------------------- subject-tie guard
+#
+# Thread T-verimend-stale-precision-to-90 msg-713 (F1): the three fp shapes of
+# holdout rounds 3 and 4 -- a plural, the same words in the other order, a word
+# inserted into a setting -- were LLM stales citing only another subject's fact.
+
+
+def _env_fact(fact_id: int, env: str) -> FactDoc:
+    return FactDoc(fact_id, "config", {"extractor": "config_keys", "kind": "settings_field", "class": "Settings", "env": env})
+
+
+@pytest.mark.parametrize(
+    ("subject", "cited"),
+    [
+        (
+            {"polarity": "current", "tool": "tag_snapshot", "param": "label"},
+            _schema(10, tool="tag_snapshots", params=("snapshot_ids", "tag"), open_parameters=False),
+        ),
+        (
+            {"polarity": "current", "tool": "export_notes", "param": "format"},
+            _schema(10, tool="notes_export", params=("target_format",), open_parameters=False),
+        ),
+        ({"polarity": "current", "env": "ASHGROVE_SYNC_INTERVAL"}, _env_fact(10, "ASHGROVE_NOTE_SYNC_INTERVAL")),
+    ],
+    ids=["plural", "word-order", "inserted-word"],
+)
+def test_subject_tie_guard_downgrades_a_stale_citing_only_another_subject(subject: Any, cited: FactDoc) -> None:
+    judged = _judged([cited], [10], subject=subject)
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgraded"] is True
+    assert judged.evidence["downgrade_reason"] == "subject_untied"
+    assert judged.evidence["fact_ids"] == [10]
+
+
+def test_subject_tie_guard_keeps_a_param_rename_of_the_same_tool() -> None:
+    subject = {"polarity": "current", "tool": "find_listings", "param": "max_results"}
+    schema = _schema(10, tool="find_listings", params=("query", "top_n"), open_parameters=False)
+    judged = _judged([schema], [10], subject=subject)
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+def test_subject_tie_guard_keeps_a_stale_with_one_tied_fact() -> None:
+    subject = {"polarity": "current", "tool": "tag_snapshot", "param": "label"}
+    tied = _schema(10, tool="tag_snapshot", params=("snapshot_id", "tag"), open_parameters=False)
+    untied = _schema(11, tool="tag_snapshots", params=("snapshot_ids", "tag"), open_parameters=False)
+    judged = _judged([tied, untied], [10, 11], subject=subject)
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+def test_subject_tie_guard_keeps_an_exact_env_match() -> None:
+    subject = {"polarity": "current", "env": "ASHGROVE_SYNC_INTERVAL"}
+    judged = _judged([_env_fact(10, "ASHGROVE_SYNC_INTERVAL")], [10], subject=subject)
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+def test_subject_tie_guard_does_not_normalise() -> None:
+    subject = {"polarity": "current", "env": "ASHGROVE_SYNC_INTERVAL"}
+    judged = _judged([_env_fact(10, "ashgrove_sync_interval")], [10], subject=subject)
+    assert judged.evidence["downgrade_reason"] == "subject_untied"
+
+
+def test_subject_tie_guard_counts_only_cited_facts() -> None:
+    # The tied fact was offered but not cited: the stale rests on the untied one.
+    subject = {"polarity": "current", "tool": "tag_snapshot", "param": "label"}
+    tied = _schema(10, tool="tag_snapshot", params=("snapshot_id", "tag"), open_parameters=False)
+    untied = _schema(11, tool="tag_snapshots", params=("snapshot_ids", "tag"), open_parameters=False)
+    judged = _judged([tied, untied], [11], subject=subject)
+    assert judged.evidence["downgrade_reason"] == "subject_untied"
+
+
+def test_subject_tie_guard_ignores_another_claim_type() -> None:
+    claim = ClaimToJudge(1, REPO, "README.md", (4, 4), "notes_export runs nightly", "command",
+                         json.dumps({"polarity": "current", "command": "export_notes"}))
+    judged = _judge(FakeClient(answer("stale", [10]))).judge(claim, [_schema(10, tool="notes_export")])
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+def test_subject_tie_guard_ignores_a_parameter_claim_without_subject() -> None:
+    claim = ClaimToJudge(1, REPO, "README.md", (4, 4), "notes take a format", "parameter", None)
+    judged = _judge(FakeClient(answer("stale", [10]))).judge(claim, [_schema(10, tool="notes_export")])
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+@pytest.mark.parametrize("result", ["verified", "unverifiable"])
+def test_subject_tie_guard_touches_only_a_stale(result: str) -> None:
+    subject = {"polarity": "current", "tool": "tag_snapshot", "param": "label"}
+    judged = _judged([_schema(10, tool="tag_snapshots", open_parameters=False)], [10], result=result, subject=subject)
+    assert judged.result == result and "downgrade_reason" not in judged.evidence
+
+
+def test_subject_tie_guard_is_written_and_counted_through_the_stage(conn) -> None:
+    run = _run(conn)
+    fact = conn.execute(
+        "INSERT INTO fact (run_id, source_kind, source_ref, content, content_hash) VALUES (?, 'config', ?, ?, 'h')",
+        (run, f"{REPO}@abc:src/ashgrove/settings.py:12", canonical_json(_env_fact(0, "ASHGROVE_NOTE_SYNC_INTERVAL").content)),
+    ).lastrowid
+    claim = _claim(
+        conn, run, "Settings reads ASHGROVE_SYNC_INTERVAL", "parameter",
+        {"polarity": "current", "env": "ASHGROVE_SYNC_INTERVAL"},
+    )
+    conn.commit()
+    _both_stages(conn, run, _judge(FakeClient(answer("stale", [fact]))))
+    got, method, evidence = _verdict(conn, claim)
+    assert (got, method) == ("unverifiable", "llm")
+    assert evidence["downgrade_reason"] == "subject_untied" and evidence["fact_ids"] == [fact]
     stats = _stats(conn, run)
     assert stats["llm_downgraded"] == 1 and stats["llm_stale"] == 0
 
