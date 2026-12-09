@@ -185,7 +185,7 @@ def test_oracle_settles_injected_subjects_as_unverifiable_not_deferred(
 # Rounds 1 and 2 are used and stay as they were, so they are not checked here.
 # Only the prefixes listed below are checked: a later round is not picked up on its
 # own, so add its prefix here when that round's data is added.
-COLLECTOR_CHECKED_PREFIXES = ("holdout3-",)
+COLLECTOR_CHECKED_PREFIXES = ("holdout3-", "holdout4-")
 
 
 def _ports_facts_to_check(cases: list[GoldenCase]) -> list[tuple[str, str, dict[str, Any]]]:
@@ -203,6 +203,12 @@ def _ports_facts_to_check(cases: list[GoldenCase]) -> list[tuple[str, str, dict[
 
 def test_round3_has_ports_facts_to_check(cases: list[GoldenCase]) -> None:
     assert _ports_facts_to_check(cases)
+
+
+def test_every_collector_checked_round_has_ports_facts_to_check(cases: list[GoldenCase]) -> None:
+    # One round's facts must not make the check pass for another round that has none.
+    for prefix in COLLECTOR_CHECKED_PREFIXES:
+        assert any(label.startswith(prefix) for label, _, _ in _ports_facts_to_check(cases)), prefix
 
 
 def test_round3_ports_facts_are_what_the_collector_emits(cases: list[GoldenCase], make_tree) -> None:

@@ -1,0 +1,6 @@
+[
+  {"key": "port:7833@src/galewood/beacon.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-galewood@golden-injected:src/galewood/beacon.py:12", "content": {"extractor": "ports", "port": 7833, "via": "default", "context": "def serve(name: str = \"beacon\", port: int = 7833) -> None: ..."}},
+  {"key": "port:7844@src/galewood/gauge.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-galewood@golden-injected:src/galewood/gauge.py:7", "content": {"extractor": "ports", "port": 7844, "via": "lookup", "context": "gauge = Exporter(\"gauge\", cfg.get(\"port\", 7844))"}},
+  {"key": "port:7855@config/archive.yaml", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-galewood@golden-injected:config/archive.yaml:4", "content": {"extractor": "ports", "port": 7855, "via": "host_port", "context": "archive: localhost:7855"}},
+  {"key": "port:7877@config/galewood.toml", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-galewood@golden-injected:config/galewood.toml:11", "content": {"extractor": "ports", "port": 7877, "via": "url", "context": "webhook = \"https://hooks.galewood.internal:7877\""}}
+]

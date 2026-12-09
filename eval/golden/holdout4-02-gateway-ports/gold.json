@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "port", "subject": {"polarity": "current", "port": 7383, "service": "beacon"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7833@src/galewood/beacon.py"], "note": "beacon.py serves the beacon on 7833 by default; 7383 appears nowhere, so no literal match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "port", "subject": {"polarity": "current", "port": 7844, "service": "gauge exporter"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "gauge.py falls back to port 7844"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "port", "subject": {"polarity": "current", "port": 7585, "service": "archive"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7855@config/archive.yaml"], "note": "the archive config points at localhost:7855; 7585 appears nowhere, so no literal match"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "port", "subject": {"polarity": "current", "port": 7866, "service": "webhook receiver"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7877@config/galewood.toml"], "note": "the webhook URL in galewood.toml uses port 7877; 7866 appears nowhere, so no literal match"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}
