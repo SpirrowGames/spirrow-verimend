@@ -1,0 +1,30 @@
+{
+  "file": "holdout3-e488fce.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "15f1cfc77b651472bbb7bee8dfa462c893317922e952c6306524952dfb023956",
+  "sha256_gz": "68bfffe285b0b6438ffc4889ab4c1cfd320036f6ba9aac32af04d5c8a3994a2c",
+  "commit": "e488fceaff03bf3932c478d163bfac2abbefce7b",
+  "command": "python -m verimend.eval --split holdout --case holdout3-01-scheduled-jobs --case holdout3-02-near-names --case holdout3-03-listener-ports --case holdout3-04-inbox-behavior --case holdout3-05-renamed-arguments --repeat 3 --expect-tier light --json r3-holdout3-e488fce.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (every answer of every run; check passed)",
+  "finished_at": "2026-12-09T01:16:54Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "holdout",
+  "cases": "holdout3, 5",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 27,
+    "fp": 3,
+    "fn": 3,
+    "precision": "27/30",
+    "recall": "27/30"
+  },
+  "final_stale_per_run": {
+    "tp": 9,
+    "fp": 1,
+    "fn": 1,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Round-3 holdout, run once (thread T-verimend-stale-precision-to-90 msg-672). Used. Observed 90.0% final stale precision, not confirmable on the per-run floor (10 per run < 15, msg-675). Kept so round 4 can be pooled with it by --rescore without re-running round 3 (msg-677)."
+}

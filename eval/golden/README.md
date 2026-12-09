@@ -70,11 +70,18 @@ Holdout cases are grouped by round, one prefix per round:
   precision of 84.6% (33/39). It is kept unchanged as that round's record, including
   its `ports` facts whose `via` the real collector would not emit (thread
   `T-verimend-stale-precision-to-90` msg-633/641).
-- `holdout3-` (round 3). The confirmation set after the reconciler subject rule (#39)
-  and the extractor's environment-variable path rule (#38). Its claim types were
-  checked against the extractor prompt after #38, its labels and `alt_types` are
-  fixed before its run, and every `ports` fact in it is what
-  `collector/extractors/ports.py` emits for its source line
+- `holdout3-` (round 3). Used: it was run once at `e488fce` and observed a final stale
+  precision of 90.0% (27/30 over 3 runs; 9/10 in each run, the same 10 predictions
+  every time). That is not confirmable: 10 per run is below the per-run floor of 15
+  (thread `T-verimend-stale-precision-to-90` msg-672/675). Its fp, `holdout3-02` c2
+  (`tag_snapshot` judged stale on the lookalike tool `tag_snapshots`), is a known
+  limitation that this thread does not fix. Its fn, `holdout3-03` c3 (port 7663 against
+  the unit's `--port 7636`, judged `unverifiable`), is on the recall side. Its
+  predictions are kept unchanged in `eval/runs/holdout3-e488fce.json.gz`, so a later
+  round on the same frozen pipeline can be pooled with it by `--rescore` without
+  re-running it (msg-677). Its claim types were checked against the extractor prompt
+  after #38, its labels and `alt_types` were fixed before its run, and every `ports`
+  fact in it is what `collector/extractors/ports.py` emits for its source line
   (`tests/test_golden_set.py::test_round3_ports_facts_are_what_the_collector_emits`).
 
 The 20-30 cases in design §8 are a guide for the dev set, not a cap on the whole set
@@ -141,13 +148,16 @@ layers.
 | `--split dev\|holdout\|all` | which cases (default `all`). With `all`, the totals are also given per split. |
 | `--repeat N` | N runs. Each run is reported, then all of them pooled. |
 | `--json PATH` | writes the predictions of every run (anchor, type, result, evidence keys, `claim_id`, `method`) and the scores, including every stale fp / fn item. |
-| `--rescore PATH` | scores the predictions saved by `--json` against the current labels, without calling Lexora. Every selected case must be in every saved run, under the split it has now. Every saved verdict must name its `method`, and a prediction without a verdict must name none; any other file is refused. |
+| `--rescore PATH` | scores the predictions saved by `--json` against the current labels, without calling Lexora. Repeatable: the runs of several files are matched by index (run r holds run r of every file); files with different numbers of runs, or that share a case, are refused. With `--json`, a pooled rescore saves each source file's Lexora observation under `rescored_from`; rescoring or pooling that file again keeps them, nested as saved. Every selected case must be in every saved run, under the split it has now. Every saved verdict must name its `method`, and a prediction without a verdict must name none; any other file is refused. |
 
 Every precision and recall is printed with tp / fp / fn and its denominator, for example
 `P=86.4% (19/22)`. A zero denominator prints `n/a`. When holdout cases are selected, the report
-also says whether the pooled final-layer holdout precision is confirmable. It is not
-confirmable when fewer than 15 stale predictions (tp+fp) were made over all runs, whatever
-the ratio.
+also says whether the pooled final-layer holdout precision is confirmable. The floor of 15
+stale predictions (tp+fp) applies to each run: for each run, tp and fp are added over every
+selected holdout case (from every `--rescore` file), and every run must reach 15, whatever
+the ratio. Runs are never added to each other, because repeating a run adds no independent
+prediction: three runs of 10 are not confirmable. The precision is still the pooled
+tp/(tp+fp) over all runs (thread `T-verimend-stale-precision-to-90` msg-675/677).
 
 Each stale false positive and false negative is listed with a `kind`:
 

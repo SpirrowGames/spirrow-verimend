@@ -25,6 +25,13 @@ METAS = sorted(RUNS_DIR.glob("*.meta.json"))
 BASELINE = RUNS_DIR / "baseline-d5f6943.json.gz"
 
 
+def _case_args(path: Path) -> list[str]:
+    """``--case`` for every case the saved file holds: a file need not cover the whole split."""
+    doc = json.loads(gzip.decompress(path.read_bytes()))
+    ids = sorted({c["case_id"] for run in doc["runs"] for c in run["cases"]})
+    return [arg for case_id in ids for arg in ("--case", case_id)]
+
+
 def test_there_is_at_least_one_saved_run() -> None:
     assert METAS
 
@@ -59,17 +66,32 @@ def test_cli_rescore_of_the_gz_baseline_reproduces_measurement_1(capsys) -> None
 def test_cli_rescore_of_a_saved_run_reproduces_its_recorded_final_scores(meta_path: Path, capsys) -> None:
     # The pooled and per-run final-layer counts a meta records are what --rescore prints for its file.
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    assert eval_cli.main(["--split", "dev", "--rescore", str(RUNS_DIR / meta["file"])]) == 0
+    split = meta.get("split", "dev")
+    path = RUNS_DIR / meta["file"]
+    assert eval_cli.main(["--split", split, *_case_args(path), "--rescore", str(path)]) == 0
     out = capsys.readouterr().out
     pooled = meta["final_stale_pooled"]
     assert f"({pooled['precision']}) R=" in out
     assert f"({pooled['recall']}) (tp={pooled['tp']} fp={pooled['fp']} fn={pooled['fn']})" in out
-    pooled_line = next(line for line in out.splitlines() if line.startswith("POOLED final dev:"))
+    pooled_line = next(line for line in out.splitlines() if line.startswith(f"POOLED final {split}:"))
     assert f"(tp={pooled['tp']} fp={pooled['fp']} fn={pooled['fn']})" in pooled_line
     per = meta["final_stale_per_run"]
     for i in range(1, meta["runs"] + 1):
-        run_line = next(line for line in out.splitlines() if line.startswith(f"RUN {i} final dev:"))
+        run_line = next(line for line in out.splitlines() if line.startswith(f"RUN {i} final {split}:"))
         assert f"(tp={per['tp']} fp={per['fp']} fn={per['fn']})" in run_line
+
+
+def test_the_round_3_holdout_rescores_to_its_measurement_and_is_not_confirmable(capsys) -> None:
+    # msg-672: 27/30 pooled, 9/10 in every run. msg-675: 10 per run is below the per-run floor.
+    path = RUNS_DIR / "holdout3-e488fce.json.gz"
+    assert sorted(_case_args(path)[1::2]) == [
+        "holdout3-01-scheduled-jobs", "holdout3-02-near-names", "holdout3-03-listener-ports",
+        "holdout3-04-inbox-behavior", "holdout3-05-renamed-arguments",
+    ]
+    assert eval_cli.main(["--split", "holdout", *_case_args(path), "--rescore", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "POOLED final holdout: stale P=90.0% (27/30) R=90.0% (27/30) (tp=27 fp=3 fn=3)" in out
+    assert "HOLDOUT final precision: NOT confirmable (tp+fp per run=10, 10, 10; a run below 15)" in out
 
 
 def _tampered(tmp_path: Path, edit) -> Path:

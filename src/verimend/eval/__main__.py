@@ -109,7 +109,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--repeat", type=int, default=1, metavar="N", help="run the selected cases N times (default 1)")
     parser.add_argument("--json", metavar="PATH", help="write predictions and scores as JSON")
     parser.add_argument(
-        "--rescore", metavar="PATH", help="score the predictions saved in PATH (by --json; .gz is read as gzip) with the current labels; no Lexora"
+        "--rescore",
+        action="append",
+        metavar="PATH",
+        help=(
+            "score the predictions saved in PATH (by --json; .gz is read as gzip) with the current labels; no Lexora."
+            " Repeatable: the files' runs are matched by index (same run count, no shared case)"
+        ),
     )
     parser.add_argument(
         "--expect-tier", metavar="NAME", help="require the settings and every call sent to Lexora to use this tier (e.g. light)"
@@ -139,11 +145,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
 
     observation: dict[str, Any] | None = None
+    rescored: list[dict[str, Any] | None] = []
     if args.rescore:
-        document = runs_mod.read_document(args.rescore)
-        saved = runs_mod.from_json(document)
-        if isinstance(document.get("lexora"), dict):
-            observation = {k: document[k] for k in ("lexora", "lexora_check") if k in document}
+        saved, rescored = runs_mod.read_rescore(args.rescore)
+        if len(rescored) == 1:
+            observation = rescored[0]
     else:
         saved = []
         settings = get_settings()
@@ -193,12 +199,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     for line in runs_mod.report(scored):
         print(line)
     if observation is not None:
-        for line in lexora_config.report_lines(observation):
+        for line in _observation_lines(observation):
             print(line)
+    elif len(rescored) > 1:
+        for path, obs in zip(args.rescore, rescored):
+            print(f"== rescored file {path}")
+            for line in _observation_lines(obs):
+                print(line)
     if args.json:
-        document = runs_mod.to_json(saved) | (observation or {}) | {"scores": runs_mod.scores_json(scored)}
+        provenance = {"rescored_from": [{"path": str(p), **(o or {})} for p, o in zip(args.rescore, rescored)]} if len(rescored) > 1 else {}
+        document = runs_mod.to_json(saved) | (observation or {}) | provenance | {"scores": runs_mod.scores_json(scored)}
         Path(args.json).write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
+
+
+def _observation_lines(observation: dict[str, Any] | None) -> list[str]:
+    """Report lines for a saved observation: a Lexora one, or the sources of a pooled file, nested as saved."""
+    if observation is None:
+        return ["(no Lexora observation saved)"]
+    if "lexora" in observation:
+        return lexora_config.report_lines(observation)
+    lines: list[str] = []
+    for source in observation.get("rescored_from", []):
+        lines.append(f"== rescored file {source.get('path', '?')} (source of a pooled file)")
+        rest = {k: v for k, v in source.items() if k != "path"}
+        lines.extend(_observation_lines(rest or None))
+    return lines
 
 
 def _check_failed(observation: dict[str, Any], json_path: str | None) -> int:
