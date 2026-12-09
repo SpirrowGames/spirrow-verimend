@@ -1,0 +1,9 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "behavior", "subject": null, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only auto_suspend_account (a word added in front, a different tool) is collected and it keeps sessions signed in, but no fact covers suspend_account"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "behavior", "subject": null, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only restore_backup_preview (a word added at the end, a different tool) is collected and it writes nothing, but no fact covers restore_backup"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

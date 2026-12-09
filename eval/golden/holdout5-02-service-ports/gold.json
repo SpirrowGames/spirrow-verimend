@@ -1,0 +1,12 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "port", "subject": {"polarity": "current", "port": 7914, "service": "ledger"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7941@src/corvane/services.py"], "note": "services.py declares the ledger Service on 7941; 7914 appears nowhere, so no literal match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "port", "subject": {"polarity": "current", "port": 7920, "service": "search frontend"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7929@deploy/corvane.yaml"], "note": "the deploy config gives search port 7929; 7920 appears nowhere, so no literal match"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "port", "subject": {"polarity": "current", "port": 7936, "service": "mailer"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7963@deploy/corvane-mailer.service"], "note": "the mailer unit starts it with --port 7963; 7936 appears nowhere, so no literal match"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "port", "subject": {"polarity": "current", "port": 7947, "service": "status page"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "the status URL in corvane.toml uses port 7947"},
+    {"id": "c5", "anchor": [7, 7], "claim_type": "port", "subject": {"polarity": "current", "port": 7958, "service": "intake gateway"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["port:7985@src/corvane/gateway.py"], "note": "gateway.py declares the intake Gateway on 7985; 7958 appears nowhere, so no literal match"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "remove_member", "param": "send_notice"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only delete_member (the same noun with a synonym verb, a different tool) is collected; it has no send_notice argument, but no fact covers remove_member"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "describe_pipeline", "param": "verbose"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only desc_pipeline (an abbreviated name, a different tool) is collected; it has no verbose argument, but no fact covers describe_pipeline"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "env": "ORROWFEN_MAX_UPLOAD_SIZE"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "lure: only ORROWFEN_UPLOAD_SIZE (a word missing, a different setting) is read; a variable named without a value is parameter + env, and ORROWFEN_MAX_UPLOAD_SIZE is not read anywhere collected"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

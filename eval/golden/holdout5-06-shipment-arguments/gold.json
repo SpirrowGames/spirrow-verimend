@@ -1,0 +1,10 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "create_shipment", "param": "tracking_code"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:create_shipment"], "note": "tracking_code belongs to track_shipment and cancel_shipment; create_shipment has a closed signature without it"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "track_shipment", "param": "weight_kg"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:track_shipment"], "note": "weight_kg belongs to create_shipment; track_shipment has a closed signature without it"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "tool": "cancel_shipment", "param": "refund"}, "final": "stale", "deterministic": "stale", "evidence_keys": ["tool:cancel_shipment"], "note": "cancel_shipment has a closed signature without refund"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

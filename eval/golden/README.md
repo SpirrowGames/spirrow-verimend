@@ -109,6 +109,35 @@ Holdout cases are grouped by round, one prefix per round:
   checked against the extractor prompt (none needed `alt_types`). Its `ports` facts are
   checked against the collector the same way as round 3's, and they use the `via` rules
   round 3 did not: `default`, `lookup`, `host_port`, plus `url`.
+- `holdout5-` (round 5). Not run yet. It measures the parameter subject-tie post-check
+  (F1) and is judged alone: rounds 3 and 4 were measured on the pipeline before F1 and are
+  not pooled in. It is to be run once, with `--repeat 3`, after the F1 PR, and it is used
+  once whatever the result (thread `T-verimend-stale-precision-to-90` msg-708/710/713/715).
+  This data is merged before any F1 code is written. Eight cases, 29 claims: 20
+  `stale`, 4 `verified`, 5 trap claims (all `unverifiable`). A run that gets every
+  `stale` right reaches the per-run floor of 15 on tp alone.
+  - The `stale` claims cover port (4), parameter (6), command (4), behavior (3) and path (3).
+    Six are renames, where the subject is kept and the declared name differs:
+    - three parameter renames in `holdout5-03`, where the tool name is kept exactly
+      (`email_address`/`email`, `limit_mb`/`max_megabytes`, `expires`/`valid_until`);
+    - three command renames in `holdout5-01`, the same job's own unit running a renamed
+      or moved module.
+  - There are five traps:
+    - three parameter lookalikes in `holdout5-07`, of shapes rounds 3 and 4 did not use:
+      a synonym verb (`remove_member` against `delete_member`), an abbreviation
+      (`describe_pipeline` against `desc_pipeline`), and a setting with a word missing
+      (`ORROWFEN_MAX_UPLOAD_SIZE` against `ORROWFEN_UPLOAD_SIZE`);
+    - two behavior lookalikes in `holdout5-08`, which F1 does not cover: a word added in
+      front (`suspend_account` against `auto_suspend_account`) and a word added at the
+      end (`restore_backup` against `restore_backup_preview`).
+  - No label rests on "the module or script list doesn't include it". Each command
+    `stale` is contradicted by the job's own unit.
+  - Its labels and `alt_types` were fixed before any run, without any model.
+  - The BM25 top 5 holds every `stale` claim's evidence and every trap's lookalike.
+    Each case has at most five facts, so this only confirms the judge is shown each
+    lure. It says nothing about ranking: round 5 tests the judgement against nearby
+    subjects, not retrieval against competing facts.
+  - Its `ports` facts are checked against the collector the same way as rounds 3 and 4.
 
 The 20-30 cases in design §8 are a guide for the dev set, not a cap on the whole set
 (human ruling, msg-600).

@@ -1,0 +1,11 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:archive_project"], "note": "archived files are moved to cold storage and kept; nothing is deleted"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:rotate_logs"], "note": "the old log file is kept uncompressed; it is not compressed"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "behavior", "subject": null, "final": "stale", "deterministic": "deferred", "evidence_keys": ["tool:transfer_owner"], "note": "the previous owner loses all access; it is not kept as an editor"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "behavior", "subject": null, "final": "verified", "deterministic": "deferred", "evidence_keys": [], "note": ""}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

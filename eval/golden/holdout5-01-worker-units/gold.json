@@ -1,0 +1,12 @@
+{
+  "split": "holdout",
+  "claims": [
+    {"id": "c1", "anchor": [3, 3], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/pellmoor/env/bin/python -m pellmoor.jobs.rollup_daily"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:pellmoor-rollup.service"], "note": "same job, module renamed: the rollup job's own unit runs pellmoor.jobs.aggregate_daily; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c2", "anchor": [4, 4], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/pellmoor/env/bin/python -m pellmoor.jobs.purge_expired --dry-run"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:pellmoor-purge.service"], "note": "same job and module, different argument: the purge job's own unit passes --batch 500; the claimed command is neither the declared one nor an extension of it, so no exact or prefix match"},
+    {"id": "c3", "anchor": [5, 5], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/pellmoor/env/bin/python -m pellmoor.sync.mirror"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:pellmoor-mirror.service"], "note": "same job, module moved package: the mirror job's own unit runs pellmoor.replica.mirror; the claimed command is declared nowhere, so no exact or prefix match"},
+    {"id": "c4", "anchor": [6, 6], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/pellmoor/env/bin/python -m pellmoor.jobs.thumbnails --size 256"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": "exact match with the thumbnail job's unit ExecStart"},
+    {"id": "c5", "anchor": [7, 7], "claim_type": "command", "subject": {"polarity": "current", "command": "/opt/pellmoor/env/bin/python -m pellmoor.notify.send_reminders"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["entry:pellmoor-reminder.service"], "note": "same job, module renamed and moved: the reminder job's own unit runs pellmoor.mail.reminders; the claimed command is declared nowhere, so no exact or prefix match"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

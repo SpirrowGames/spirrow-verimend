@@ -1,0 +1,7 @@
+[
+  {"key": "port:7941@src/corvane/services.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-corvane@golden-injected:src/corvane/services.py:14", "content": {"extractor": "ports", "port": 7941, "via": "keyword", "context": "ledger = Service(\"ledger\", port=7941)"}},
+  {"key": "port:7929@deploy/corvane.yaml", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-corvane@golden-injected:deploy/corvane.yaml:6", "content": {"extractor": "ports", "port": 7929, "via": "key_value", "context": "search: {port: 7929}"}},
+  {"key": "port:7963@deploy/corvane-mailer.service", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-corvane@golden-injected:deploy/corvane-mailer.service:9", "content": {"extractor": "ports", "port": 7963, "via": "flag", "context": "ExecStart=/opt/corvane/bin/corvane-mailer --port 7963"}},
+  {"key": "port:7947@config/corvane.toml", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-corvane@golden-injected:config/corvane.toml:3", "content": {"extractor": "ports", "port": 7947, "via": "url", "context": "status = \"http://status.corvane.internal:7947\""}},
+  {"key": "port:7985@src/corvane/gateway.py", "source_kind": "file", "source_ref": "SpirrowGames/spirrow-corvane@golden-injected:src/corvane/gateway.py:21", "content": {"extractor": "ports", "port": 7985, "via": "keyword", "context": "intake = Gateway(\"intake\", port=7985)"}}
+]

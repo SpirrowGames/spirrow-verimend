@@ -1,0 +1,5 @@
+[
+  {"key": "env:HARTMOSS_EXPORT_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-hartmoss@golden-injected:src/hartmoss/settings.py:22", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "Settings", "field": "export_dir", "env": "HARTMOSS_EXPORT_DIR", "annotation": "str", "default": "'var/hartmoss/outbox'"}},
+  {"key": "env:HARTMOSS_LOCK_FILE", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-hartmoss@golden-injected:src/hartmoss/settings.py:23", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "Settings", "field": "lock_file", "env": "HARTMOSS_LOCK_FILE", "annotation": "str", "default": "'run/hartmoss/daemon.lock'"}},
+  {"key": "env:HARTMOSS_INDEX_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-hartmoss@golden-injected:src/hartmoss/settings.py:24", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "Settings", "field": "index_dir", "env": "HARTMOSS_INDEX_DIR", "annotation": "str", "default": "'var/hartmoss/search-index'"}}
+]
