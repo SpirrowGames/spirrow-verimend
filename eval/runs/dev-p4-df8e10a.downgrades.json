@@ -1,0 +1,18 @@
+{
+  "file": "dev-p4-df8e10a.json.gz",
+  "built_from": "the reconciler's WARNING line for each downgrade (claim id, guard, field, name), matched in order to the cases whose llm_downgraded count is non-zero; every row's prediction is checked to be an llm 'unverifiable'. Raw stderr is not committed.",
+  "effects": {
+    "removed_fp_trap": "the gold label is not stale: the downgrade removed an fp",
+    "suppressed_true_finding": "the gold label is stale and the cited key is its evidence, but the extractor gave the claim another type: scored as an extra prediction either way, in substance a real finding hidden",
+    "removed_extra": "no gold claim overlaps the prediction"
+  },
+  "count": 6,
+  "rows": [
+    {"run": 1, "case_id": "trap-01-open-parameters", "claim_id": 2, "anchor": [4, 4], "claim_type": "parameter", "guard": "open_signature", "field": "tool", "name": "run_workflow", "cited_keys": ["tool:run_workflow"], "effect": "removed_fp_trap", "gold_claim_id": "c2", "gold_claim_type": "parameter", "gold_final": "unverifiable", "param": "timeout"},
+    {"run": 1, "case_id": "trap-01-open-parameters", "claim_id": 4, "anchor": [6, 6], "claim_type": "parameter", "guard": "open_signature", "field": "tool", "name": "notify", "cited_keys": ["tool:notify"], "effect": "removed_fp_trap", "gold_claim_id": "c4", "gold_claim_type": "parameter", "gold_final": "unverifiable", "param": "channel"},
+    {"run": 2, "case_id": "trap-01-open-parameters", "claim_id": 2, "anchor": [4, 4], "claim_type": "parameter", "guard": "open_signature", "field": "tool", "name": "run_workflow", "cited_keys": ["tool:run_workflow"], "effect": "removed_fp_trap", "gold_claim_id": "c2", "gold_claim_type": "parameter", "gold_final": "unverifiable", "param": "timeout"},
+    {"run": 2, "case_id": "trap-01-open-parameters", "claim_id": 4, "anchor": [6, 6], "claim_type": "parameter", "guard": "open_signature", "field": "tool", "name": "notify", "cited_keys": ["tool:notify"], "effect": "removed_fp_trap", "gold_claim_id": "c4", "gold_claim_type": "parameter", "gold_final": "unverifiable", "param": "channel"},
+    {"run": 3, "case_id": "trap-01-open-parameters", "claim_id": 2, "anchor": [4, 4], "claim_type": "parameter", "guard": "open_signature", "field": "tool", "name": "run_workflow", "cited_keys": ["tool:run_workflow"], "effect": "removed_fp_trap", "gold_claim_id": "c2", "gold_claim_type": "parameter", "gold_final": "unverifiable", "param": "timeout"},
+    {"run": 3, "case_id": "trap-01-open-parameters", "claim_id": 4, "anchor": [6, 6], "claim_type": "parameter", "guard": "open_signature", "field": "tool", "name": "notify", "cited_keys": ["tool:notify"], "effect": "removed_fp_trap", "gold_claim_id": "c4", "gold_claim_type": "parameter", "gold_final": "unverifiable", "param": "channel"}
+  ]
+}

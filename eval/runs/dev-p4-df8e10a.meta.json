@@ -1,0 +1,31 @@
+{
+  "file": "dev-p4-df8e10a.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "6dbde0832a0b0da7f893e71bbad31d3ad5c1502f325d415a8fa9bacfdc1f7629",
+  "sha256_gz": "2f8e98e61a5409236b220b4364cbebe0d3568d406eefd65fadcb95c21da5a095",
+  "commit": "df8e10a6ff8f14517b4de3f419ce4f757d03aaaf",
+  "commit_note": "main after #45 (F1), unchanged working tree",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json p4-dev-df8e10a.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (every answer of every run; check passed)",
+  "finished_at": "2026-12-11T01:35:35Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 23",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 60,
+    "fp": 0,
+    "fn": 27,
+    "precision": "60/60",
+    "recall": "60/87"
+  },
+  "final_stale_per_run": {
+    "tp": 20,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "P4 step 1 (thread T-verimend-stale-precision-to-90 msg-732/740): dev set on main df8e10a (F1 merged). Per-claim tp diff against dev-c2-c3f064f: no tp lost or gained in any run. 2 downgrades per run, both open_signature on trap-01; 0 subject_untied. Comparison base for the dev-set diff of design §8 (newest finished_at among eval/runs/dev-*.json.gz)."
+}

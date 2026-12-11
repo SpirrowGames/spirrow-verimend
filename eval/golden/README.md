@@ -109,7 +109,11 @@ Holdout cases are grouped by round, one prefix per round:
   checked against the extractor prompt (none needed `alt_types`). Its `ports` facts are
   checked against the collector the same way as round 3's, and they use the `via` rules
   round 3 did not: `default`, `lookup`, `host_port`, plus `url`.
-- `holdout5-` (round 5). Not run yet. It measures the parameter subject-tie post-check
+- `holdout5-` (round 5). Used: it was run once at `df8e10a` (main after F1), with `--repeat 3`,
+  and scored a final stale precision of 94.4% (17/18) with tp 17 in every run, so every run
+  passed (thread `T-verimend-stale-precision-to-90` msg-740). Its predictions are kept
+  unchanged in `eval/runs/holdout5-df8e10a.json.gz`, and each downgrade is attributed to its
+  claim in `eval/runs/holdout5-df8e10a.downgrades.json`. It measures the parameter subject-tie post-check
   (F1) and is judged alone: rounds 3 and 4 were measured on the pipeline before F1 and are
   not pooled in. It is to be run once, with `--repeat 3`, after the F1 PR, and it is used
   once whatever the result (thread `T-verimend-stale-precision-to-90` msg-708/710/713/715).
