@@ -1,0 +1,31 @@
+{
+  "file": "holdout5-df8e10a.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "8909f1571fbacbfc13ace927a0bb2f54cc397c70d35ec096156175211a1416e7",
+  "sha256_gz": "d75fa1aced6ebdb08a2f8cbb2ec15f75b628609d84c11c0b468cfe17b643cea4",
+  "commit": "df8e10a6ff8f14517b4de3f419ce4f757d03aaaf",
+  "commit_note": "main after #45 (F1), unchanged working tree",
+  "command": "python -m verimend.eval --split holdout --case holdout5-01-worker-units --case holdout5-02-service-ports --case holdout5-03-member-arguments --case holdout5-04-project-behavior --case holdout5-05-storage-paths --case holdout5-06-shipment-arguments --case holdout5-07-near-tools --case holdout5-08-near-behavior --repeat 3 --expect-tier light --json r5-holdout5-df8e10a.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (every answer of every run; check passed)",
+  "finished_at": "2026-12-11T01:38:24Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "holdout",
+  "cases": "holdout5, 8",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 51,
+    "fp": 3,
+    "fn": 9,
+    "precision": "51/54",
+    "recall": "51/60"
+  },
+  "final_stale_per_run": {
+    "tp": 17,
+    "fp": 1,
+    "fn": 3,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Round-5 holdout, run once after F1 (thread T-verimend-stale-precision-to-90 msg-732/740/741). Used. 94.4% final stale precision in each run, tp 17 >= 15 in each run: design section 8 met. Limits: round 5 targets the shape F1 covers (all of the gain comes from F1: without its 5 downgrades per run, 17/6/3 = 73.9%), and holdout5-05 shows F1 hiding 3 real stale findings the extractor typed parameter instead of path (see holdout5-df8e10a.downgrades.json)."
+}

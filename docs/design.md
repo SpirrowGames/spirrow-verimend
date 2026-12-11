@@ -250,8 +250,15 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
   - 正解データの不備（anchor の範囲外、実在しない evidence key、モデルに通らない subject、同じ種別で anchor が重なる 2 クレーム）は `GoldenCaseError`。抽出器の故障と違って封じ込めない（壊れたラベルでの評価は無意味）
   - 採点 `score(case, predicted, layer)`: 同じ `claim_type` で anchor の行範囲が重なるものを、重なりの大きい順に貪欲に 1 対 1 で対応付ける。対応しない予測は余分な抽出（`non_claims` に重なれば誤抽出にも数える）。主指標は stale の precision / recall で、根拠の key が正解の `evidence_keys` と 1 つも重ならない stale は誤り。副指標は抽出 recall、余分な抽出、種別ごとの内訳。verdict の無い予測は `deferred`
   - oracle モード `run_oracle(case)`: 一時 DB に crawl_run・ファクト・正解 subject を持つ claim（＋ `injected_invalid`）を入れて `reconcile()` を実行し、deterministic 層で採点する。テストは全ケースで `deterministic` 欄との完全一致を要求する
-  - CI で precision 閾値を gate にするかは、extractor の PR 以降に判断する
+  - CI に precision の live gate は置かない（T-verimend-stale-precision-to-90 P5-2）。CI からローカルの Lexora に届かず、1 回の計測に数分かかり結果も揺れるため、走れない gate は skip されるか fail-open になり、gate が無いより悪い。代わりに次の手順を求める:
+    - `extractor/`・`reconciler/`（各 `prompt.md` を含む）を変える PR は、claim ごとの dev set の tp diff を PR body に記録する。比較元は `eval/runs/dev-*.json.gz` のうち、隣の `.meta.json` の `finished_at` が最も新しいもの（このスレッドの時点では `dev-p4-df8e10a`）。tp を失うなら、失った claim と、それを受け入れる理由を書く
+    - Lexora に届かないときは PR body に「dev diff: not run (Lexora unreachable)」と書き、diff を載せるまで PR は draft のままにする
+    - この手順は §8 と PR テンプレート（`.github/pull_request_template.md`）で提出を求めるもので、gate による確認は保証しない
+    - 夜間実行の前にゴールデンセットを走らせ、`final` の stale precision が 90% を割ったら止めて知らせる pre-check は、M4（`T-verimend-m4-nightly-operation`）に提案するだけで、ここでは決めない
 - 稼働基準: stale 判定の precision 90% 以上で夜間定期実行を有効化（それまでは手動トリガーのみ）
+  - 計測結果（T-verimend-stale-precision-to-90 P4、2026-12-11、main `df8e10a`、Lexora light / Qwen3.8-27B）: holdout round 5（F1 の実装前に凍結し、この計測まで未使用）を `--repeat 3` で 1 回だけ走らせ、`final` の stale は 3 run とも tp 17 / fp 1 / fn 3、precision 94.4%（17/18）。run ごとに floor（tp ≥ 15）と precision ≥ 90% を満たした。先に走らせた dev set は dev-c2 と比べて tp を 1 件も失っていない。予測は `eval/runs/holdout5-df8e10a.json.gz` と `eval/runs/dev-p4-df8e10a.json.gz`
+  - 限界 1: 向上分はすべて F1（subject-tie guard、`subject_untied`）による。F1 の downgrade 5 件／run を戻すと 17/6/3 = 73.9%。round 5 は F1 が狙う形（subject 名の罠、`holdout5-07`）を含むので、F1 がその形の未見ケースに効くことは示すが、広い標本での 90% は示さない
+  - 限界 2: extractor が claim の種別を取り違えると、F1 が本物の stale を隠す。`holdout5-05` では `path` の 3 claim が `parameter`（env subject は実在しない小文字の短い名前 `export_dir` など）として抽出され、LLM は正しい証拠で `stale` と判定したが、F1 が完全一致しないとして `unverifiable` にした。採点上は種別違いの extra なので fp が消えるだけだが、実運用では本物の指摘 3 件が消える（recall 側、このスレッドの範囲外）。downgrade ごとの帰属は `eval/runs/holdout5-df8e10a.downgrades.json`
 - メトリクス: PR マージ率・マージ前修正率を run ごとに記録し、自動化範囲拡大の判断材料とする
 
 ## 9. マイルストーン
