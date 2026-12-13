@@ -135,6 +135,15 @@ class Prediction(_Model):
 
     ``claim_id`` (the ``claim.id`` row) and ``method`` (``verdict.method``) are
     filled by the end-to-end run; hand-made predictions may leave them None.
+
+    ``subject_json`` (``claim.subject_json``, the subject the extractor emitted)
+    and ``downgrade_reason`` (``verdict.evidence_json``'s ``downgrade_reason``,
+    set by a reconciler guard that turned a verdict into ``unverifiable``) are
+    recorded so a saved run shows what the extractor bound and why a verdict was
+    downgraded without its stderr (thread T-verimend-extractor-path-env-typing).
+    Scoring reads neither: a saved prediction without them loads as None and
+    scores the same as one carrying them
+    (tests/test_eval_runs.py::test_rescore_scores_the_same_with_or_without_the_attribution_keys).
     """
 
     anchor: tuple[Line, Line]
@@ -143,6 +152,8 @@ class Prediction(_Model):
     evidence_fact_keys: list[str] = []
     claim_id: int | None = None
     method: Method | None = None
+    subject_json: str | None = None
+    downgrade_reason: str | None = None
 
     @property
     def source(self) -> Source | None:

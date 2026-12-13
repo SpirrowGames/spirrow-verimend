@@ -138,6 +138,45 @@ def test_rescoring_uses_the_current_labels(root: Path) -> None:
     assert (after.total.stale_tp, after.total.stale_fp) == (3, 1)
 
 
+def test_rescore_scores_the_same_with_or_without_the_attribution_keys(root: Path, tmp_path: Path, capsys) -> None:
+    # A file saved before subject_json / downgrade_reason existed (keys absent) and one carrying
+    # them go through --rescore's own loading path and print the same scores; the new file keeps them.
+    cases = load_cases(root)
+    attributed = (
+        _p(3, "stale", ["port:8113"]),
+        Prediction(
+            anchor=(4, 4), claim_type="port", result="unverifiable", claim_id=4, method="llm",
+            subject_json='{"polarity": "current", "port": 9000}', downgrade_reason="subject_untied",
+        ),
+    )
+    new_doc = runs.to_json([[_case_run(c, attributed) for c in cases]])
+    old_doc = json.loads(json.dumps(new_doc))
+    for c in old_doc["runs"][0]["cases"]:
+        for layer in runs.LAYERS:
+            for pred in c["predictions"][layer]:
+                pred.pop("subject_json")
+                pred.pop("downgrade_reason")
+    final = new_doc["runs"][0]["cases"][0]["predictions"]["final"]
+    assert final[1]["downgrade_reason"] == "subject_untied"
+    assert final[1]["subject_json"] == '{"polarity": "current", "port": 9000}'
+    assert "downgrade_reason" not in old_doc["runs"][0]["cases"][0]["predictions"]["final"][1]
+
+    new, old = tmp_path / "new.json", tmp_path / "old.json"
+    new.write_text(json.dumps(new_doc), encoding="utf-8")
+    old.write_text(json.dumps(old_doc), encoding="utf-8")
+    back_new, back_old = runs.read_file(new), runs.read_file(old)
+    assert back_new[0][0].predictions["final"][1].downgrade_reason == "subject_untied"
+    assert back_old[0][0].predictions["final"][1].downgrade_reason is None
+    assert back_old[0][0].predictions["final"][1].subject_json is None
+
+    outs = []
+    for path in (new, old):
+        capsys.readouterr()
+        assert eval_cli.main(["--root", str(root), "--rescore", str(path)]) == 0
+        outs.append([line for line in capsys.readouterr().out.splitlines() if " stale P=" in line])
+    assert outs[0] and outs[0] == outs[1]
+
+
 # ----------------------------------------------------------- aggregation
 
 
