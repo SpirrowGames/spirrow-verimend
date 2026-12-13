@@ -261,6 +261,7 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
   - 限界 2: extractor が claim の種別を取り違えると、F1 が本物の stale を隠す。`holdout5-05` では `path` の 3 claim が `parameter`（doc が書いた設定フィールド名 `export_dir` などを、置き場所が無いため env subject に入れた）として抽出され、LLM は正しい証拠で `stale` と判定したが、F1 が `content.env`（`HARTMOSS_EXPORT_DIR`）と完全一致しないとして `unverifiable` にした。採点上は種別違いの extra なので fp が消えるだけだが、実運用では本物の指摘 3 件が消える（recall 側、このスレッドの範囲外）。downgrade ごとの帰属は `eval/runs/holdout5-df8e10a.downgrades.json`
     - 対処（T-verimend-extractor-path-env-typing）: `parameter` の subject に `{setting}`（doc が書いた設定フィールド名・設定キー）を加え、F1 は `settings_field` ファクトの `field` との完全一致で結び付ける。`tool`・`env` の比較は変えていない。予測には `subject_json` と `downgrade_reason` を記録する
   - 限界 3: `setting` subject はフィールド名だけで照合する。別の Settings クラスに同名フィールドがあると、F1 は別クラスのファクトを根拠とする stale を通す（`tests/test_reconciler_llm.py::test_subject_tie_accepts_a_same_named_field_of_another_settings_class`）。この衝突は dev set では計測していない。直すにはクラスを持つ subject と collector 側の作業が要り、T-verimend-extractor-path-env-typing の範囲外
+  - 限界 4: `_check_env` は名前の変数が読まれているかだけを確かめ、文書の値とは比べない。そのため stale な値でも決定的に `verified` となり、stale の見逃しになる。抽出された環境変数名が正しくなると、決定的な振り分けが変わってこの挙動が表に出ることがある。`dev-01-env-paths` の n1–n4 は現行値を使うので、この失敗は測らない（`tests/test_reconciler_env_dispatch.py`、追跡先 `T-verimend-env-checker-value-blind`）
 - メトリクス: PR マージ率・マージ前修正率を run ごとに記録し、自動化範囲拡大の判断材料とする
 
 ## 9. マイルストーン

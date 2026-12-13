@@ -55,7 +55,8 @@ def test_the_baseline_keeps_the_measurement_1_json_bytes() -> None:
 
 
 def test_cli_rescore_of_the_gz_baseline_reproduces_measurement_1(capsys) -> None:
-    assert eval_cli.main(["--split", "dev", "--rescore", str(BASELINE)]) == 0
+    # The baseline's own cases: dev cases added after it (dev-01-env-paths) are not in it.
+    assert eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(BASELINE)]) == 0
     out = capsys.readouterr().out
     assert "POOLED final dev: stale P=86.4% (57/66) R=65.5% (57/87) (tp=57 fp=9 fn=30)" in out
     for i in (1, 2, 3):
@@ -126,7 +127,7 @@ def test_cli_rescore_refuses_a_gz_file_whose_case_moved_split(tmp_path: Path) ->
 
     path = _tampered(tmp_path, move)
     with pytest.raises(runs.RunsFileError, match=r"saved holdout, now dev"):
-        eval_cli.main(["--split", "dev", "--rescore", str(path)])
+        eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(path)])
 
 
 def test_cli_rescore_refuses_a_gz_file_with_inconsistent_provenance(tmp_path: Path) -> None:
@@ -140,11 +141,11 @@ def test_cli_rescore_refuses_a_gz_file_with_inconsistent_provenance(tmp_path: Pa
 
     path = _tampered(tmp_path, drop_method)
     with pytest.raises(runs.RunsFileError, match="method None"):
-        eval_cli.main(["--split", "dev", "--rescore", str(path)])
+        eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(path)])
 
 
 def test_cli_rescore_refuses_a_gz_name_that_is_not_gzip(tmp_path: Path) -> None:
     path = tmp_path / "plain.json.gz"
     path.write_bytes(gzip.decompress(BASELINE.read_bytes()))
     with pytest.raises(runs.RunsFileError, match="not a readable gzip file"):
-        eval_cli.main(["--split", "dev", "--rescore", str(path)])
+        eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(path)])

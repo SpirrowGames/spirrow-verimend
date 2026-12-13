@@ -217,3 +217,39 @@ def test_checked_rounds_ports_facts_are_what_the_collector_emits(cases: list[Gol
     for label, path, content in _ports_facts_to_check(cases):
         emitted = [f.content for f in ports.extract(make_tree({path: content["context"] + "\n"}))]
         assert emitted == [content], label
+
+
+# dev-01-env-paths: its settings_field facts are what config_keys emits for this source,
+# field by field. S2 depends on it: the uppercase field ARCHIVE_ROOT is collected with
+# env QUILL_ARCHIVE_ROOT, so a `setting` subject and an `env` subject of the same written
+# name take different F1 branches (thread T-verimend-extractor-path-env-typing msg-783).
+DEV_ENV_PATHS_SETTINGS = '''from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class QuillSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="QUILL_")
+
+    spool_dir: str = "var/quill/spool"
+    state_dir: str = "var/quill/state"
+    log_dir: str = "var/quill/logs"
+    temp_dir: str = "var/quill/tmp"
+    upload_dir: str = "var/quill/incoming"
+    cache_dir: str = "var/quill/cache"
+    backup_path: str = "var/quill/backups"
+    ARCHIVE_ROOT: str = "var/quill/archive"
+'''
+
+
+def test_dev_env_paths_settings_facts_are_what_the_collector_emits(tmp_path) -> None:
+    from verimend.collector.extractors import config_keys
+    from verimend.collector.tree import RepoTree
+
+    path = "src/quill/settings.py"
+    (tmp_path / "src" / "quill").mkdir(parents=True)
+    (tmp_path / path).write_text(DEV_ENV_PATHS_SETTINGS, encoding="utf-8")
+    emitted = {f"{f.path}:{f.line}": f.content for f in config_keys.extract(RepoTree(tmp_path, [path]))}
+    case = next(c for c in load_cases() if c.id == "dev-01-env-paths")
+    stored = {f.source_ref.split("@golden-injected:", 1)[1]: f.content for f in case.facts}
+    assert stored == emitted
+    archive = stored[f"{path}:14"]
+    assert (archive["field"], archive["env"]) == ("ARCHIVE_ROOT", "QUILL_ARCHIVE_ROOT")

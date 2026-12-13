@@ -58,7 +58,26 @@ Each entry in `claims` has the following fields:
 - `injected_invalid` is `[{anchor, claim_type, raw_subject_json, note}]`. Each entry is a raw `subject_json` that is broken or violates its schema. Oracle mode is the only thing that reads these. Each one must come back `unverifiable` and be counted in `invalid_subject`.
 
 Case ids begin with `ctl-` (no planted drift), `trap-` (traps the deterministic stage
-must not call stale), or `stale-` (planted drift).
+must not call stale), `stale-` (planted drift), or `dev-` (a dev case that mixes these
+to measure one extractor change).
+
+- `dev-01-env-paths` (thread `T-verimend-extractor-path-env-typing` msg-774/776/783/786/788)
+  measures the `parameter` subject-naming rules. Its labels and `alt_types` were fixed
+  before any run, without any model, and its `settings_field` facts are what
+  `config_keys` emits for the source in
+  `tests/test_golden_set.py::test_dev_env_paths_settings_facts_are_what_the_collector_emits`.
+  Ten claims:
+  - n1-n4 `verified`: four env names bound to values that equal the defaults (an adjacent
+    pair of assignments, a sentence naming an environment variable, a bare `###` heading).
+    The values are current on purpose: `_check_env` verifies a read variable without its
+    value (design.md §8 限界 4), so these check the exact subject, not stale detection.
+  - s1, s2 `stale`: `setting` subjects. s1 is round 5's prose shape; s2 is an uppercase
+    key introduced as a configuration key, whose `field` (`ARCHIVE_ROOT`) and `env`
+    (`QUILL_ARCHIVE_ROOT`) differ, so only a `setting` subject keeps the stale through F1.
+  - xs1, x1 `unverifiable`: near names (`cache_path` against `cache_dir`,
+    `QUILL_BACKUP_DIR` against `QUILL_BACKUP_PATH`) with stale-looking values.
+  - t1 `unverifiable`: a tool flag, `{tool, param}` as written; u1 `unverifiable`: a path
+    with no name tied to it, `path` with a null subject.
 
 Holdout cases are grouped by round, one prefix per round:
 
