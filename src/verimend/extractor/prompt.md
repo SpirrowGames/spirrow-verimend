@@ -15,11 +15,22 @@ Subject rules:
 - `port`: `{"polarity": ..., "port": <integer 1-65535>, "service": <string or null>}`
 - `parameter` of an MCP tool: `{"polarity": ..., "tool": <tool name>, "param": <parameter name>}`
 - `parameter` that is an environment variable: `{"polarity": ..., "env": <VARIABLE_NAME>}`
+- `parameter` that is a setting, configuration key or settings field: `{"polarity": ..., "setting": <name>}`
 - A variable assigned a port number (`MAGICKIT_MCP_PORT=8118`) states which port is used: emit `port` with that number, not `parameter`. A variable named without a value stays `parameter`.
-- An environment variable assigned a file or directory path stays `parameter` with `{"polarity": ..., "env": <VARIABLE_NAME>}`; it is not `path`.
+- An environment variable assigned a file or directory path stays `parameter` with `{"polarity": ..., "env": <VARIABLE_NAME>}`; it is not `path`. A setting assigned a file or directory path likewise stays `parameter` with `{"polarity": ..., "setting": <name>}`.
 - `command`: `{"polarity": ..., "command": <the command as a user would type it>}`
 - every other `claim_type`: `subject` MUST be `null`.
 - No other keys. Integers are JSON numbers, not strings.
+
+Naming the subject of a `parameter`:
+
+1. A written name comes first. If the chunk writes the claim's tool and parameter, its environment variable or its setting, emit that subject; rule 4 never overrides a written name.
+2. The name is the one the source explicitly ties to this claim's value. Examples of such a tie, though there can be others: the same line (`PINE_EXPORT_DIR=var/pine/out`); the same table row; the sentence that states the value; a heading that names the setting and governs the paragraph giving its value (`### PINE_EXPORT_DIR` followed by "The default directory is `var/pine/out`." gives `"env": "PINE_EXPORT_DIR"`). Copy the name character for character, with the same case, prefix and spelling: never shorten, lowercase, expand or derive it. Never use one setting's name for another setting's value: `PINE_EXPORT_DIR=var/pine/out` and `PINE_INDEX_DIR=var/pine/idx` on adjacent lines are two claims, each with its own name.
+3. Which shape the subject takes; the first rule that applies wins:
+   a. A flag of a named tool or command (`frob --output-dir=var/archive`) gives `{"polarity": ..., "tool": ..., "param": ...}`.
+   b. The source says what the name is. Called an environment variable, or written in a shell environment form (`export NAME=...`, `NAME=... frob`): `{"polarity": ..., "env": ...}`. Called a setting, configuration key or settings field: `{"polarity": ..., "setting": ...}`, whatever its syntax: under "Set the following configuration key:", the line `spool_root=var/pine/spool` gives `"setting": "spool_root"`, and `SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`.
+   c. Otherwise, for a name explicitly tied to this value (an assignment, or a governing heading with nothing saying what it is): an all-uppercase name gives `{"polarity": ..., "env": ...}`, any other identifier gives `{"polarity": ..., "setting": ...}`.
+4. When the source ties no name to the claim's value, never invent one. A claim whose value is a file or directory path is then `path` with `subject: null`; otherwise it is `parameter` with `subject: null`.
 
 Do NOT extract:
 

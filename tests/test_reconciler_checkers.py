@@ -23,8 +23,8 @@ from __future__ import annotations
 
 import pytest
 
-from verimend.claims import CommandSubject, PortSubject
-from verimend.reconciler.checkers import FactRow, check_command, check_port
+from verimend.claims import CommandSubject, PortSubject, SettingParameterSubject
+from verimend.reconciler.checkers import FactRow, check_command, check_parameter, check_port
 
 # Port facts copied from dev stale-01-api-ports (magickit @ 2ad86bf).
 GPU_METRICS_8000 = FactRow(
@@ -139,3 +139,9 @@ def test_command_without_matching_entry_point_is_undecided():
     d = check_command(CommandSubject(polarity="current", command="verimend collect --repo x"), (fact,))
 
     assert d is None
+
+
+def test_a_setting_subject_is_left_to_the_llm() -> None:
+    # A field name has no deterministic check: even an exact settings_field match is not decided here.
+    fact = FactRow(1, {"extractor": "config_keys", "kind": "settings_field", "field": "export_dir", "env": "HARTMOSS_EXPORT_DIR"})
+    assert check_parameter(SettingParameterSubject(polarity="current", setting="export_dir"), [fact]) is None

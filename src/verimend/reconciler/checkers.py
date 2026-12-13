@@ -26,6 +26,7 @@ from verimend.claims import (
     CommandSubject,
     EnvParameterSubject,
     PortSubject,
+    SettingParameterSubject,
     Subject,
     ToolParameterSubject,
 )
@@ -78,7 +79,13 @@ def check_port(subject: PortSubject, facts: Sequence[FactRow]) -> Decision | Non
     )
 
 
-def check_parameter(subject: ToolParameterSubject | EnvParameterSubject, facts: Sequence[FactRow]) -> Decision | None:
+def check_parameter(
+    subject: ToolParameterSubject | EnvParameterSubject | SettingParameterSubject, facts: Sequence[FactRow]
+) -> Decision | None:
+    """A ``setting`` subject is never decided here and goes to the LLM
+    (tests/test_reconciler_checkers.py::test_a_setting_subject_is_left_to_the_llm)."""
+    if isinstance(subject, SettingParameterSubject):
+        return None
     if isinstance(subject, EnvParameterSubject):
         return _check_env(subject, facts)
     return _check_tool_parameter(subject, facts)

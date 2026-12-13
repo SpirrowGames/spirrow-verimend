@@ -258,7 +258,9 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
 - 稼働基準: stale 判定の precision 90% 以上で夜間定期実行を有効化（それまでは手動トリガーのみ）
   - 計測結果（T-verimend-stale-precision-to-90 P4、2026-12-11、main `df8e10a`、Lexora light / Qwen3.8-27B）: holdout round 5（F1 の実装前に凍結し、この計測まで未使用）を `--repeat 3` で 1 回だけ走らせ、`final` の stale は 3 run とも tp 17 / fp 1 / fn 3、precision 94.4%（17/18）。run ごとに floor（tp ≥ 15）と precision ≥ 90% を満たした。先に走らせた dev set は dev-c2 と比べて tp を 1 件も失っていない。予測は `eval/runs/holdout5-df8e10a.json.gz` と `eval/runs/dev-p4-df8e10a.json.gz`
   - 限界 1: 向上分はすべて F1（subject-tie guard、`subject_untied`）による。F1 の downgrade 5 件／run を戻すと 17/6/3 = 73.9%。round 5 は F1 が狙う形（subject 名の罠、`holdout5-07`）を含むので、F1 がその形の未見ケースに効くことは示すが、広い標本での 90% は示さない
-  - 限界 2: extractor が claim の種別を取り違えると、F1 が本物の stale を隠す。`holdout5-05` では `path` の 3 claim が `parameter`（env subject は実在しない小文字の短い名前 `export_dir` など）として抽出され、LLM は正しい証拠で `stale` と判定したが、F1 が完全一致しないとして `unverifiable` にした。採点上は種別違いの extra なので fp が消えるだけだが、実運用では本物の指摘 3 件が消える（recall 側、このスレッドの範囲外）。downgrade ごとの帰属は `eval/runs/holdout5-df8e10a.downgrades.json`
+  - 限界 2: extractor が claim の種別を取り違えると、F1 が本物の stale を隠す。`holdout5-05` では `path` の 3 claim が `parameter`（doc が書いた設定フィールド名 `export_dir` などを、置き場所が無いため env subject に入れた）として抽出され、LLM は正しい証拠で `stale` と判定したが、F1 が `content.env`（`HARTMOSS_EXPORT_DIR`）と完全一致しないとして `unverifiable` にした。採点上は種別違いの extra なので fp が消えるだけだが、実運用では本物の指摘 3 件が消える（recall 側、このスレッドの範囲外）。downgrade ごとの帰属は `eval/runs/holdout5-df8e10a.downgrades.json`
+    - 対処（T-verimend-extractor-path-env-typing）: `parameter` の subject に `{setting}`（doc が書いた設定フィールド名・設定キー）を加え、F1 は `settings_field` ファクトの `field` との完全一致で結び付ける。`tool`・`env` の比較は変えていない。予測には `subject_json` と `downgrade_reason` を記録する
+  - 限界 3: `setting` subject はフィールド名だけで照合する。別の Settings クラスに同名フィールドがあると、F1 は別クラスのファクトを根拠とする stale を通す（`tests/test_reconciler_llm.py::test_subject_tie_accepts_a_same_named_field_of_another_settings_class`）。この衝突は dev set では計測していない。直すにはクラスを持つ subject と collector 側の作業が要り、T-verimend-extractor-path-env-typing の範囲外
 - メトリクス: PR マージ率・マージ前修正率を run ごとに記録し、自動化範囲拡大の判断材料とする
 
 ## 9. マイルストーン

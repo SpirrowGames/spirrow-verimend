@@ -152,22 +152,37 @@ The scorer pairs on type, so a claim whose type the extractor could honestly cho
 either way must say so **before** a run, in `alt_types`. Deciding it after seeing a
 run would move the labels to the predictions (thread `T-verimend-stale-precision-to-90`
 msg-597/599: the holdout H04 claims, settings whose default is a path, were typed
-`path` while the extractor, following `extractor/prompt.md` line 17, typed them
-`parameter`).
+`path` while the extractor, following the prompt's rule "An environment variable
+assigned a file or directory path stays `parameter`…", typed them `parameter`).
 
 Check every claim's type against `src/verimend/extractor/prompt.md` when it is
-written. The prompt defines `port`, `parameter` and `command` by their subject
-rules (lines 15-19) and names the other five types without defining them (line 9).
-A claim gets an alternative type when the prompt has no rule choosing between two
-types that both fit it:
+written. The rules are cited here by their wording, not by line number, because
+line numbers move whenever the prompt gains a rule. The prompt defines `port`,
+`parameter` and `command` by its "Subject rules", and names the other five types
+in its `claim_type` line without defining them. A claim gets an alternative type
+when the prompt has no rule choosing between two types that both fit it:
 
-- **a variable or setting stated with a path value**: `parameter` (line 17) or
-  `path`. Line 18 settles the case of a port value (`port`) and of no value
-  (`parameter`), and nothing else.
+- **a variable or setting stated with a path value**: `parameter` ("An environment
+  variable assigned a file or directory path stays `parameter`…" and "A setting
+  assigned a file or directory path likewise stays `parameter`…") or `path`. The
+  rule "A variable assigned a port number … states which port is used" settles the
+  case of a port value (`port`) and of no value (`parameter`), and nothing else.
 - **a literal that another type name denotes** carries the claim: a URL or a
   Markdown link (`link`), a file or directory path (`path`). For example a port
   claim stated as `http://localhost:8110` also fits `link`, and a Markdown link to a
   repository file also fits `path`.
+
+A `parameter` subject has one of three shapes: `{tool, param}`, `{env}` or
+`{setting}` (a settings field or configuration key as the document writes it, for
+example `export_dir`). The prompt's "Naming the subject of a `parameter`" rules
+choose it: "A written name comes first", the name is "the one the source explicitly
+ties to this claim's value", copied "character for character", and the shape is
+chosen in the order "A flag of a named tool or command", then "The source says what
+the name is", then the naming style ("an all-uppercase name gives" `{env}`, "any
+other identifier gives" `{setting}`). When no name is tied to the value, "never
+invent one": a path value is then `path` with a null subject. A `{setting}` subject
+has no deterministic checker; F1 ties it only to a `settings_field` fact whose
+`field` is exactly that name.
 
 A rule in the prompt that picks one type leaves no alternative: `MAGICKIT_MCP_PORT=8118`
 is `port` only, and a variable named without a value is `parameter` only.
