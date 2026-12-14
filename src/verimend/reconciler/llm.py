@@ -56,7 +56,11 @@ Per claim:
    types, a NULL subject and every result but ``stale`` are untouched
    (test_subject_tie_guard_ignores_another_claim_type,
    test_subject_tie_guard_ignores_a_parameter_claim_without_subject,
-   test_subject_tie_guard_touches_only_a_stale).
+   test_subject_tie_guard_touches_only_a_stale). A ``{setting}`` subject ties
+   only through a ``settings_field`` fact whose ``content.field`` equals it; and
+   when the candidate ``settings_field`` facts of that field belong to more than
+   one class, its stale is downgraded with ``downgrade_reason =
+   "subject_ambiguous"`` (test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners).
 6. The verdict is written with ``method = llm`` and evidence
    ``{"judge": "llm", "tier", "fact_ids", "reason"[, "downgraded"][, "downgrade_reason"]}``,
    and committed per claim, so whatever stops the stage later keeps it.
@@ -424,9 +428,14 @@ def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequ
     ``unverifiable`` with ``downgrade_reason = "subject_untied"``. Anything else
     is returned unchanged.
 
-    Known limit: a setting is matched on its field name alone, so a stale
-    citing a same-named field of another Settings class keeps its verdict
-    (tests/test_reconciler_llm.py::test_subject_tie_accepts_a_same_named_field_of_another_settings_class).
+    A setting subject names a field, not its class. When the candidate
+    ``settings_field`` facts with that field name belong to more than one
+    class, the field alone does not say which of them the claim is about, so a
+    stale on it becomes ``unverifiable`` with ``downgrade_reason =
+    "subject_ambiguous"``
+    (tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners);
+    one owner keeps it
+    (tests/test_reconciler_llm.py::test_subject_tie_guard_keeps_an_exact_setting_match).
     """
     if judgment.result != "stale" or claim.claim_type != "parameter":
         return judgment
@@ -444,12 +453,25 @@ def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequ
         return judgment
     by_id = {f.id: f for f in candidates}
     cited = [by_id[i] for i in judgment.evidence["fact_ids"]]
-    if not cited or any(_ties(f, field, name) for f in cited):
-        return judgment
-    log.warning(
-        "claim %s: stale cites no fact whose %s is %r, downgraded to unverifiable", claim.id, field, name,
-    )
-    return Judgment("unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": SUBJECT_UNTIED})
+    if cited and not any(_ties(f, field, name) for f in cited):
+        log.warning(
+            "claim %s: stale cites no fact whose %s is %r, downgraded to unverifiable", claim.id, field, name,
+        )
+        return Judgment("unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": SUBJECT_UNTIED})
+    if field == "field":
+        owners = {f.content.get("class") for f in candidates if _ties(f, field, name)}
+        if len(owners) > 1:
+            log.warning(
+                "claim %s: setting %r is a field of %d classes, stale downgraded to unverifiable",
+                claim.id, name, len(owners),
+            )
+            return Judgment(
+                "unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": SUBJECT_AMBIGUOUS}
+            )
+    return judgment
+
+
+SUBJECT_AMBIGUOUS = "subject_ambiguous"
 
 
 def _ties(fact: FactDoc, field: str, name: str) -> bool:

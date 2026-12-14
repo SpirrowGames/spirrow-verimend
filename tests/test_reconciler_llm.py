@@ -745,14 +745,19 @@ def test_subject_tie_guard_downgrades_a_setting_stale_citing_no_field_of_that_na
     assert judged.evidence["downgrade_reason"] == "subject_untied"
 
 
-def test_subject_tie_accepts_a_same_named_field_of_another_settings_class() -> None:
-    """Known limit, accepted until the subject carries the class: flip this test deliberately when it is fixed.
-
-    The claim is about ArchiveSettings.export_dir; the only cited fact is BackupSettings.export_dir.
-    The guard matches on the field name alone, so the stale is kept
-    (thread T-verimend-extractor-path-env-typing msg-781, design.md 8).
-    """
+@pytest.mark.parametrize("cited_ids", [[11], [10], [10, 11]], ids=["other-class", "own-class", "both"])
+def test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners(cited_ids: list[int]) -> None:
+    """ArchiveSettings.export_dir and BackupSettings.export_dir are both candidates: the field alone
+    names neither, so a stale on it is unverifiable, whichever of them it cites (PR #47 gate round 1, obj 2)."""
     backup = _field_fact(11, "export_dir", "BACKUP_EXPORT_DIR", cls="BackupSettings")
     archive = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="ArchiveSettings")
-    judged = _judged([archive, backup], [11], subject={"polarity": "current", "setting": "export_dir"})
+    judged = _judged([archive, backup], cited_ids, subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgrade_reason"] == "subject_ambiguous"
+
+
+def test_subject_tie_guard_keeps_a_setting_stale_when_other_classes_have_other_fields() -> None:
+    own = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="ArchiveSettings")
+    other = _field_fact(11, "backup_dir", "BACKUP_BACKUP_DIR", cls="BackupSettings")
+    judged = _judged([own, other], [10], subject={"polarity": "current", "setting": "export_dir"})
     assert judged.result == "stale" and "downgraded" not in judged.evidence

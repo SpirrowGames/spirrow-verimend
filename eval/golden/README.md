@@ -181,11 +181,17 @@ line numbers move whenever the prompt gains a rule. The prompt defines `port`,
 in its `claim_type` line without defining them. A claim gets an alternative type
 when the prompt has no rule choosing between two types that both fit it:
 
-- **a variable or setting stated with a path value**: `parameter` ("An environment
-  variable assigned a file or directory path stays `parameter`…" and "A setting
-  assigned a file or directory path likewise stays `parameter`…") or `path`. The
-  rule "A variable assigned a port number … states which port is used" settles the
-  case of a port value (`port`) and of no value (`parameter`), and nothing else.
+- **a variable or setting stated with a path value** is the one exception to that
+  rule, and it is a scoring tolerance, not an open choice. The prompt prescribes
+  `parameter` ("An environment variable assigned a file or directory path stays
+  `parameter`…; it is not `path`" and "A setting assigned a file or directory path
+  likewise stays `parameter`…"), so `claim_type` is `parameter` and the subject is
+  the `{env}` or `{setting}` the document writes. `alt_types: ["path"]` is still
+  written on such a claim: the frozen holdout labels (H04, msg-597/599) carry it,
+  and a new case carries it too so its type scoring stays comparable with theirs.
+  It says what the scorer accepts, not what the extractor should emit. The rule
+  "A variable assigned a port number … states which port is used" settles the case
+  of a port value (`port`, no alternative) and of no value (`parameter`).
 - **a literal that another type name denotes** carries the claim: a URL or a
   Markdown link (`link`), a file or directory path (`path`). For example a port
   claim stated as `http://localhost:8110` also fits `link`, and a Markdown link to a

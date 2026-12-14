@@ -23,7 +23,7 @@ subject model. A subject on any other type is not validated here.
 from __future__ import annotations
 
 import json
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
@@ -79,7 +79,7 @@ Subject = PortSubject | ToolParameterSubject | EnvParameterSubject | SettingPara
 
 SUBJECT_ADAPTERS: dict[str, TypeAdapter] = {
     "port": TypeAdapter(PortSubject),
-    "parameter": TypeAdapter(Union[ToolParameterSubject, EnvParameterSubject, SettingParameterSubject]),
+    "parameter": TypeAdapter(ParameterSubject),
     "command": TypeAdapter(CommandSubject),
 }
 
