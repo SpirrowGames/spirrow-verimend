@@ -40,6 +40,15 @@ way, so an unknown is never read as "did not happen":
   finishes, so its missing record is the ``abandoned`` reason itself
   (tests/test_attention.py::test_an_abandoned_run_is_not_judged_for_its_escalation_record).
 
+- ``precision_gate`` (M4 (g), msg-800 Obj-27-2) is judged only from the run's
+  own ``stats.precision_gate``: ``below`` / ``inconclusive`` are positive,
+  ``pass`` negative. A run without the key -- a manual ``verimend run`` without
+  ``--precision-gate``, or any run from before the gate -- is ``unknown``: it
+  neither opens nor closes an episode
+  (tests/test_precision_gate.py::test_an_ungated_run_opens_no_episode and
+  ::test_an_ungated_run_does_not_close_an_open_episode). A record whose
+  ``outcome`` is anything else is ``unknown`` too.
+
 Episodes
 --------
 
@@ -76,6 +85,7 @@ REASON_FINDINGS_ONLY = "findings_only"
 REASON_TOO_MANY_PRS = "too_many_prs"
 REASON_ESCALATION_ERROR = "escalation_error"
 REASON_ESCALATION_MISSING = "escalation_missing"
+REASON_PRECISION_GATE = "precision_gate"
 REASONS = (
     REASON_RUN_STATUS,
     REASON_ABANDONED,
@@ -83,6 +93,7 @@ REASONS = (
     REASON_TOO_MANY_PRS,
     REASON_ESCALATION_ERROR,
     REASON_ESCALATION_MISSING,
+    REASON_PRECISION_GATE,
 )
 
 FINISHED_STATUSES = ("succeeded", "failed", "partial")
@@ -204,6 +215,15 @@ def judge_run(run: Run) -> dict[str, str]:
             out[REASON_ESCALATION_ERROR] = UNDETERMINED
         else:
             out[REASON_ESCALATION_ERROR] = POSITIVE if record.get("error") else NEGATIVE
+
+    gate = (run.stats or {}).get("precision_gate")
+    outcome = gate.get("outcome") if isinstance(gate, dict) else None
+    if outcome in ("below", "inconclusive"):
+        out[REASON_PRECISION_GATE] = POSITIVE
+    elif outcome == "pass":
+        out[REASON_PRECISION_GATE] = NEGATIVE
+    else:
+        out[REASON_PRECISION_GATE] = UNDETERMINED
     return out
 
 
