@@ -60,8 +60,9 @@ stops before switching a release. It fails closed, never silently unlocked.
 - `spirrow-verimend-api.service` -- `verimend serve` on 127.0.0.1:8118, always
   on. Routes: `/health` (service_health polls it), `/runs/latest`, `/runs/{id}`.
   It is read-only (opens the DB `mode=ro`) and has no route that starts a run.
-- `spirrow-verimend.service` -- oneshot `verimend run`, `TimeoutStartSec=3h`.
-  Exit 3 (another run holds the lock) counts as success of the unit.
+- `spirrow-verimend.service` -- oneshot `verimend run --precision-gate`,
+  `TimeoutStartSec=3h`. Exit 3 (another run holds the lock) counts as success
+  of the unit. The precision gate is described below.
 - `spirrow-verimend.timer` -- nightly at 02:30. **Installed, not enabled.**
 
 Logs go to journald: `journalctl -u spirrow-verimend -u spirrow-verimend-api`.
@@ -129,7 +130,7 @@ a run still in progress is not judged yet.
 `GET /attention?closed_since=<ISO 8601 with offset>` is what Magickit's board
 reads (M4 (c2), `src/verimend/ops/attention.py`). It judges every run in the
 database for `run_status`, `abandoned`, `findings_only`, `too_many_prs`,
-`escalation_error` and `escalation_missing`, each run `positive` / `negative` /
+`escalation_error`, `escalation_missing` and `precision_gate`, each run `positive` / `negative` /
 `unknown`, and returns the episodes: every open one, and the closed ones with
 `closed_at >= closed_since`. Only a confirmed `negative` closes an episode. A
 run records `escalation_mode` / `escalation_max_prs` when it starts; a run from
@@ -147,6 +148,41 @@ It also returns two notices, never episodes:
   `journalctl -u spirrow-verimend.service`. service_health's `/health` is the
   resident API and does not see the oneshot run. Set it when the timer is
   enabled.
+
+## Precision gate (M4 (g))
+
+Every start of `spirrow-verimend.service` -- the timer, `systemctl start` --
+runs `verimend run --precision-gate`. Inside the run lock, before collect, it
+measures the whole golden set (`eval/golden`, dev and holdout) once through
+Lexora on the run's tier and scores final-layer stale precision
+(`src/verimend/ops/precision_gate.py`). The record is the run's
+`stats.precision_gate`:
+`{outcome, precision, tp, fp, fn, cases_expected, cases_scored, failed_chunks, tier, models, expected_model, reasons, error}`.
+
+- `inconclusive`: the measurement is not valid -- `VERIMEND_GATE_EXPECTED_MODEL`
+  unset, the extractor and judge tiers differ, a case not scored, a chunk
+  failed, the Lexora check failed, a model other than the expected one
+  answered, `tp + fp = 0`, or the measurement raised.
+- `below` / `pass`: a valid measurement with `10*tp >= 9*(tp+fp)` false / true.
+
+Anything but `pass` makes the run `failed` before collect: nothing is mended or
+published. `GET /attention` opens a `precision_gate` episode on `below` /
+`inconclusive` and closes it only on `pass`. A `verimend run` typed by hand
+(no `--precision-gate`) has no `precision_gate` key and neither opens nor
+closes the episode. The gate has no cache: every gated run measures.
+
+Before the first gated run on a host (thread msg-794 / msg-800 and Einstein's
+go): confirm the *effective* configuration of the Lexora instance
+`VERIMEND_LEXORA_URL` points at -- the loaded config file and any
+`LEXORA_ROUTING__TIERS__*` environment override -- so that tiers `light` and
+`heavy` resolve to the self-hosted vLLM backend and model
+(`VERIMEND_GATE_EXPECTED_MODEL`) with no paid fallback. Until that is
+confirmed, do not start the unit. If a paid route is reachable, the cost
+exemption of 2026-12-14 does not apply: report it to a person.
+
+Not measured yet: the gate's duration and its total with a run. Measure them
+on the first gated run, and keep `TimeoutStartSec` at least twice the total and
+`VERIMEND_STATUS_STUCK_AFTER_H` well above it.
 
 ## Human decisions this deploy does not make
 

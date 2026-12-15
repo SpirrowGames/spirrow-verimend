@@ -1,4 +1,4 @@
-# One Verimend run: collect -> extract -> reconcile -> mend -> publish.
+# One Verimend run: precision gate -> collect -> extract -> reconcile -> mend -> publish.
 # The only production entry that starts a run: the timer, or
 # `systemctl start spirrow-verimend.service` by an operator.
 # `verimend run` takes the run lock next to the DB itself
@@ -20,7 +20,13 @@ EnvironmentFile=/etc/spirrow-verimend/verimend.env
 # group verimend-lock, 0710); no StateDirectory= here, so systemd never resets it.
 # UMask=0077: the DB, -wal and -shm this unit creates are 0600.
 UMask=0077
-ExecStart=/opt/spirrow-verimend/.venv/bin/verimend run
+# --precision-gate (M4 (g)): the golden set is measured first, inside the run
+# lock; unless stale precision passes (>= 90%, every case scored, the expected
+# model only) the run is `failed` before collect and nothing is published.
+# Every start of this unit is gated -- the timer and `systemctl start` alike;
+# only a `verimend run` typed by hand is not (tests/test_precision_gate.py::
+# test_every_start_of_the_oneshot_unit_is_gated). See src/verimend/ops/precision_gate.py.
+ExecStart=/opt/spirrow-verimend/.venv/bin/verimend run --precision-gate
 # A run takes 67-110 min on the development host; past 3 h systemd kills the
 # whole control group (KillMode=control-group, the default), git children
 # included, and the lock is released with the process's descriptors.

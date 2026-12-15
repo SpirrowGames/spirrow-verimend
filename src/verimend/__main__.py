@@ -20,6 +20,7 @@ from verimend.collector.run import STATUS_FAILED, STATUS_PARTIAL, github_checkou
 from verimend.db import connection
 from verimend.extractor import session_from_settings
 from verimend.ops import LockBusy, run_lock
+from verimend.ops.precision_gate import run_gate
 from verimend.mender import PublishConfig, mend_stage_failed, mender_from_settings, publish_prs
 from verimend.mender.escalation import MODE_OFF, EscalationConfig, escalate_run, run_meta
 from verimend.pipeline import run_pipeline
@@ -53,6 +54,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="OWNER/NAME",
         help="limit to this target (repeatable); default is every target in targets.yaml",
     )
+    run_parser.add_argument(
+        "--precision-gate",
+        action="store_true",
+        help=(
+            "measure stale precision on the golden set first and stop the run (failed) unless it passes;"
+            " the systemd unit runs with it, a manual run without it (verimend.ops.precision_gate)"
+        ),
+    )
     publish_parser = sub.add_parser(
         "publish", help="publish a run's patch drafts again (VERIMEND_MEND_PUBLISH); repositories with a PR are skipped"
     )
@@ -68,7 +77,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     locked = {
         "collect": lambda: _collect(settings, args.repo),
-        "run": lambda: _run(settings, args.repo),
+        "run": lambda: _run(settings, args.repo, args.precision_gate),
         "publish": lambda: _publish(settings, args.run),
     }
     if args.command in locked:
@@ -114,8 +123,12 @@ def _collect(settings, repos: list[str] | None) -> int:
     return {STATUS_PARTIAL: 1, STATUS_FAILED: 1}.get(result.status, 0)
 
 
-def _run(settings, repos: list[str] | None) -> int:
-    """The whole pipeline. Exit 0 = succeeded, 1 = partial or failed (a configuration error is ``failed``)."""
+def _run(settings, repos: list[str] | None, gate: bool = False) -> int:
+    """The whole pipeline. Exit 0 = succeeded, 1 = partial or failed (a configuration error is ``failed``).
+
+    With ``gate`` (``--precision-gate``) the run measures the golden set first, inside the run lock, and a run
+    whose gate is not ``pass`` is ``failed`` before collect (verimend.ops.precision_gate).
+    """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     targets = _targets(settings, repos)
     if targets is None:
@@ -139,6 +152,7 @@ def _run(settings, repos: list[str] | None) -> int:
             publish=lambda c, run_id: publish_prs(c, run_id, PublishConfig.from_settings(settings, targets)),
             escalate=escalate,
             run_meta=run_meta(escalation),
+            precision_gate=(lambda: run_gate(settings)) if gate else None,
         )
     print(f"crawl_run {result.run_id}: {result.status}")
     print(json.dumps(result.stats, indent=2, ensure_ascii=False))
