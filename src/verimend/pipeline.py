@@ -39,6 +39,14 @@ How the run ends (design 5.2):
   record and ``GET /attention`` reports ``escalation_missing`` for it
   (tests/test_attention.py::test_an_escalation_that_raises_leaves_a_minimal_record
   and ::test_when_the_minimal_record_fails_too_the_run_is_escalation_missing).
+- ``precision_gate`` (M4 (g), ``verimend.ops.precision_gate``), when given, runs
+  first: after the run's row exists and before collect. Its record is written
+  to ``stats.precision_gate`` and committed; any outcome but ``pass`` -- and a
+  gate that raises, recorded as ``inconclusive`` -- finishes the run
+  ``failed`` there, so nothing is collected, mended or published
+  (tests/test_precision_gate.py::test_a_below_gate_fails_the_run_before_collect_mend_and_publish
+  and ::test_a_gate_that_raises_is_recorded_inconclusive_and_fails_the_run). Without it
+  the run has no ``precision_gate`` key at all.
 """
 
 from __future__ import annotations
@@ -67,6 +75,10 @@ from verimend.collector.run import (
 from verimend.collector.tree import RepoTree
 from verimend.extractor import Document, ExtractionSession, ExtractorConfigError, extract_documents
 from verimend.mender import MenderConfigError, MenderSession, mend_stage_failed, mend_stale
+from verimend.ops.precision_gate import OUTCOMES as GATE_OUTCOMES
+from verimend.ops.precision_gate import PASS as GATE_PASS
+from verimend.ops.precision_gate import decide as gate_decide
+from verimend.ops.precision_gate import empty_record as gate_empty_record
 from verimend.reconciler import JudgeConfigError, JudgeSession, judge_deferred, llm_stage_failed, reconcile
 from verimend.targets import Target
 
@@ -95,6 +107,7 @@ def run_pipeline(
     publish: Callable[[sqlite3.Connection, int], Any] | None = None,
     escalate: Escalate | None = None,
     run_meta: dict[str, Any] | None = None,
+    precision_gate: Callable[[], dict[str, Any]] | None = None,
 ) -> PipelineResult:
     """Run every stage into one new crawl_run and return how it ended.
 
@@ -117,6 +130,21 @@ def run_pipeline(
                 documents.append(Document(target.repo, path, text))
 
     try:
+        if precision_gate is not None:
+            record = _gate(precision_gate)
+            stats["precision_gate"] = record
+            conn.execute("UPDATE crawl_run SET stats_json = ? WHERE id = ?", (canonical_json(stats), run_id))
+            conn.commit()
+            if record.get("outcome") != GATE_PASS:
+                log.error(
+                    "run %d: precision gate %s (%s); the run stops before collect, mend and publish",
+                    run_id,
+                    record.get("outcome"),
+                    "; ".join(record.get("reasons") or []) or f"precision {record.get('precision')}",
+                )
+                finish_run(conn, run_id, STATUS_FAILED, stats)
+                status = _escalate(conn, run_id, STATUS_FAILED, stats, escalate)
+                return PipelineResult(run_id, status, stats)
         collect_targets(conn, run_id, targets, checkout, health_source, read_documents, stats=stats)
         extract: dict[str, Any] = {}
         stats["extract"] = extract
@@ -182,6 +210,19 @@ def _escalate(
     if record is not None:
         stats["escalation"] = record
     return status
+
+
+def _gate(precision_gate: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    """Run the gate; an exception from it is an ``inconclusive`` record, never a pass."""
+    try:
+        record = precision_gate()
+    except Exception as exc:
+        log.exception("precision gate raised; recorded as inconclusive")
+        record = gate_empty_record(None, None) | {"error": exc.__class__.__name__}
+        return gate_decide(record)
+    if not isinstance(record, dict) or record.get("outcome") not in GATE_OUTCOMES:
+        return gate_decide(gate_empty_record(None, None) | {"reasons": ["malformed gate record"]})
+    return record
 
 
 def _store_escalation(conn: sqlite3.Connection, run_id: int, record: dict[str, Any]) -> None:

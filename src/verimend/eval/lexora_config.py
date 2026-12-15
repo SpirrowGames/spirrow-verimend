@@ -69,6 +69,14 @@ class ModelLog:
         name = model if isinstance(model, str) and model.strip() else MISSING
         self.runs[-1].setdefault(tier, Counter())[name] += 1
 
+    def model_names(self) -> dict[str, list[str]]:
+        """Per tier, the sorted model names that answered over every run (``MISSING`` left out)."""
+        names: dict[str, set[str]] = {}
+        for run in self.runs:
+            for tier, counter in run.items():
+                names.setdefault(tier, set()).update(n for n in counter if n is not MISSING)
+        return {tier: sorted(names[tier]) for tier in sorted(names)}
+
 
 class RecordingClient:
     """An ``LLMClient`` that records the model of every answer of ``inner`` into ``log``."""
@@ -166,7 +174,7 @@ def observation_json(log: ModelLog, result: CheckResult, expect_tier: str | None
             "unknown": {name: "unknown" for name in UNKNOWN_SETTINGS},
             "runs": len(log.runs),
             "tiers": tiers,
-            "lexora_models": {tier: sorted(t["models"]) for tier, t in tiers.items()},
+            "lexora_models": log.model_names(),
         },
         "lexora_check": {"ok": result.ok, "reasons": list(result.reasons)}
         | ({"expect_tier": expect_tier} if expect_tier is not None else {}),

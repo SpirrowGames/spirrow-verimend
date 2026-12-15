@@ -84,6 +84,10 @@ class Settings(BaseSettings):
     # Unset (the default) disables it: the timer stays off until design 8 is met,
     # and until then only systemd / journald sees a failure before a crawl_run exists.
     status_stale_after_h: float | None = None
+    # M4 (g), the precision gate of ``verimend run --precision-gate`` (verimend.ops.precision_gate):
+    # the model every Lexora answer of the measurement must name. No default: unset (or
+    # empty) makes every gated run ``inconclusive`` before any Lexora call (msg-769 / msg-800).
+    gate_expected_model: str | None = None
     decide_drift_min_level: int = 1
     decide_min_mapping_correct: float = 0.40
     decide_auto_pr_max_risk: float = 0.25
