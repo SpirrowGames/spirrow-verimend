@@ -190,15 +190,18 @@ def run_gate(
             for case in cases:
                 results.append(run_case(case, session, judge))
     except Exception as exc:
-        log.error("precision gate: the measurement stopped at case %d of %d: %s", len(results) + 1, len(cases), exc)
+        log.error(
+            "precision gate: the measurement stopped after %d of %d case(s) had completed: %s",
+            len(results), len(cases), exc,
+        )
         record["error"] = exc.__class__.__name__
-        record["cases_scored"] = len(results)
-        record["models"] = _models(model_log)
+        record["cases_scored"] = _scored(results)
+        record["models"] = model_log.model_names()
         return decide(record)
 
-    record["cases_scored"] = len(results)
+    record["cases_scored"] = _scored(results)
     record["failed_chunks"] = sum(len(r.extract.get("failed_chunks", [])) for r in results)
-    record["models"] = _models(model_log)
+    record["models"] = model_log.model_names()
     reasons = list(lexora_config.check(model_log, tier).reasons)
     for observed_tier, names in record["models"].items():
         if names != [expected_model]:
@@ -214,9 +217,11 @@ def run_gate(
     return decide(record)
 
 
-def _models(model_log: lexora_config.ModelLog) -> dict[str, list[str]]:
-    observation = lexora_config.observation_json(model_log, lexora_config.CheckResult(True, ()))
-    return observation["lexora"]["lexora_models"]
+def _scored(results: Sequence[E2EResult]) -> int:
+    """How many cases were scored on the final layer -- the layer the gate judges; a result without a
+    ``final_score`` is not counted (tests/test_precision_gate.py::test_a_missing_final_score_is_inconclusive_and_not_counted_as_scored).
+    """
+    return sum(1 for r in results if r.final_score is not None)
 
 
 def _unique(items: Sequence[str]) -> list[str]:

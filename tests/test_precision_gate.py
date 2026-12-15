@@ -110,7 +110,8 @@ def _score(tp=0, fp=0, fn=0) -> Score:
 
 def _gate(settings, root, *, counts, extract_model=MODEL, judge_model=MODEL, raise_at=None, failed_chunks=0,
           sent_tier="light"):
-    """``run_gate`` on fake sessions; ``counts[i]`` = (tp, fp, fn) of case i. Returns (record, clients, opened)."""
+    """``run_gate`` on fake sessions; ``counts[i]`` = (tp, fp, fn) of case i, or None for a case returned
+    without a final-layer score. Returns (record, clients, opened)."""
     clients = [Models(extract_model), Models(judge_model)]
     opened = []
 
@@ -130,10 +131,10 @@ def _gate(settings, root, *, counts, extract_model=MODEL, judge_model=MODEL, rai
             raise ExtractorConfigError("lexora_http_404")
         s.client.complete([], sent_tier)
         j.client.complete([], sent_tier)
-        tp, fp, fn = counts[seen[0] - 1]
+        c = counts[seen[0] - 1]
         return E2EResult(case_id=case.id, score=_score(), predictions=(),
                          extract={"failed_chunks": [{}] * (failed_chunks if seen[0] == 1 else 0)},
-                         final_score=_score(tp, fp, fn))
+                         final_score=None if c is None else _score(*c))
 
     record = gate.run_gate(settings, root=root, make_session=factory(0), make_judge=factory(1), run_case=run_case)
     return record, clients, opened
@@ -208,6 +209,56 @@ def test_an_exception_mid_measurement_is_inconclusive_with_null_counts(root) -> 
     assert record["error"] == "ExtractorConfigError"
     assert record["cases_expected"] == 3 and record["cases_scored"] == 1
     assert record["tp"] is None and record["fp"] is None and record["failed_chunks"] is None
+
+
+def test_a_missing_final_score_is_inconclusive_and_not_counted_as_scored(root) -> None:
+    """Two cases pass well above the threshold, one comes back without a final-layer score: no pass."""
+    record, _, _ = _gate(_settings(), root, counts=[(9, 0, 0), None, (9, 0, 0)])
+    assert record["outcome"] == gate.INCONCLUSIVE
+    assert "final layer: not scored" in record["reasons"]
+    assert "cases: 2 of 3 scored" in record["reasons"]
+    assert record["cases_expected"] == 3 and record["cases_scored"] == 2
+    assert record["tp"] is None and record["fp"] is None and record["fn"] is None and record["precision"] is None
+
+
+def test_an_exception_after_a_missing_final_score_counts_only_scored_cases(root) -> None:
+    record, _, _ = _gate(_settings(), root, counts=[None, (9, 0, 0), (9, 0, 0)], raise_at=3)
+    assert record["outcome"] == gate.INCONCLUSIVE
+    assert record["error"] == "ExtractorConfigError"
+    assert record["cases_expected"] == 3 and record["cases_scored"] == 1
+
+
+def test_an_exception_at_teardown_after_every_case_is_inconclusive(root) -> None:
+    """The ``try`` also covers context-manager teardown; a failure there after all cases is still no pass."""
+    def run_case(case, s, j):
+        s.client.complete([], "light")
+        j.client.complete([], "light")
+        return E2EResult(case_id=case.id, score=_score(), predictions=(), extract={"failed_chunks": []},
+                         final_score=_score(9, 0, 0))
+
+    @contextmanager
+    def make_session(settings, strict):
+        yield SimpleNamespace(client=Models(MODEL))
+        raise ExtractorConfigError("teardown")
+
+    @contextmanager
+    def make_judge(settings, strict):
+        yield SimpleNamespace(client=Models(MODEL))
+
+    record = gate.run_gate(_settings(), root=root, make_session=make_session, make_judge=make_judge, run_case=run_case)
+    assert record["outcome"] == gate.INCONCLUSIVE
+    assert record["error"] == "ExtractorConfigError"
+    assert record["cases_scored"] == 3 and record["tp"] is None
+
+
+def test_model_names_match_the_observation(root) -> None:
+    log = gate.lexora_config.ModelLog()
+    log.start_run()
+    log.record("light", MODEL)
+    log.record("light", None)
+    log.record("heavy", "")
+    obs = gate.lexora_config.observation_json(log, gate.lexora_config.CheckResult(True, ()))
+    assert log.model_names() == obs["lexora"]["lexora_models"] == {"heavy": [], "light": [MODEL]}
 
 
 def test_an_empty_golden_set_is_inconclusive(tmp_path) -> None:
