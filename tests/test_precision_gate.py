@@ -257,8 +257,14 @@ def test_model_names_match_the_observation(root) -> None:
     log.record("light", MODEL)
     log.record("light", None)
     log.record("heavy", "")
+    log.start_run()
+    log.record("heavy", "other-model")
     obs = gate.lexora_config.observation_json(log, gate.lexora_config.CheckResult(True, ()))
-    assert log.model_names() == obs["lexora"]["lexora_models"] == {"heavy": [], "light": [MODEL]}
+    expected = {"heavy": ["other-model"], "light": [MODEL]}
+    assert log.model_names() == expected
+    # Independent of model_names(): the per-tier model keys of the detailed observation.
+    per_tier = {tier: sorted(t["models"]) for tier, t in obs["lexora"]["tiers"].items()}
+    assert per_tier == expected
 
 
 def test_an_empty_golden_set_is_inconclusive(tmp_path) -> None:
