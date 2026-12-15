@@ -756,6 +756,25 @@ def test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners
     assert judged.evidence["downgrade_reason"] == "subject_ambiguous"
 
 
+@pytest.mark.parametrize("cited_ids", [[11], [10], [10, 11]], ids=["other-module", "own-module", "both"])
+def test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name(cited_ids: list[int]) -> None:
+    """archive/settings.py Settings.export_dir and backup/settings.py Settings.export_dir: one class
+    name, two env prefixes. The field still names neither (PR #47 gate round 2, obj 1)."""
+    archive = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="Settings")
+    backup = _field_fact(11, "export_dir", "BACKUP_EXPORT_DIR", cls="Settings")
+    judged = _judged([archive, backup], cited_ids, subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgrade_reason"] == "subject_ambiguous"
+
+
+def test_subject_tie_guard_keeps_a_setting_stale_when_the_same_fact_appears_twice() -> None:
+    """Two candidates with identical content are one owner: nothing about them can mislead."""
+    a = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="Settings")
+    b = _field_fact(11, "export_dir", "ARCHIVE_EXPORT_DIR", cls="Settings")
+    judged = _judged([a, b], [11], subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
 def test_subject_tie_guard_keeps_a_setting_stale_when_other_classes_have_other_fields() -> None:
     own = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="ArchiveSettings")
     other = _field_fact(11, "backup_dir", "BACKUP_BACKUP_DIR", cls="BackupSettings")

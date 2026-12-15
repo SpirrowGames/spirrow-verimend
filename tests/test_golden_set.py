@@ -233,6 +233,7 @@ class QuillSettings(BaseSettings):
     cache_dir: str = "var/quill/cache"
     backup_path: str = "var/quill/backups"
     ARCHIVE_ROOT: str = "var/quill/archive"
+    INDEX_ROOT: str = "var/quill/index"
 '''
 
 

@@ -428,12 +428,14 @@ def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequ
     ``unverifiable`` with ``downgrade_reason = "subject_untied"``. Anything else
     is returned unchanged.
 
-    A setting subject names a field, not its class. When the candidate
-    ``settings_field`` facts with that field name belong to more than one
-    class, the field alone does not say which of them the claim is about, so a
-    stale on it becomes ``unverifiable`` with ``downgrade_reason =
-    "subject_ambiguous"``
-    (tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners);
+    A setting subject names a field, not its class or module. When the
+    candidate ``settings_field`` facts with that field name are more than one
+    distinct fact (any difference in class, env, default or annotation, so two
+    classes of the same name in different modules count as two), the field
+    alone does not say which of them the claim is about, so a stale on it
+    becomes ``unverifiable`` with ``downgrade_reason = "subject_ambiguous"``
+    (tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners,
+    tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name);
     one owner keeps it
     (tests/test_reconciler_llm.py::test_subject_tie_guard_keeps_an_exact_setting_match).
     """
@@ -459,10 +461,12 @@ def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequ
         )
         return Judgment("unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": SUBJECT_UNTIED})
     if field == "field":
-        owners = {f.content.get("class") for f in candidates if _ties(f, field, name)}
+        # Owners by the whole fact, not the class name: two ``Settings`` classes in
+        # different modules differ by env (prefix) or default (PR #47 gate round 2, obj 1).
+        owners = {json.dumps(f.content, sort_keys=True) for f in candidates if _ties(f, field, name)}
         if len(owners) > 1:
             log.warning(
-                "claim %s: setting %r is a field of %d classes, stale downgraded to unverifiable",
+                "claim %s: setting %r is a field of %d distinct facts, stale downgraded to unverifiable",
                 claim.id, name, len(owners),
             )
             return Judgment(

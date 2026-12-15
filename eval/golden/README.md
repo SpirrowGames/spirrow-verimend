@@ -61,17 +61,19 @@ Case ids begin with `ctl-` (no planted drift), `trap-` (traps the deterministic 
 must not call stale), `stale-` (planted drift), or `dev-` (a dev case that mixes these
 to measure one extractor change).
 
-- `dev-01-env-paths` (thread `T-verimend-extractor-path-env-typing` msg-774/776/783/786/788/796/798)
+- `dev-01-env-paths` (thread `T-verimend-extractor-path-env-typing` msg-774/776/783/786/788/796/798, PR #47 gate round 2)
   measures the `parameter` subject-naming rules for settings and tool parameters. Its
   labels and `alt_types` were fixed before any run, without any model, and its
   `settings_field` facts are what `config_keys` emits for the source in
   `tests/test_golden_set.py::test_dev_env_paths_settings_facts_are_what_the_collector_emits`.
   The case keeps its name; its four env-name claims (n1-n4) were removed with the
   exact-env-naming rule (msg-796) and move to `T-verimend-env-checker-value-blind`.
-  Six claims:
-  - s1, s2 `stale`: `setting` subjects. s1 is round 5's prose shape; s2 is an uppercase
+  Seven claims:
+  - s1, s2, s3 `stale`: `setting` subjects. s1 is round 5's prose shape; s2 is an uppercase
     key introduced as a configuration key, whose `field` (`ARCHIVE_ROOT`) and `env`
-    (`QUILL_ARCHIVE_ROOT`) differ, so only a `setting` subject keeps the stale through F1.
+    (`QUILL_ARCHIVE_ROOT`) differ, so only a `setting` subject keeps the stale through F1;
+    s3 is the same with the key written in shell form (`export INDEX_ROOT=...`), where
+    what the source calls the name wins over its syntax (PR #47 gate round 2).
   - xs1, x1 `unverifiable`: near names (`cache_path` against `cache_dir`,
     `QUILL_BACKUP_DIR` against `QUILL_BACKUP_PATH`) with stale-looking values.
   - t1 `unverifiable`: a tool flag, `{tool, param}` as written; u1 `unverifiable`: a path
@@ -205,7 +207,7 @@ is "the one the source explicitly ties to this claim's value", copied "character
 character" (the prompt asks this of setting and tool names only: exact env naming
 waits for the value-aware env check, `T-verimend-env-checker-value-blind`), and the shape is
 chosen in the order "A flag of a named tool or command", then "The source says what
-the name is", then the naming style ("an all-uppercase name gives" `{env}`, "any
+the name is" (where what the source calls a name wins over its shell syntax), then the naming style ("an all-uppercase name gives" `{env}`, "any
 other identifier gives" `{setting}`). When no name is tied to the value, "never
 invent one": a path value is then `path` with a null subject. A `{setting}` subject
 has no deterministic checker; F1 ties it only to a `settings_field` fact whose

@@ -1,7 +1,9 @@
 """The extractor prompt's subject-naming rules (thread T-verimend-extractor-path-env-typing msg-774/776/781/783/796).
 
-These pin that the rules are in the text the extractor sends. Whether the model follows
-them is measured on the dev set, not here.
+These pin the structural parts of the rules: the shapes, the order the shape rules are
+applied in, and which names the copy-exactly rule covers. They do not pin prose; whether
+the model follows the rules is measured on the dev set and asserted on the saved run
+(tests/test_eval_dev01_subjects.py).
 """
 
 from __future__ import annotations
@@ -13,6 +15,13 @@ from verimend.extractor.extract import load_prompt
 PROMPT = load_prompt()
 
 
+import re
+
+
+def _naming_section() -> str:
+    return PROMPT[PROMPT.index("Naming the subject of a `parameter`") : PROMPT.index("Do NOT extract:")]
+
+
 @pytest.mark.parametrize(
     "rule",
     [
@@ -20,34 +29,27 @@ PROMPT = load_prompt()
         '`parameter` that is a setting, configuration key or settings field: `{"polarity": ..., "setting": <name>}`',
         "An environment variable assigned a file or directory path stays `parameter`",
         'A setting assigned a file or directory path likewise stays `parameter` with `{"polarity": ..., "setting": <name>}`',
-        # written name first; the name tied to this value, copied exactly (setting / tool only, msg-796)
-        "Naming the subject of a `parameter` that is a setting or a tool parameter:",
+        # a written name comes first, and is never replaced by rule 4
         "A written name comes first.",
-        "If the chunk writes the claim's tool and parameter, or its setting, emit that subject",
         "rule 4 never overrides a written name",
-        "The name is the one the source explicitly ties to this claim's value.",
-        "though there can be others",
-        "a heading that names the setting and governs the paragraph giving its value",
-        '`### export_dir` followed by "The default directory is `var/pine/out`." gives `"setting": "export_dir"`',
-        "Copy a setting's name, or a tool's name and its parameter, character for character",
-        "never shorten, lowercase, expand or derive it",
-        "Never use one setting's name for another setting's value",
-        "`index_dir=var/pine/idx`",
-        # shape order: CLI flag, then what the source says, then naming style
-        "the first rule that applies wins",
-        "A flag of a named tool or command (`frob --output-dir=var/archive`)",
-        "The source says what the name is.",
-        "whatever its syntax",
-        '`SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`',
-        "an all-uppercase name gives",
-        "any other identifier gives",
         # no invention
         "never invent one",
         "`path` with `subject: null`",
     ],
 )
-def test_the_prompt_carries_the_subject_naming_rule(rule: str) -> None:
+def test_the_prompt_carries_the_rule(rule: str) -> None:
     assert rule in PROMPT
+
+
+def test_the_copy_exactly_rule_covers_setting_and_tool_names_only() -> None:
+    """The cut (msg-796/798): exact env naming waits for the value-aware env check
+    (T-verimend-env-checker-value-blind). One sentence asks for an exact copy, and its
+    object is a setting's or a tool's name, never an environment variable's."""
+    sentences = [x for x in re.split(r"(?<=[.:])\s+", _naming_section()) if "character for character" in x]
+    assert len(sentences) == 1
+    (copy,) = sentences
+    assert copy.startswith("Copy a setting's name, or a tool's name and its parameter, character for character")
+    assert not re.search(r"\benv\b|environment", copy, re.IGNORECASE)
 
 
 def test_the_shape_rules_come_in_order() -> None:
@@ -57,12 +59,14 @@ def test_the_shape_rules_come_in_order() -> None:
     assert a < b < c
 
 
-def test_no_exact_env_naming_rule_is_added() -> None:
-    """The cut (msg-796 / 798): asking for the exact env name waits for the value-aware env check
-    (``T-verimend-env-checker-value-blind``), so the naming rules name no environment variable."""
-    start = PROMPT.index("Naming the subject of a `parameter`")
-    end = PROMPT.index("Do NOT extract:")
-    naming = PROMPT[start:end]
-    assert "PINE_EXPORT_DIR" not in naming
-    assert "its environment variable" not in naming
-    assert '"env": "' not in naming
+def test_what_the_source_calls_a_name_wins_over_its_shell_syntax() -> None:
+    """Rule 3b: a configuration key written as ``export NAME=...`` is a setting (PR #47 gate round 2, obj 2).
+    Within 3b the setting description comes before the env description, and both before shell syntax."""
+    b = _naming_section()
+    b = b[b.index("The source says what the name is.") : b.index("Otherwise, for a name explicitly tied")]
+    assert "What the source calls the name wins over how it is written" in b
+    setting = b.index("Called a setting, configuration key or settings field")
+    env = b.index("Called an environment variable")
+    shell = b.index("Called neither, but written in a shell environment form")
+    assert setting < env < shell
+    assert '`export SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`' in b

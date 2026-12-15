@@ -16,6 +16,14 @@ Set the following configuration key:
 ARCHIVE_ROOT=var/quill/old-archive
 ```
 
+## Index
+
+Set the following configuration key:
+
+```
+export INDEX_ROOT=var/quill/old-index
+```
+
 ## Tools and output
 
 The `quill-pack` tool's `--output-dir` flag defaults to `var/quill/packs`.

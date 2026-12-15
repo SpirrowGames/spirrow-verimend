@@ -24,7 +24,7 @@ RUNS_DIR = Path(__file__).resolve().parents[1] / "eval" / "runs"
 METAS = sorted(RUNS_DIR.glob("*.meta.json"))
 # A meta whose case fixture changed after its run says so in ``rescore_at_head``; its
 # sha256 is still checked, its recorded scores are history (thread
-# T-verimend-extractor-path-env-typing msg-796/798: dev-01-env-paths cut to 6 claims).
+# T-verimend-extractor-path-env-typing msg-796/798 and PR #47 gate round 2: dev-01-env-paths changed).
 RESCORABLE = [p for p in METAS if "rescore_at_head" not in json.loads(p.read_text(encoding="utf-8"))]
 BASELINE = RUNS_DIR / "baseline-d5f6943.json.gz"
 
@@ -67,8 +67,14 @@ def test_cli_rescore_of_the_gz_baseline_reproduces_measurement_1(capsys) -> None
         assert f"RUN {i} final dev: stale P=86.4% (19/22) R=65.5% (19/29) (tp=19 fp=3 fn=10)" in out
 
 
-def test_only_the_pre_cut_dev_run_is_exempt_from_rescoring() -> None:
-    assert sorted(p.name for p in METAS if p not in RESCORABLE) == ["dev-ept-7b2e5a7.meta.json"]
+def test_only_the_superseded_pr47_dev_runs_are_exempt_from_rescoring() -> None:
+    # The two earlier PR #47 measurements (old prompt; pre-round-2 prompt). Kept as the record
+    # Takahito's ruling A asked for ("7b2e5a7 is the old prompt's value"); a new exemption
+    # must be added here by name.
+    assert sorted(p.name for p in METAS if p not in RESCORABLE) == [
+        "dev-ept-7b2e5a7.meta.json",
+        "dev-eptcut-d4236a2.meta.json",
+    ]
 
 
 @pytest.mark.parametrize("meta_path", RESCORABLE, ids=lambda p: p.name)
