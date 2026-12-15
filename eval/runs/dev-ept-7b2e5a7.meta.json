@@ -27,5 +27,7 @@
     "fn": 9,
     "note": "identical in runs 1, 2 and 3"
   },
-  "use": "Thread T-verimend-extractor-path-env-typing: dev set on the PR head. Per-claim tp diff against dev-p4-df8e10a on its 23 cases: no tp lost or gained in any run; the two new tp per run are dev-01-env-paths s1 and s2. 2 downgrades per run, both open_parameters on trap-01; 0 subject_untied, 0 no_evidence. No base-case claim moved from the LLM to a deterministic verdict."
+  "use": "Thread T-verimend-extractor-path-env-typing: dev set on the PR head. Per-claim tp diff against dev-p4-df8e10a on its 23 cases: no tp lost or gained in any run; the two new tp per run are dev-01-env-paths s1 and s2. 2 downgrades per run, both open_parameters on trap-01; 0 subject_untied, 0 no_evidence. No base-case claim moved from the LLM to a deterministic verdict.",
+  "prompt": "old prompt: measured on 7b2e5a7, before the cut of thread T-verimend-extractor-path-env-typing msg-796/798 (it asked for exact env names and its dev-01-env-paths held n1-n4). It is not the prompt that ships; the measurement on the shipped prompt is dev-eptcut-d4236a2.json.gz.",
+  "rescore_at_head": "not reproducible: dev-01-env-paths was cut from 10 claims to 6 and re-anchored after this run, so rescoring this file against the current gold no longer gives the counts above. The sha256 check still applies."
 }

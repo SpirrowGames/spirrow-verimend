@@ -4,12 +4,20 @@ Known limit (design.md §8 限界 4), not a desired outcome: Path B must be flip
 deliberately when `T-verimend-env-checker-value-blind` lands.
 
 ``_check_env`` checks only that the named variable is read, never the documented
-value. A stale value with an *unmatched* env subject stays ``deferred``, goes to the
-judge, and F1 downgrades a stale citing another env to ``unverifiable``. The same
-claim with the *exact* env subject is settled deterministically as ``verified``
-without the judge (thread T-verimend-extractor-path-env-typing msg-787/788). The
-facts, the claim text and the judge's answer are the same on both paths; only the
-subject differs, and both go through ``reconcile`` + ``judge_deferred``.
+value. Two inputs reach the reconciler today, and the same stale claim ends
+differently on each:
+
+- Path A, a mis-shortened name (``export_dir`` for ``PINE_EXPORT_DIR``): the subject
+  matches no fact, stays ``deferred``, goes to the judge, and F1 downgrades a stale
+  citing another env to ``unverifiable``.
+- Path B, any exact env name, before and after this PR: the claim is settled
+  deterministically as ``verified`` without the judge.
+
+PR #47 does not change the extractor's env-naming rule (thread
+T-verimend-extractor-path-env-typing msg-796/798); exact env naming lands with the
+value-aware check. The facts, the claim text and the judge's answer are the same on
+both paths; only the subject differs, and both go through ``reconcile`` +
+``judge_deferred``.
 """
 
 from __future__ import annotations

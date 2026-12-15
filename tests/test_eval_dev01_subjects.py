@@ -1,10 +1,10 @@
 """The saved dev run's extracted subjects match ``dev-01-env-paths``'s gold subjects exactly, in every repeat.
 
-Scoring never reads a subject (``Prediction`` docstring), and n1-n4 hold current
-values, so a swapped neighbour name (``QUILL_SPOOL_DIR`` <-> ``QUILL_STATE_DIR``)
-or a wrong name for the bare heading still verifies and leaves every reported
-metric unchanged. The exact subject is what the case measures (gold note on n2),
-so it is asserted here, independently of scoring (PR #47 gate round 1, obj 3).
+Scoring never reads a subject (``Prediction`` docstring), so a swapped neighbour
+name (``upload_dir`` <-> ``ARCHIVE_ROOT``) would leave the type scoring unchanged
+and is caught only here. The exact subject is what the case measures, so it is
+asserted here, independently of scoring (PR #47 gate round 1, obj 3). The saved
+run is the one measured on the prompt that ships, after the cut of msg-796/798.
 
 Each gold claim pairs with the predictions whose anchor overlaps its own and whose
 type is one of its allowed types. Exactly one must pair; its parsed
@@ -23,7 +23,7 @@ from verimend.eval import runs
 from verimend.eval.golden import GOLDEN_DIR, GoldenCase, Prediction, load_case
 
 CASE_ID = "dev-01-env-paths"
-SAVED = Path(__file__).resolve().parents[1] / "eval" / "runs" / "dev-ept-7b2e5a7.json.gz"
+SAVED = Path(__file__).resolve().parents[1] / "eval" / "runs" / "dev-eptcut-d4236a2.json.gz"
 
 
 def _overlaps(a: tuple[int, int], b: tuple[int, int]) -> bool:
@@ -75,16 +75,16 @@ def _swap(predicted: tuple[Prediction, ...], a: str, b: str) -> tuple[Prediction
 
 
 def test_a_swapped_neighbour_name_is_reported() -> None:
-    swapped = _swap(_saved_predictions()[0], "QUILL_SPOOL_DIR", "QUILL_STATE_DIR")
+    swapped = _swap(_saved_predictions()[0], '"upload_dir"', '"ARCHIVE_ROOT"')
     problems = subject_mismatches(_case(), swapped)
-    assert [p.split(":")[0] for p in problems] == ["n1", "n2"]
+    assert [p.split(":")[0] for p in problems] == ["s1", "s2"]
 
 
 def test_a_missing_or_doubled_prediction_is_reported() -> None:
     predicted = _saved_predictions()[0]
     case = _case()
-    n1 = case.claims[0]
-    without = tuple(p for p in predicted if not _overlaps(n1.anchor, p.anchor))
-    assert subject_mismatches(case, without)[0] == "n1: 0 predictions pair with it"
-    doubled = predicted + tuple(p for p in predicted if _overlaps(n1.anchor, p.anchor))
-    assert subject_mismatches(case, doubled)[0] == "n1: 2 predictions pair with it"
+    s1 = case.claims[0]
+    without = tuple(p for p in predicted if not _overlaps(s1.anchor, p.anchor))
+    assert subject_mismatches(case, without)[0] == "s1: 0 predictions pair with it"
+    doubled = predicted + tuple(p for p in predicted if _overlaps(s1.anchor, p.anchor))
+    assert subject_mismatches(case, doubled)[0] == "s1: 2 predictions pair with it"

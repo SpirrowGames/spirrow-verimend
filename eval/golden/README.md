@@ -61,16 +61,14 @@ Case ids begin with `ctl-` (no planted drift), `trap-` (traps the deterministic 
 must not call stale), `stale-` (planted drift), or `dev-` (a dev case that mixes these
 to measure one extractor change).
 
-- `dev-01-env-paths` (thread `T-verimend-extractor-path-env-typing` msg-774/776/783/786/788)
-  measures the `parameter` subject-naming rules. Its labels and `alt_types` were fixed
-  before any run, without any model, and its `settings_field` facts are what
-  `config_keys` emits for the source in
+- `dev-01-env-paths` (thread `T-verimend-extractor-path-env-typing` msg-774/776/783/786/788/796/798)
+  measures the `parameter` subject-naming rules for settings and tool parameters. Its
+  labels and `alt_types` were fixed before any run, without any model, and its
+  `settings_field` facts are what `config_keys` emits for the source in
   `tests/test_golden_set.py::test_dev_env_paths_settings_facts_are_what_the_collector_emits`.
-  Ten claims:
-  - n1-n4 `verified`: four env names bound to values that equal the defaults (an adjacent
-    pair of assignments, a sentence naming an environment variable, a bare `###` heading).
-    The values are current on purpose: `_check_env` verifies a read variable without its
-    value (design.md §8 限界 4), so these check the exact subject, not stale detection.
+  The case keeps its name; its four env-name claims (n1-n4) were removed with the
+  exact-env-naming rule (msg-796) and move to `T-verimend-env-checker-value-blind`.
+  Six claims:
   - s1, s2 `stale`: `setting` subjects. s1 is round 5's prose shape; s2 is an uppercase
     key introduced as a configuration key, whose `field` (`ARCHIVE_ROOT`) and `env`
     (`QUILL_ARCHIVE_ROOT`) differ, so only a `setting` subject keeps the stale through F1.
@@ -78,6 +76,8 @@ to measure one extractor change).
     `QUILL_BACKUP_DIR` against `QUILL_BACKUP_PATH`) with stale-looking values.
   - t1 `unverifiable`: a tool flag, `{tool, param}` as written; u1 `unverifiable`: a path
     with no name tied to it, `path` with a null subject.
+  Every saved repeat's subjects are checked against the gold subjects in
+  `tests/test_eval_dev01_subjects.py`, independently of scoring.
 
 Holdout cases are grouped by round, one prefix per round:
 
@@ -200,8 +200,10 @@ when the prompt has no rule choosing between two types that both fit it:
 A `parameter` subject has one of three shapes: `{tool, param}`, `{env}` or
 `{setting}` (a settings field or configuration key as the document writes it, for
 example `export_dir`). The prompt's "Naming the subject of a `parameter`" rules
-choose it: "A written name comes first", the name is "the one the source explicitly
-ties to this claim's value", copied "character for character", and the shape is
+choose it: for a setting or a tool parameter, "A written name comes first", the name
+is "the one the source explicitly ties to this claim's value", copied "character for
+character" (the prompt asks this of setting and tool names only: exact env naming
+waits for the value-aware env check, `T-verimend-env-checker-value-blind`), and the shape is
 chosen in the order "A flag of a named tool or command", then "The source says what
 the name is", then the naming style ("an all-uppercase name gives" `{env}`, "any
 other identifier gives" `{setting}`). When no name is tied to the value, "never

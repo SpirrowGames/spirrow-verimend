@@ -22,10 +22,10 @@ Subject rules:
 - every other `claim_type`: `subject` MUST be `null`.
 - No other keys. Integers are JSON numbers, not strings.
 
-Naming the subject of a `parameter`:
+Naming the subject of a `parameter` that is a setting or a tool parameter:
 
-1. A written name comes first. If the chunk writes the claim's tool and parameter, its environment variable or its setting, emit that subject; rule 4 never overrides a written name.
-2. The name is the one the source explicitly ties to this claim's value. Examples of such a tie, though there can be others: the same line (`PINE_EXPORT_DIR=var/pine/out`); the same table row; the sentence that states the value; a heading that names the setting and governs the paragraph giving its value (`### PINE_EXPORT_DIR` followed by "The default directory is `var/pine/out`." gives `"env": "PINE_EXPORT_DIR"`). Copy the name character for character, with the same case, prefix and spelling: never shorten, lowercase, expand or derive it. Never use one setting's name for another setting's value: `PINE_EXPORT_DIR=var/pine/out` and `PINE_INDEX_DIR=var/pine/idx` on adjacent lines are two claims, each with its own name.
+1. A written name comes first. If the chunk writes the claim's tool and parameter, or its setting, emit that subject; rule 4 never overrides a written name.
+2. The name is the one the source explicitly ties to this claim's value. Examples of such a tie, though there can be others: the same line (`export_dir=var/pine/out`); the same table row; the sentence that states the value; a heading that names the setting and governs the paragraph giving its value (`### export_dir` followed by "The default directory is `var/pine/out`." gives `"setting": "export_dir"`). Copy a setting's name, or a tool's name and its parameter, character for character, with the same case, prefix and spelling: never shorten, lowercase, expand or derive it. Never use one setting's name for another setting's value: `export_dir=var/pine/out` and `index_dir=var/pine/idx` on adjacent lines are two claims, each with its own name.
 3. Which shape the subject takes; the first rule that applies wins:
    a. A flag of a named tool or command (`frob --output-dir=var/archive`) gives `{"polarity": ..., "tool": ..., "param": ...}`.
    b. The source says what the name is. Called an environment variable, or written in a shell environment form (`export NAME=...`, `NAME=... frob`): `{"polarity": ..., "env": ...}`. Called a setting, configuration key or settings field: `{"polarity": ..., "setting": ...}`, whatever its syntax: under "Set the following configuration key:", the line `spool_root=var/pine/spool` gives `"setting": "spool_root"`, and `SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`.

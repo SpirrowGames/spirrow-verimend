@@ -229,10 +229,6 @@ DEV_ENV_PATHS_SETTINGS = '''from pydantic_settings import BaseSettings, Settings
 class QuillSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="QUILL_")
 
-    spool_dir: str = "var/quill/spool"
-    state_dir: str = "var/quill/state"
-    log_dir: str = "var/quill/logs"
-    temp_dir: str = "var/quill/tmp"
     upload_dir: str = "var/quill/incoming"
     cache_dir: str = "var/quill/cache"
     backup_path: str = "var/quill/backups"
@@ -251,5 +247,5 @@ def test_dev_env_paths_settings_facts_are_what_the_collector_emits(tmp_path) -> 
     case = next(c for c in load_cases() if c.id == "dev-01-env-paths")
     stored = {f.source_ref.split("@golden-injected:", 1)[1]: f.content for f in case.facts}
     assert stored == emitted
-    archive = stored[f"{path}:14"]
+    archive = stored[f"{path}:10"]
     assert (archive["field"], archive["env"]) == ("ARCHIVE_ROOT", "QUILL_ARCHIVE_ROOT")

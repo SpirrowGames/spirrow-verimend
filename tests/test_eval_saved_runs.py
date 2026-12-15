@@ -22,6 +22,10 @@ from verimend.eval import runs
 
 RUNS_DIR = Path(__file__).resolve().parents[1] / "eval" / "runs"
 METAS = sorted(RUNS_DIR.glob("*.meta.json"))
+# A meta whose case fixture changed after its run says so in ``rescore_at_head``; its
+# sha256 is still checked, its recorded scores are history (thread
+# T-verimend-extractor-path-env-typing msg-796/798: dev-01-env-paths cut to 6 claims).
+RESCORABLE = [p for p in METAS if "rescore_at_head" not in json.loads(p.read_text(encoding="utf-8"))]
 BASELINE = RUNS_DIR / "baseline-d5f6943.json.gz"
 
 
@@ -63,7 +67,11 @@ def test_cli_rescore_of_the_gz_baseline_reproduces_measurement_1(capsys) -> None
         assert f"RUN {i} final dev: stale P=86.4% (19/22) R=65.5% (19/29) (tp=19 fp=3 fn=10)" in out
 
 
-@pytest.mark.parametrize("meta_path", METAS, ids=lambda p: p.name)
+def test_only_the_pre_cut_dev_run_is_exempt_from_rescoring() -> None:
+    assert sorted(p.name for p in METAS if p not in RESCORABLE) == ["dev-ept-7b2e5a7.meta.json"]
+
+
+@pytest.mark.parametrize("meta_path", RESCORABLE, ids=lambda p: p.name)
 def test_cli_rescore_of_a_saved_run_reproduces_its_recorded_final_scores(meta_path: Path, capsys) -> None:
     # The pooled and per-run final-layer counts a meta records are what --rescore prints for its file.
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
