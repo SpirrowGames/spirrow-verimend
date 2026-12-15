@@ -1,0 +1,32 @@
+{
+  "file": "dev-eptr3-033d078.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "9cf3276ea0e4fbfe6c816f55a09d0b77f847bc5cd56e3943709379bafd06dab9",
+  "sha256_gz": "ccbb7fcf1ad1353bdc2cc93de3767fb813e0b230b8e9764d126b899231944e42",
+  "commit": "033d078",
+  "commit_note": "feature/extractor-path-env-typing at 033d078 plus the uncommitted PR #47 gate round 3 changes, committed unchanged right after the run in the commit that adds this file. Blobs the run read: src/verimend/extractor/prompt.md f5e8a0247b6e17dc80efe1269c7335d5c8a59680, eval/golden/dev-01-env-paths/doc.md 3f27cf18f60fa7536684808ac034470ce92561db, gold.json 9cfcc747b051cea7d943e0d0a02c66b1223a4a5b, facts.json bf20d094118fabdd2963b4020ee8a0f48a213b17",
+  "prompt": "the prompt that ships with PR #47 (blob f5e8a02): exact naming asked of setting and tool names only, env naming as on main, rule 3b precedence (gate round 2), rule 3a covering a named tool's flags and parameters, MCP tools included (gate round 3)",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-eptr3-033d078.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (162 answers over 3 runs, every one naming Qwen3.8-27B; check passed). Light tier only, under Takahito's ruling of msg-814 (light/heavy measurements carry no cost decision); no frontier / Claude API / paid route in Verimend's eval path",
+  "finished_at": "2026-12-15T21:00:07Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 24",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 69,
+    "fp": 0,
+    "fn": 27,
+    "precision": "69/69",
+    "recall": "69/96"
+  },
+  "final_stale_per_run": {
+    "tp": 23,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Thread T-verimend-extractor-path-env-typing: dev set on the prompt that ships. Per-claim tp/fp diff against dev-p4-df8e10a on its 23 cases, deterministic and final layers: nothing lost or gained in any run; the three new tp per run are dev-01-env-paths s1, s2 and s3. Final-prediction differences from dev-p4, every one unverifiable in both runs and none moving a score: stale-08-architecture c2 (4-4) typed architecture as in gold instead of port; stale-10-links c1-c3 (3-5) typed path (their gold alt_type) instead of link. 2 downgrades per run, both open_parameters on trap-01; 0 subject_untied, 0 subject_ambiguous, 0 no_evidence. dev-01-env-paths subjects equal gold in all 3 runs, t2 included (tests/test_eval_dev01_subjects.py)."
+}

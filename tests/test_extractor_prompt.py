@@ -53,7 +53,7 @@ def test_the_copy_exactly_rule_covers_setting_and_tool_names_only() -> None:
 
 
 def test_the_shape_rules_come_in_order() -> None:
-    a = PROMPT.index("A flag of a named tool or command")
+    a = PROMPT.index("A flag or parameter of a named tool or command")
     b = PROMPT.index("The source says what the name is.")
     c = PROMPT.index("an all-uppercase name gives")
     assert a < b < c
@@ -70,3 +70,13 @@ def test_what_the_source_calls_a_name_wins_over_its_shell_syntax() -> None:
     shell = b.index("Called neither, but written in a shell environment form")
     assert setting < env < shell
     assert '`export SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`' in b
+
+
+def test_a_named_tool_parameter_is_a_tool_subject_not_a_setting() -> None:
+    """Rule 3a covers a named tool's non-flag parameter (an MCP tool's included), before the
+    naming-style fallback of rule 3c can make it a setting (PR #47 gate round 3, obj 1)."""
+    a = _naming_section()
+    a = a[a.index("A flag or parameter of a named tool or command") : a.index("The source says what the name is.")]
+    assert "an MCP tool included" in a
+    assert '`"tool": "research", "param": "output_dir"`' in a
+    assert "Rules b and c never apply to such a pair." in a

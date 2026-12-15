@@ -463,7 +463,7 @@ def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequ
     if field == "field":
         # Owners by the whole fact, not the class name: two ``Settings`` classes in
         # different modules differ by env (prefix) or default (PR #47 gate round 2, obj 1).
-        owners = {json.dumps(f.content, sort_keys=True) for f in candidates if _ties(f, field, name)}
+        owners = {canonical_json(f.content) for f in candidates if _ties(f, field, name)}
         if len(owners) > 1:
             log.warning(
                 "claim %s: setting %r is a field of %d distinct facts, stale downgraded to unverifiable",

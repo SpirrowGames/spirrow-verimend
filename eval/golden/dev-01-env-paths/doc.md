@@ -27,4 +27,5 @@ export INDEX_ROOT=var/quill/old-index
 ## Tools and output
 
 The `quill-pack` tool's `--output-dir` flag defaults to `var/quill/packs`.
+The `quill-index` MCP tool's `output_dir` parameter defaults to `var/quill/index-out`.
 Crash reports are written to `var/quill/crash`.

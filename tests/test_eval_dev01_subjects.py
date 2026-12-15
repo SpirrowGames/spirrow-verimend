@@ -5,7 +5,7 @@ name (``upload_dir`` <-> ``ARCHIVE_ROOT``) would leave the type scoring unchange
 and is caught only here. The exact subject is what the case measures, so it is
 asserted here, independently of scoring (PR #47 gate round 1, obj 3). The saved
 run is the one measured on the prompt that ships (after the cut of msg-796/798 and
-PR #47 gate round 2).
+PR #47 gate rounds 2 and 3).
 
 Each gold claim pairs with the predictions whose anchor overlaps its own and whose
 type is one of its allowed types. Exactly one must pair; its parsed
@@ -24,7 +24,7 @@ from verimend.eval import runs
 from verimend.eval.golden import GOLDEN_DIR, GoldenCase, Prediction, load_case
 
 CASE_ID = "dev-01-env-paths"
-SAVED = Path(__file__).resolve().parents[1] / "eval" / "runs" / "dev-eptr2-1506a4a.json.gz"
+SAVED = Path(__file__).resolve().parents[1] / "eval" / "runs" / "dev-eptr3-033d078.json.gz"
 
 
 def _overlaps(a: tuple[int, int], b: tuple[int, int]) -> bool:
