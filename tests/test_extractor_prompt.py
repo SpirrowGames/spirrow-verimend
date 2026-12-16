@@ -83,11 +83,19 @@ def test_the_copy_exactly_rule_covers_setting_and_tool_names_only() -> None:
     assert not re.search(r"\benv\b|environment", copy, re.IGNORECASE)
 
 
-def test_the_shape_rules_give_tool_then_described_then_naming_style() -> None:
+def test_the_shape_rules_give_tool_then_called_setting_then_non_uppercase_setting() -> None:
     a, b, c = (_shape_rules()[k] for k in "abc")
     assert TOOL in a and ENV not in a and SETTING not in a
-    assert b.index(SETTING) < b.index(ENV)
-    assert ENV in c and SETTING in c
+    assert SETTING in b and ENV not in b
+    assert SETTING in c and ENV not in c
+
+
+def test_the_naming_rules_prescribe_no_env_subject() -> None:
+    """PR #47 gate round 5, obj 1 (cut): an env subject reaches ``_check_env``, which
+    verifies a read variable without comparing its value. Until the value-aware env check
+    (T-verimend-env-checker-value-blind), the naming rules never send a name to the env
+    shape; when a name is an environment variable stays as the subject rules on main say."""
+    assert ENV not in _naming_section()
 
 
 def test_rule_3a_covers_a_named_mcp_tool_parameter() -> None:
@@ -98,14 +106,7 @@ def test_rule_3a_covers_a_named_mcp_tool_parameter() -> None:
     assert '`"tool": "research", "param": "output_dir"`' in a
 
 
-def test_rule_3b_puts_what_the_source_calls_a_name_before_its_shell_syntax() -> None:
-    """Within 3b, the setting description comes first, then the env description, then
-    shell syntax; a configuration key written as ``export NAME=...`` is a setting
-    (PR #47 gate round 2, obj 2)."""
-    bullets = [x for x in re.split(r"^\s+- ", _shape_rules()["b"], flags=re.MULTILINE)[1:]]
-    assert len(bullets) == 3
-    first, second, third = bullets
-    assert SETTING in first and ENV not in first
-    assert ENV in second and SETTING not in second
-    assert ENV in third and "shell" in third
-    assert '`export SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`' in first
+def test_rule_3b_makes_a_configuration_key_in_shell_form_a_setting() -> None:
+    """What the source calls a name wins over how it is written: a configuration key
+    written as ``export NAME=...`` is a setting (PR #47 gate round 2, obj 2)."""
+    assert '`export SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`' in _shape_rules()["b"]

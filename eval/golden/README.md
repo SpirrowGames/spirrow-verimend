@@ -61,7 +61,7 @@ Case ids begin with `ctl-` (no planted drift), `trap-` (traps the deterministic 
 must not call stale), `stale-` (planted drift), or `dev-` (a dev case that mixes these
 to measure one extractor change).
 
-- `dev-01-env-paths` (thread `T-verimend-extractor-path-env-typing` msg-774/776/783/786/788/796/798, PR #47 gate round 2)
+- `dev-01-env-paths` (thread `T-verimend-extractor-path-env-typing` msg-774/776/783/786/788/796/798, PR #47 gate rounds 2-4)
   measures the `parameter` subject-naming rules for settings and tool parameters. Its
   labels and `alt_types` were fixed before any run, without any model, and its
   `settings_field` facts are what `config_keys` emits for the source in
@@ -210,12 +210,14 @@ choose it: for a setting or a tool parameter, "A written name comes first", the 
 is "the one the source explicitly ties to this claim's value", copied "character for
 character" (the prompt asks this of setting and tool names only: exact env naming
 waits for the value-aware env check, `T-verimend-env-checker-value-blind`), and the shape is
-chosen in the order "A flag or parameter of a named tool or command", then "The source says what
-the name is" (where what the source calls a name wins over its shell syntax), then the naming style ("an all-uppercase name gives" `{env}`, "any
-other identifier gives" `{setting}`). The env copying requirement is as on `main`, but
-the rules that classify a name as `{env}` are new in PR #47: a name called an environment
-variable, a name called neither but written in shell form, and an unqualified all-uppercase
-name now go to `{env}` explicitly, where the old prompt only gave the shape. When no name is tied to the value, "never
+chosen in the order "A flag or parameter of a named tool or command", then a name the
+source calls a setting, configuration key or settings field (whatever its syntax, a shell
+form included), then a name tied to the value that is not written all in uppercase
+(`{setting}`). The naming rules never prescribe `{env}`: when a name is an environment
+variable is decided by the subject rules, as on `main`, and env names are not asked to be
+copied exactly. PR #47 gate round 5 removed the env classification rules rounds 2-4 had
+added (shell form and all-uppercase names to `{env}`), because an `{env}` subject reaches
+`_check_env`, which never compares values. When no name is tied to the value, "never
 invent one": a path value is then `path` with a null subject. A `{setting}` subject
 has no deterministic checker; F1 ties it only to a `settings_field` fact whose
 `field` is exactly that name.

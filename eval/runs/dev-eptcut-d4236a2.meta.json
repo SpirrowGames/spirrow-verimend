@@ -5,7 +5,7 @@
   "sha256_gz": "8d3c9be4cd630e442e3d91a0529de6c01e60a4ce039939253e9d2baeb2413949",
   "commit": "d4236a2",
   "commit_note": "feature/extractor-path-env-typing at d4236a2 (origin/main merged in) plus the uncommitted cut of msg-796/798, committed unchanged right after the run in the commit that adds this file. Blobs the run read: src/verimend/extractor/prompt.md b9a288119e601087feed42d8d744f63238326362, eval/golden/dev-01-env-paths/doc.md 986dc5fc71cb187d86b31abbce854a2ca7f5df4d, gold.json 1bc3a3bd1e5e8003188d8477b7d9afb618741e65, facts.json 5da91c72e8c949e0349d011c40adb2b5c2d3a58f",
-  "prompt": "post-cut, pre-round-2 prompt (blob b9a2881): exact naming asked of setting and tool names only, no exact-copy requirement for env names, as on main (the env classification rules 3b/3c are new in PR #47); rule 3b without the precedence added in gate round 2. Not the prompt that ships; the measurement on the shipping prompt is dev-eptr4-488752b.json.gz.",
+  "prompt": "post-cut, pre-round-2 prompt (blob b9a2881): exact naming asked of setting and tool names only, no exact-copy requirement for env names, as on main (the env classification rules 3b/3c are new in PR #47); rule 3b without the precedence added in gate round 2. Not the prompt that ships; the measurement on the prompt that ships is the run tests/test_eval_dev01_subjects.py reads (SAVED there, the one place that names it).",
   "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-eptcut-d4236a2.json",
   "lexora_tier": "light",
   "lexora_model": "Qwen3.8-27B",
@@ -29,6 +29,6 @@
     "note": "identical in runs 1, 2 and 3"
   },
   "use": "Thread T-verimend-extractor-path-env-typing: dev set on the post-cut, pre-round-2 prompt (superseded). Per-claim tp diff against dev-p4-df8e10a on its 23 cases, deterministic and final layers: no tp or fp lost or gained in any run; the two new tp per run are dev-01-env-paths s1 and s2. 2 downgrades per run, both open_parameters on trap-01; 0 subject_untied, 0 subject_ambiguous, 0 no_evidence.",
-  "superseded": "measured the post-cut, pre-round-2 prompt and dev-01-env-paths before s3 and t2 were added; superseded by dev-eptr2-1506a4a.json.gz (round 2), itself superseded by dev-eptr3-033d078.json.gz and then dev-eptr4-488752b.json.gz, the measurement on the prompt that ships",
+  "superseded": "measured the post-cut, pre-round-2 prompt and dev-01-env-paths before s3 and t2 were added; superseded by dev-eptr2-1506a4a.json.gz (round 2), itself superseded by later rounds; the measurement on the prompt that ships is the run tests/test_eval_dev01_subjects.py reads (SAVED there, the one place that names it)",
   "rescore_at_head": "not reproducible: dev-01-env-paths gained s3 and t1/u1 were re-anchored after this run, so rescoring this file against the current gold no longer gives the counts above. The sha256 check still applies."
 }

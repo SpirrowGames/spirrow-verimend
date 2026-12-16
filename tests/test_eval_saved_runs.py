@@ -167,10 +167,26 @@ def test_cli_rescore_refuses_a_gz_name_that_is_not_gzip(tmp_path: Path) -> None:
         eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(path)])
 
 
-@pytest.mark.parametrize("meta_path", [p for p in METAS if p not in RESCORABLE], ids=lambda p: p.name)
+SUPERSEDED = [
+    p for p in METAS
+    if p not in RESCORABLE or "superseded" in json.loads(p.read_text(encoding="utf-8"))
+]
+
+
+@pytest.mark.parametrize("meta_path", SUPERSEDED, ids=lambda p: p.name)
 def test_a_superseded_run_does_not_claim_the_shipping_prompt(meta_path: Path) -> None:
-    # PR #47 gate round 3, obj 2: a superseded meta names its own prompt and points at the current run.
+    # PR #47 gate round 3, obj 2: a superseded meta names its own prompt and points at the
+    # current run. Round 5 (advisory): it points through test_eval_dev01_subjects.SAVED,
+    # the one place that names the current run, so a new measurement rewrites no history.
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     assert "not the prompt that ships" in meta["prompt"].lower()
     assert "on the prompt that ships" not in meta["use"]
-    assert "dev-eptr4-488752b.json.gz" in meta["prompt"] + meta.get("superseded", "")
+    assert "tests/test_eval_dev01_subjects.py" in meta["prompt"] + meta.get("superseded", "")
+
+
+def test_the_current_dev_run_is_a_rescorable_saved_run() -> None:
+    from test_eval_dev01_subjects import SAVED
+
+    meta = RUNS_DIR / SAVED.name.replace(".json.gz", ".meta.json")
+    assert meta in RESCORABLE
+    assert "superseded" not in json.loads(meta.read_text(encoding="utf-8"))

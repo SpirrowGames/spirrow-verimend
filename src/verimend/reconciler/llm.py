@@ -58,9 +58,12 @@ Per claim:
    test_subject_tie_guard_ignores_a_parameter_claim_without_subject,
    test_subject_tie_guard_touches_only_a_stale). A ``{setting}`` subject ties
    only through a ``settings_field`` fact whose ``content.field`` equals it; and
-   when the candidate ``settings_field`` facts of that field belong to more than
-   one class, its stale is downgraded with ``downgrade_reason =
-   "subject_ambiguous"`` (test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners).
+   when the candidate ``settings_field`` facts of that field differ in content
+   (each fact compared whole as canonical JSON, not by class name: two classes,
+   or two same-named classes with different env prefixes, are two owners),
+   its stale is downgraded with ``downgrade_reason =
+   "subject_ambiguous"`` (test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners,
+   test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name).
 6. The verdict is written with ``method = llm`` and evidence
    ``{"judge": "llm", "tier", "fact_ids", "reason"[, "downgraded"][, "downgrade_reason"]}``,
    and committed per claim, so whatever stops the stage later keeps it.

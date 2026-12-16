@@ -15,10 +15,12 @@ differently on each:
 
 PR #47 does not add an exact-copy requirement for env names (thread
 T-verimend-extractor-path-env-typing msg-796/798); exact env naming lands with the
-value-aware check. PR #47 does add rules that classify a name as ``env`` (prompt naming
-rules 3b and 3c: called an environment variable; called neither but written in shell
-form; an unqualified all-uppercase name), which the old prompt did not state, so more
-claims may reach Path B than before (PR #47 gate round 4, obj 2). The facts, the claim text and the judge's answer are the same on
+value-aware check. Nor does it add rules that classify a name as ``env``: the naming
+rules give only ``{tool, param}`` and ``{setting}`` subjects, and when a name is an
+environment variable is left to the subject rules as on ``main``
+(tests/test_extractor_prompt.py::test_the_naming_rules_prescribe_no_env_subject). The
+env classification rules gate rounds 2-4 had added were removed in gate round 5 (obj 1),
+because they sent value-bearing claims such as the one below to Path B. The facts, the claim text and the judge's answer are the same on
 both paths; only the subject differs, and both go through ``reconcile`` +
 ``judge_deferred``.
 """
