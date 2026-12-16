@@ -68,13 +68,14 @@ def test_cli_rescore_of_the_gz_baseline_reproduces_measurement_1(capsys) -> None
 
 
 def test_only_the_superseded_pr47_dev_runs_are_exempt_from_rescoring() -> None:
-    # The three earlier PR #47 measurements (old prompt; pre-round-2; pre-round-3 prompt). Kept as the record
+    # The four earlier PR #47 measurements (old prompt; pre-round-2; pre-round-3 prompt; pre-round-4 fixture). Kept as the record
     # Takahito's ruling A asked for ("7b2e5a7 is the old prompt's value"); a new exemption
     # must be added here by name.
     assert sorted(p.name for p in METAS if p not in RESCORABLE) == [
         "dev-ept-7b2e5a7.meta.json",
         "dev-eptcut-d4236a2.meta.json",
         "dev-eptr2-1506a4a.meta.json",
+        "dev-eptr3-033d078.meta.json",
     ]
 
 
@@ -172,4 +173,4 @@ def test_a_superseded_run_does_not_claim_the_shipping_prompt(meta_path: Path) ->
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     assert "not the prompt that ships" in meta["prompt"].lower()
     assert "on the prompt that ships" not in meta["use"]
-    assert "dev-eptr3-033d078.json.gz" in meta["prompt"] + meta.get("superseded", "")
+    assert "dev-eptr4-488752b.json.gz" in meta["prompt"] + meta.get("superseded", "")

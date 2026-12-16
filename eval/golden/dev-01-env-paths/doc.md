@@ -10,7 +10,7 @@ QUILL_BACKUP_DIR=var/quill/backup
 
 ## Archive
 
-Set the following configuration key:
+The following configuration key defaults to this value:
 
 ```
 ARCHIVE_ROOT=var/quill/old-archive
@@ -18,7 +18,7 @@ ARCHIVE_ROOT=var/quill/old-archive
 
 ## Index
 
-Set the following configuration key:
+The following configuration key defaults to this value, shown in shell form:
 
 ```
 export INDEX_ROOT=var/quill/old-index

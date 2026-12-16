@@ -73,7 +73,9 @@ to measure one extractor change).
     key introduced as a configuration key, whose `field` (`ARCHIVE_ROOT`) and `env`
     (`QUILL_ARCHIVE_ROOT`) differ, so only a `setting` subject keeps the stale through F1;
     s3 is the same with the key written in shell form (`export INDEX_ROOT=...`), where
-    what the source calls the name wins over its syntax (PR #47 gate round 2).
+    what the source calls the name wins over its syntax (PR #47 gate round 2). s2 and s3
+    state their value as the key's default: an instruction to set a key only gives an
+    override, which may differ from the default without being stale (PR #47 gate round 4).
   - xs1, x1 `unverifiable`: near names (`cache_path` against `cache_dir`,
     `QUILL_BACKUP_DIR` against `QUILL_BACKUP_PATH`) with stale-looking values.
   - t1 `unverifiable`: a tool flag, `{tool, param}` as written; t2 `unverifiable`: a named
@@ -210,7 +212,10 @@ character" (the prompt asks this of setting and tool names only: exact env namin
 waits for the value-aware env check, `T-verimend-env-checker-value-blind`), and the shape is
 chosen in the order "A flag or parameter of a named tool or command", then "The source says what
 the name is" (where what the source calls a name wins over its shell syntax), then the naming style ("an all-uppercase name gives" `{env}`, "any
-other identifier gives" `{setting}`). When no name is tied to the value, "never
+other identifier gives" `{setting}`). The env copying requirement is as on `main`, but
+the rules that classify a name as `{env}` are new in PR #47: a name called an environment
+variable, a name called neither but written in shell form, and an unqualified all-uppercase
+name now go to `{env}` explicitly, where the old prompt only gave the shape. When no name is tied to the value, "never
 invent one": a path value is then `path` with a null subject. A `{setting}` subject
 has no deterministic checker; F1 ties it only to a `settings_field` fact whose
 `field` is exactly that name.

@@ -13,9 +13,12 @@ differently on each:
 - Path B, any exact env name, before and after this PR: the claim is settled
   deterministically as ``verified`` without the judge.
 
-PR #47 does not change the extractor's env-naming rule (thread
+PR #47 does not add an exact-copy requirement for env names (thread
 T-verimend-extractor-path-env-typing msg-796/798); exact env naming lands with the
-value-aware check. The facts, the claim text and the judge's answer are the same on
+value-aware check. PR #47 does add rules that classify a name as ``env`` (prompt naming
+rules 3b and 3c: called an environment variable; called neither but written in shell
+form; an unqualified all-uppercase name), which the old prompt did not state, so more
+claims may reach Path B than before (PR #47 gate round 4, obj 2). The facts, the claim text and the judge's answer are the same on
 both paths; only the subject differs, and both go through ``reconcile`` +
 ``judge_deferred``.
 """
