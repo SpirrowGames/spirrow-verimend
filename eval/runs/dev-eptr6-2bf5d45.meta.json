@@ -1,0 +1,33 @@
+{
+  "file": "dev-eptr6-2bf5d45.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "bd4224983451c61a5ba80460f2b936a77d9715ddbebfd4cc5127645121aa5f8f",
+  "sha256_gz": "18bdd12626332e948cecfba93ed51a5b0b43b731bed381f429f99c39a28bc001",
+  "sha256_note": "byte-identical to dev-eptr4-488752b's JSON. The run file records no prompt hash or timestamp, so the bytes alone do not show which prompt ran; the prompt the eval loaded was checked separately (no 'uppercase' rule, rule 3a saying 'Rule b never applies'), and the predictions differ from dev-eptr5-659e146's, which ran a different prompt. Temperature 0 was sent.",
+  "commit": "2bf5d45",
+  "commit_note": "feature/extractor-path-env-typing at 2bf5d45 plus the uncommitted PR #47 gate round 6 changes, committed unchanged right after the run in the commit that adds this file. Blobs the run read: src/verimend/extractor/prompt.md 2904425af24322a9cb9da9ae7041683600411503, eval/golden/dev-01-env-paths/doc.md bc9a49854d7ca4577ae5000fefe71c053bb39ce6, gold.json 5783f1521a703e9b1c8eafecc9fc368c0c0a18e7 (the round-4 gold with two notes reworded; no label changed), facts.json bf20d094118fabdd2963b4020ee8a0f48a213b17",
+  "prompt": "the prompt that ships with PR #47 (blob 2904425): exact naming asked of setting and tool names only; rule 3 has two shape rules (a. a named tool's flag or parameter -> {tool, param}; b. a name the source calls a setting, configuration key or settings field -> {setting}, whatever its syntax); a name the source does not call anything gets no shape from the naming rules, and env classification is left to the subject rules, as on main (gate round 5, obj 1; gate round 6, obj 1: the not-all-uppercase -> setting fallback was removed); no heading example (gate round 5, obj 2)",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-eptr6b.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (162 answers over 3 runs, every one naming Qwen3.8-27B; check passed). Light tier only, under Takahito's ruling of msg-814 (light/heavy measurements carry no cost decision); no frontier / Claude API / paid route in Verimend's eval path",
+  "finished_at": "2026-12-16T14:58:49Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 24",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 69,
+    "fp": 0,
+    "fn": 27,
+    "precision": "69/69",
+    "recall": "69/96"
+  },
+  "final_stale_per_run": {
+    "tp": 23,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Thread T-verimend-extractor-path-env-typing: dev set on the prompt that ships (PR #47 gate round 6). Per-claim tp/fp diff against dev-p4-df8e10a on its 23 cases, deterministic and final layers: nothing lost or gained in any run; the three new tp per run are dev-01-env-paths s1, s2 and s3. Final-prediction differences from dev-p4, every one unverifiable in both runs and none moving a score: stale-08-architecture c2 (4-4) typed architecture as in gold instead of port; stale-10-links c1-c3 (3-5) typed path (their gold alt_type) instead of link. Against dev-eptr5-659e146 the only difference is stale-10-links c1-c3 (path here, link there), unverifiable in both. 2 downgrades per run, both open_parameters on trap-01; 0 subject_untied, 0 subject_ambiguous, 0 no_evidence. dev-01-env-paths subjects equal gold in all 3 runs (tests/test_eval_dev01_subjects.py)."
+}

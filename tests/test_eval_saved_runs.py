@@ -174,14 +174,12 @@ SUPERSEDED = [
 
 
 @pytest.mark.parametrize("meta_path", SUPERSEDED, ids=lambda p: p.name)
-def test_a_superseded_run_does_not_claim_the_shipping_prompt(meta_path: Path) -> None:
-    # PR #47 gate round 3, obj 2: a superseded meta names its own prompt and points at the
-    # current run. Round 5 (advisory): it points through test_eval_dev01_subjects.SAVED,
-    # the one place that names the current run, so a new measurement rewrites no history.
+def test_a_superseded_run_says_so_and_points_at_the_current_run(meta_path: Path) -> None:
+    # PR #47 gate round 3, obj 2 / round 6 (advisory): lifecycle is read from the structured
+    # ``superseded`` field, not from wording in ``prompt`` or ``use``; it points through
+    # test_eval_dev01_subjects.SAVED, the one place that names the current run.
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    assert "not the prompt that ships" in meta["prompt"].lower()
-    assert "on the prompt that ships" not in meta["use"]
-    assert "tests/test_eval_dev01_subjects.py" in meta["prompt"] + meta.get("superseded", "")
+    assert "tests/test_eval_dev01_subjects.py" in meta["superseded"]
 
 
 def test_the_current_dev_run_is_a_rescorable_saved_run() -> None:

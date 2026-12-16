@@ -63,7 +63,8 @@ Per claim:
    or two same-named classes with different env prefixes, are two owners),
    its stale is downgraded with ``downgrade_reason =
    "subject_ambiguous"`` (test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners,
-   test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name).
+   test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name,
+   test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_differ_only_in_default).
 6. The verdict is written with ``method = llm`` and evidence
    ``{"judge": "llm", "tier", "fact_ids", "reason"[, "downgraded"][, "downgrade_reason"]}``,
    and committed per claim, so whatever stops the stage later keeps it.
@@ -433,12 +434,14 @@ def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequ
 
     A setting subject names a field, not its class or module. When the
     candidate ``settings_field`` facts with that field name are more than one
-    distinct fact (any difference in class, env, default or annotation, so two
-    classes of the same name in different modules count as two), the field
+    distinct fact (the whole fact is compared: a different class, env or
+    default makes two, so two classes of the same name in different modules
+    count as two), the field
     alone does not say which of them the claim is about, so a stale on it
     becomes ``unverifiable`` with ``downgrade_reason = "subject_ambiguous"``
     (tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners,
-    tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name);
+    tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name,
+    tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_differ_only_in_default);
     one owner keeps it
     (tests/test_reconciler_llm.py::test_subject_tie_guard_keeps_an_exact_setting_match).
     """

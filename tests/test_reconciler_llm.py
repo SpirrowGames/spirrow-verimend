@@ -718,8 +718,12 @@ def test_the_judge_prompt_requires_a_stale_fact_to_be_about_the_claims_subject()
 # (thread T-verimend-extractor-path-env-typing msg-779/781).
 
 
-def _field_fact(fact_id: int, field: str, env: str, cls: str = "Settings", kind: str = "settings_field") -> FactDoc:
+def _field_fact(
+    fact_id: int, field: str, env: str, cls: str = "Settings", kind: str = "settings_field", default: str | None = None
+) -> FactDoc:
     content = {"extractor": "config_keys", "kind": kind, "class": cls, "field": field, "env": env}
+    if default is not None:
+        content["default"] = default
     return FactDoc(fact_id, "config", content)
 
 
@@ -763,6 +767,18 @@ def test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class
     archive = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="Settings")
     backup = _field_fact(11, "export_dir", "BACKUP_EXPORT_DIR", cls="Settings")
     judged = _judged([archive, backup], cited_ids, subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgrade_reason"] == "subject_ambiguous"
+
+
+@pytest.mark.parametrize("cited_ids", [[11], [10], [10, 11]], ids=["other-default", "own-default", "both"])
+def test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_differ_only_in_default(cited_ids: list[int]) -> None:
+    """Two modules define Settings.export_dir with the same env and different defaults: a claim
+    about the default cannot tell which one it contradicts, so owner identity is the whole fact,
+    not (class, field, env) (PR #47 gate round 6, obj 2)."""
+    a = _field_fact(10, "export_dir", "PINE_EXPORT_DIR", cls="Settings", default="'var/pine/out'")
+    b = _field_fact(11, "export_dir", "PINE_EXPORT_DIR", cls="Settings", default="'var/pine/old'")
+    judged = _judged([a, b], cited_ids, subject={"polarity": "current", "setting": "export_dir"})
     assert judged.result == "unverifiable"
     assert judged.evidence["downgrade_reason"] == "subject_ambiguous"
 

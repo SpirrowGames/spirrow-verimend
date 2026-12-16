@@ -212,8 +212,11 @@ character" (the prompt asks this of setting and tool names only: exact env namin
 waits for the value-aware env check, `T-verimend-env-checker-value-blind`), and the shape is
 chosen in the order "A flag or parameter of a named tool or command", then a name the
 source calls a setting, configuration key or settings field (whatever its syntax, a shell
-form included), then a name tied to the value that is not written all in uppercase
-(`{setting}`). The naming rules never prescribe `{env}`: when a name is an environment
+form included) (`{setting}`). A name the source does not call anything gets no shape
+from the naming rules: PR #47 gate round 6 removed the fallback that made a tied name not
+written all in uppercase a `{setting}`, because on a bare lowercase assignment
+(`export_dir=...`) the light-tier extractor gave `path` with a null subject in all 3 runs,
+so the rule was not followed. The naming rules never prescribe `{env}`: when a name is an environment
 variable is decided by the subject rules, as on `main`, and env names are not asked to be
 copied exactly. PR #47 gate round 5 removed the env classification rules rounds 2-4 had
 added (shell form and all-uppercase names to `{env}`), because an `{env}` subject reaches

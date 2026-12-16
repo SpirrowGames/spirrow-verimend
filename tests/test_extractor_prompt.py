@@ -2,8 +2,11 @@
 
 These pin the structural parts of the rules: the subject shapes, the numbered rules and
 the order the shape rules are applied in, and which names the copy-exactly rule covers.
-They key on rule numbers and JSON subject shapes, not on sentences, so a rewording that
-keeps the structure passes (PR #47 gate round 4, obj 3). Whether the model follows the
+They key mostly on rule numbers and JSON subject shapes rather than sentences (PR #47
+gate round 4, obj 3), but not entirely: a few worked examples are pinned verbatim
+(rule 3a's MCP example, rule 3b's ``export SPOOL_ROOT`` example) and a few words
+("never invent"), so rewording those fails
+here on purpose and the test is updated with the prompt (PR #47 gate round 6). Whether the model follows the
 rules is measured on the dev set and asserted on the saved run
 (tests/test_eval_dev01_subjects.py).
 """
@@ -57,9 +60,9 @@ def test_a_path_value_keeps_a_named_parameter_subject() -> None:
     assert ENV in line and SETTING in line and "`path`" in line
 
 
-def test_the_naming_rules_are_numbered_one_to_four_with_three_shape_rules() -> None:
+def test_the_naming_rules_are_numbered_one_to_four_with_two_shape_rules() -> None:
     assert sorted(_rules()) == ["1", "2", "3", "4"]
-    assert list(_shape_rules()) == ["a", "b", "c"]
+    assert list(_shape_rules()) == ["a", "b"]
 
 
 def test_rule_one_puts_a_written_name_before_rule_four() -> None:
@@ -83,11 +86,15 @@ def test_the_copy_exactly_rule_covers_setting_and_tool_names_only() -> None:
     assert not re.search(r"\benv\b|environment", copy, re.IGNORECASE)
 
 
-def test_the_shape_rules_give_tool_then_called_setting_then_non_uppercase_setting() -> None:
-    a, b, c = (_shape_rules()[k] for k in "abc")
+def test_the_shape_rules_give_tool_then_called_setting_only() -> None:
+    """Rule 3 has two shape rules. PR #47 gate round 6, obj 1 (cut): the naming-style
+    fallback (a tied name not all in uppercase -> setting) was measured on a bare lowercase
+    assignment and the model did not follow it, so it was removed; only a name the source
+    calls a setting becomes ``{setting}``."""
+    a, b = (_shape_rules()[k] for k in "ab")
     assert TOOL in a and ENV not in a and SETTING not in a
     assert SETTING in b and ENV not in b
-    assert SETTING in c and ENV not in c
+    assert "uppercase" not in _rules()["3"]
 
 
 def test_the_naming_rules_prescribe_no_env_subject() -> None:
@@ -100,7 +107,7 @@ def test_the_naming_rules_prescribe_no_env_subject() -> None:
 
 def test_rule_3a_covers_a_named_mcp_tool_parameter() -> None:
     """A named tool's non-flag parameter (an MCP tool's included) is a tool subject, before
-    the naming-style fallback of rule 3c can make it a setting (PR #47 gate round 3, obj 1)."""
+    any setting rule (PR #47 gate round 3, obj 1)."""
     a = _shape_rules()["a"]
     assert "MCP" in a
     assert '`"tool": "research", "param": "output_dir"`' in a
