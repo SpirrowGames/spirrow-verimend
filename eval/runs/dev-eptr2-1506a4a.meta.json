@@ -1,0 +1,34 @@
+{
+  "file": "dev-eptr2-1506a4a.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "7de281799613bd07b13f1db18750cf5106858b214f793c8aef96b61e23de6c2a",
+  "sha256_gz": "0f74cde223ed53c654a5b002b851cbb814c49b2bafc8c2a4362f803de6700a53",
+  "commit": "1506a4a",
+  "commit_note": "feature/extractor-path-env-typing at 1506a4a plus the uncommitted PR #47 gate round 2 changes, committed unchanged right after the run in the commit that adds this file. Blobs the run read: src/verimend/extractor/prompt.md 37a6439f0c83b8fcc7320e5466cc7778309ad734, eval/golden/dev-01-env-paths/doc.md c9c953a9a73a0c95a8005e38d5afd943f53e3ec8, gold.json 81a72b3dc224c794c6fe8b031a283ccdcd409f33, facts.json bf20d094118fabdd2963b4020ee8a0f48a213b17",
+  "prompt": "post-round-2, pre-round-3 prompt (blob 37a6439): exact naming asked of setting and tool names only, no exact-copy requirement for env names, as on main (the env classification rules 3b/3c are new in PR #47), rule 3b precedence; rule 3a covering flags only. Not the prompt that ships; the measurement on the prompt that ships is the run tests/test_eval_dev01_subjects.py reads (SAVED there, the one place that names it).",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-eptr2-1506a4a.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (162 answers over 3 runs, every one naming Qwen3.8-27B; check passed). Light tier only, under Takahito's ruling of msg-814 (light/heavy measurements carry no cost decision); no frontier / Claude API / paid route in Verimend's eval path",
+  "finished_at": "2026-12-15T20:48:34Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 24",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 69,
+    "fp": 0,
+    "fn": 27,
+    "precision": "69/69",
+    "recall": "69/96"
+  },
+  "final_stale_per_run": {
+    "tp": 23,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Thread T-verimend-extractor-path-env-typing: dev set on the post-round-2, pre-round-3 prompt (superseded). Per-claim tp/fp diff against dev-p4-df8e10a on its 23 cases, deterministic and final layers: nothing lost or gained in any run; the three new tp per run are dev-01-env-paths s1, s2 and s3. The one final-prediction difference from dev-p4 is stale-08-architecture c2 (4-4), typed architecture as in gold instead of port, unverifiable in both. 2 downgrades per run, both open_parameters on trap-01; 0 subject_untied, 0 subject_ambiguous, 0 no_evidence.",
+  "superseded": "measured the post-round-2, pre-round-3 prompt and dev-01-env-paths before t2 was added; the measurement on the prompt that ships is the run tests/test_eval_dev01_subjects.py reads (SAVED there, the one place that names it)",
+  "rescore_at_head": "not reproducible: dev-01-env-paths gained t2 and u1 was re-anchored after this run, so rescoring this file against the current gold no longer gives the counts above. The sha256 check still applies."
+}

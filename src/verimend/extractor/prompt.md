@@ -15,11 +15,22 @@ Subject rules:
 - `port`: `{"polarity": ..., "port": <integer 1-65535>, "service": <string or null>}`
 - `parameter` of an MCP tool: `{"polarity": ..., "tool": <tool name>, "param": <parameter name>}`
 - `parameter` that is an environment variable: `{"polarity": ..., "env": <VARIABLE_NAME>}`
+- `parameter` that is a setting, configuration key or settings field: `{"polarity": ..., "setting": <name>}`
 - A variable assigned a port number (`MAGICKIT_MCP_PORT=8118`) states which port is used: emit `port` with that number, not `parameter`. A variable named without a value stays `parameter`.
-- An environment variable assigned a file or directory path stays `parameter` with `{"polarity": ..., "env": <VARIABLE_NAME>}`; it is not `path`.
+- An environment variable assigned a file or directory path stays `parameter` with `{"polarity": ..., "env": <VARIABLE_NAME>}`; it is not `path`. A setting assigned a file or directory path likewise stays `parameter` with `{"polarity": ..., "setting": <name>}`.
 - `command`: `{"polarity": ..., "command": <the command as a user would type it>}`
 - every other `claim_type`: `subject` MUST be `null`.
 - No other keys. Integers are JSON numbers, not strings.
+
+Naming the subject of a `parameter` that is a setting or a tool parameter:
+
+1. A written name comes first. If the chunk writes the claim's tool and parameter, or its setting, emit that subject; rule 4 never overrides a written name.
+2. The name is the one the source explicitly ties to this claim's value. Examples of such a tie, though there can be others: the same line (`export_dir=var/pine/out`); the same table row; the sentence that states the value. Copy a setting's name, or a tool's name and its parameter, character for character, with the same case, prefix and spelling: never shorten, lowercase, expand or derive it. Never use one setting's name for another setting's value: `export_dir=var/pine/out` and `index_dir=var/pine/idx` on adjacent lines are two claims, each with its own name.
+3. Which shape the subject takes; the first rule that applies wins:
+   a. A flag or parameter of a named tool or command gives `{"polarity": ..., "tool": ..., "param": ...}`: a command-line flag (`frob --output-dir=var/archive`), or a parameter the source names as belonging to a named tool, an MCP tool included ("The `research` MCP tool's `output_dir` parameter defaults to `var/out`." gives `"tool": "research", "param": "output_dir"`). Rule b never applies to such a pair.
+   b. A name the source calls a setting, configuration key or settings field gives `{"polarity": ..., "setting": ...}`, whatever its syntax, a shell environment form included: under "Set the following configuration key:", the line `spool_root=var/pine/spool` gives `"setting": "spool_root"`, `SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`, and `export SPOOL_ROOT=var/pine/spool` gives `"setting": "SPOOL_ROOT"`.
+   A name the source does not call anything gets no shape from this rule; the subject rules above decide it, as do they when a name is an environment variable.
+4. When the source ties no name to the claim's value, never invent one. A claim whose value is a file or directory path is then `path` with `subject: null`; otherwise it is `parameter` with `subject: null`.
 
 Do NOT extract:
 

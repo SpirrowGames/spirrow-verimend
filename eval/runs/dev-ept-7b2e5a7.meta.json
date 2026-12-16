@@ -1,0 +1,34 @@
+{
+  "file": "dev-ept-7b2e5a7.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "1058d7e0108212d325991487fb515d39476411ed0b8c8d38f8a7e26c8fe9181e",
+  "sha256_gz": "0c8105d9e39d5f706cec81037f235a54e3754819aa7a027f4d294fca8e8f7bf5",
+  "commit": "7b2e5a77bcf3adf0743ade401bfff8db1d03b4d0",
+  "commit_note": "feature/extractor-path-env-typing at 7b2e5a7 (D-a, D-c, D-d, dev-01-env-paths), unchanged working tree",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-ept-7b2e5a7.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (every answer of every run; check passed)",
+  "finished_at": "2026-12-13T20:23:43Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 24",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 66,
+    "fp": 0,
+    "fn": 27,
+    "precision": "66/66",
+    "recall": "66/93"
+  },
+  "final_stale_per_run": {
+    "tp": 22,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Thread T-verimend-extractor-path-env-typing: dev set on the PR head. Per-claim tp diff against dev-p4-df8e10a on its 23 cases: no tp lost or gained in any run; the two new tp per run are dev-01-env-paths s1 and s2. 2 downgrades per run, both open_parameters on trap-01; 0 subject_untied, 0 no_evidence. No base-case claim moved from the LLM to a deterministic verdict.",
+  "prompt": "old prompt: measured on 7b2e5a7, before the cut of thread T-verimend-extractor-path-env-typing msg-796/798 (it asked for exact env names and its dev-01-env-paths held n1-n4). It is not the prompt that ships; the measurement on the prompt that ships is the run tests/test_eval_dev01_subjects.py reads (SAVED there, the one place that names it).",
+  "rescore_at_head": "not reproducible: dev-01-env-paths was cut from 10 claims to 6 and re-anchored after this run, so rescoring this file against the current gold no longer gives the counts above. The sha256 check still applies.",
+  "superseded": "measured the old prompt (before the cut of msg-796/798); the measurement on the prompt that ships is the run tests/test_eval_dev01_subjects.py reads (SAVED there, the one place that names it)"
+}

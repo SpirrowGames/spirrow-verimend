@@ -23,7 +23,7 @@ subject model. A subject on any other type is not validated here.
 from __future__ import annotations
 
 import json
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
@@ -58,16 +58,28 @@ class EnvParameterSubject(_Subject):
     env: NonEmpty
 
 
+class SettingParameterSubject(_Subject):
+    """A setting named the way the document writes it: a settings field or config key (``export_dir``).
+
+    Kept apart from ``EnvParameterSubject`` because the facts keep the two apart:
+    a ``settings_field`` fact carries ``field`` (``export_dir``) and ``env``
+    (``HARTMOSS_EXPORT_DIR``), and a name the document writes as a field is not
+    the environment variable (thread T-verimend-extractor-path-env-typing msg-779).
+    """
+
+    setting: NonEmpty
+
+
 class CommandSubject(_Subject):
     command: NonEmpty
 
 
-ParameterSubject = ToolParameterSubject | EnvParameterSubject
-Subject = PortSubject | ToolParameterSubject | EnvParameterSubject | CommandSubject
+ParameterSubject = ToolParameterSubject | EnvParameterSubject | SettingParameterSubject
+Subject = PortSubject | ToolParameterSubject | EnvParameterSubject | SettingParameterSubject | CommandSubject
 
 SUBJECT_ADAPTERS: dict[str, TypeAdapter] = {
     "port": TypeAdapter(PortSubject),
-    "parameter": TypeAdapter(Union[ToolParameterSubject, EnvParameterSubject]),
+    "parameter": TypeAdapter(ParameterSubject),
     "command": TypeAdapter(CommandSubject),
 }
 

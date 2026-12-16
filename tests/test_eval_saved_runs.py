@@ -22,6 +22,10 @@ from verimend.eval import runs
 
 RUNS_DIR = Path(__file__).resolve().parents[1] / "eval" / "runs"
 METAS = sorted(RUNS_DIR.glob("*.meta.json"))
+# A meta whose case fixture changed after its run says so in ``rescore_at_head``; its
+# sha256 is still checked, its recorded scores are history (thread
+# T-verimend-extractor-path-env-typing msg-796/798 and PR #47 gate round 2: dev-01-env-paths changed).
+RESCORABLE = [p for p in METAS if "rescore_at_head" not in json.loads(p.read_text(encoding="utf-8"))]
 BASELINE = RUNS_DIR / "baseline-d5f6943.json.gz"
 
 
@@ -55,14 +59,27 @@ def test_the_baseline_keeps_the_measurement_1_json_bytes() -> None:
 
 
 def test_cli_rescore_of_the_gz_baseline_reproduces_measurement_1(capsys) -> None:
-    assert eval_cli.main(["--split", "dev", "--rescore", str(BASELINE)]) == 0
+    # The baseline's own cases: dev cases added after it (dev-01-env-paths) are not in it.
+    assert eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(BASELINE)]) == 0
     out = capsys.readouterr().out
     assert "POOLED final dev: stale P=86.4% (57/66) R=65.5% (57/87) (tp=57 fp=9 fn=30)" in out
     for i in (1, 2, 3):
         assert f"RUN {i} final dev: stale P=86.4% (19/22) R=65.5% (19/29) (tp=19 fp=3 fn=10)" in out
 
 
-@pytest.mark.parametrize("meta_path", METAS, ids=lambda p: p.name)
+def test_only_the_superseded_pr47_dev_runs_are_exempt_from_rescoring() -> None:
+    # The four earlier PR #47 measurements (old prompt; pre-round-2; pre-round-3 prompt; pre-round-4 fixture). Kept as the record
+    # Takahito's ruling A asked for ("7b2e5a7 is the old prompt's value"); a new exemption
+    # must be added here by name.
+    assert sorted(p.name for p in METAS if p not in RESCORABLE) == [
+        "dev-ept-7b2e5a7.meta.json",
+        "dev-eptcut-d4236a2.meta.json",
+        "dev-eptr2-1506a4a.meta.json",
+        "dev-eptr3-033d078.meta.json",
+    ]
+
+
+@pytest.mark.parametrize("meta_path", RESCORABLE, ids=lambda p: p.name)
 def test_cli_rescore_of_a_saved_run_reproduces_its_recorded_final_scores(meta_path: Path, capsys) -> None:
     # The pooled and per-run final-layer counts a meta records are what --rescore prints for its file.
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -126,7 +143,7 @@ def test_cli_rescore_refuses_a_gz_file_whose_case_moved_split(tmp_path: Path) ->
 
     path = _tampered(tmp_path, move)
     with pytest.raises(runs.RunsFileError, match=r"saved holdout, now dev"):
-        eval_cli.main(["--split", "dev", "--rescore", str(path)])
+        eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(path)])
 
 
 def test_cli_rescore_refuses_a_gz_file_with_inconsistent_provenance(tmp_path: Path) -> None:
@@ -140,11 +157,34 @@ def test_cli_rescore_refuses_a_gz_file_with_inconsistent_provenance(tmp_path: Pa
 
     path = _tampered(tmp_path, drop_method)
     with pytest.raises(runs.RunsFileError, match="method None"):
-        eval_cli.main(["--split", "dev", "--rescore", str(path)])
+        eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(path)])
 
 
 def test_cli_rescore_refuses_a_gz_name_that_is_not_gzip(tmp_path: Path) -> None:
     path = tmp_path / "plain.json.gz"
     path.write_bytes(gzip.decompress(BASELINE.read_bytes()))
     with pytest.raises(runs.RunsFileError, match="not a readable gzip file"):
-        eval_cli.main(["--split", "dev", "--rescore", str(path)])
+        eval_cli.main(["--split", "dev", *_case_args(BASELINE), "--rescore", str(path)])
+
+
+SUPERSEDED = [
+    p for p in METAS
+    if p not in RESCORABLE or "superseded" in json.loads(p.read_text(encoding="utf-8"))
+]
+
+
+@pytest.mark.parametrize("meta_path", SUPERSEDED, ids=lambda p: p.name)
+def test_a_superseded_run_says_so_and_points_at_the_current_run(meta_path: Path) -> None:
+    # PR #47 gate round 3, obj 2 / round 6 (advisory): lifecycle is read from the structured
+    # ``superseded`` field, not from wording in ``prompt`` or ``use``; it points through
+    # test_eval_dev01_subjects.SAVED, the one place that names the current run.
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert "tests/test_eval_dev01_subjects.py" in meta["superseded"]
+
+
+def test_the_current_dev_run_is_a_rescorable_saved_run() -> None:
+    from test_eval_dev01_subjects import SAVED
+
+    meta = RUNS_DIR / SAVED.name.replace(".json.gz", ".meta.json")
+    assert meta in RESCORABLE
+    assert "superseded" not in json.loads(meta.read_text(encoding="utf-8"))

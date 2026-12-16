@@ -206,6 +206,7 @@ def test_a_verdict_without_evidence_is_downgraded_to_unverifiable(conn, result: 
     got, method, evidence = _verdict(conn, claim)
     assert (got, method) == ("unverifiable", "llm")
     assert evidence["downgraded"] is True and evidence["fact_ids"] == []
+    assert evidence["downgrade_reason"] == "no_evidence"
     stats = _stats(conn, run)
     assert stats["llm_downgraded"] == 1 and stats["llm_unverifiable"] == 1
 
@@ -560,7 +561,8 @@ def test_open_signature_guard_touches_only_a_stale(result: str) -> None:
 def test_open_signature_guard_leaves_an_evidence_less_stale_to_the_hallucination_guard() -> None:
     judged = _judged([_schema(10)], [9999])
     assert judged.result == "unverifiable" and judged.evidence["fact_ids"] == []
-    assert judged.evidence["downgraded"] is True and "downgrade_reason" not in judged.evidence
+    # The hallucination guard's reason, not the open-signature guard's.
+    assert judged.evidence["downgraded"] is True and judged.evidence["downgrade_reason"] == "no_evidence"
 
 
 def test_open_signature_guard_is_written_and_counted_through_the_stage(conn) -> None:
@@ -638,6 +640,13 @@ def test_subject_tie_guard_keeps_an_exact_env_match() -> None:
     assert judged.result == "stale" and "downgraded" not in judged.evidence
 
 
+def test_subject_tie_guard_downgrades_a_shortened_env_name() -> None:
+    # The document's name shortened by the extractor matches no fact's env.
+    subject = {"polarity": "current", "env": "EXPORT_DIR"}
+    judged = _judged([_env_fact(10, "HARTMOSS_EXPORT_DIR")], [10], subject=subject)
+    assert judged.evidence["downgrade_reason"] == "subject_untied"
+
+
 def test_subject_tie_guard_does_not_normalise() -> None:
     subject = {"polarity": "current", "env": "ASHGROVE_SYNC_INTERVAL"}
     judged = _judged([_env_fact(10, "ashgrove_sync_interval")], [10], subject=subject)
@@ -702,3 +711,88 @@ def test_the_judge_prompt_requires_a_stale_fact_to_be_about_the_claims_subject()
     assert "Before answering `stale`, check what the contradicting fact is about." in prompt
     assert "another command for the same job" in prompt
     assert "Such a fact alone is not grounds for `stale`." in prompt
+
+
+# A `setting` subject (a settings field name as the document writes it) is tied only
+# through a settings_field fact whose `field` is exactly that name
+# (thread T-verimend-extractor-path-env-typing msg-779/781).
+
+
+def _field_fact(
+    fact_id: int, field: str, env: str, cls: str = "Settings", kind: str = "settings_field", default: str | None = None
+) -> FactDoc:
+    content = {"extractor": "config_keys", "kind": kind, "class": cls, "field": field, "env": env}
+    if default is not None:
+        content["default"] = default
+    return FactDoc(fact_id, "config", content)
+
+
+def test_subject_tie_guard_keeps_an_exact_setting_match() -> None:
+    subject = {"polarity": "current", "setting": "export_dir"}
+    judged = _judged([_field_fact(10, "export_dir", "HARTMOSS_EXPORT_DIR")], [10], subject=subject)
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+@pytest.mark.parametrize(
+    "cited",
+    [
+        _field_fact(10, "export_path", "HARTMOSS_EXPORT_PATH"),  # another field
+        _field_fact(10, "Export_Dir", "HARTMOSS_EXPORT_DIR"),  # a case variant: no normalising
+        _field_fact(10, "export_dir", "export_dir", kind="env_read"),  # not a settings_field
+        _env_fact(10, "export_dir"),  # an env equal to the name does not tie a setting
+    ],
+    ids=["other-field", "case-variant", "env-read", "env-equal"],
+)
+def test_subject_tie_guard_downgrades_a_setting_stale_citing_no_field_of_that_name(cited: FactDoc) -> None:
+    judged = _judged([cited], [10], subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgrade_reason"] == "subject_untied"
+
+
+@pytest.mark.parametrize("cited_ids", [[11], [10], [10, 11]], ids=["other-class", "own-class", "both"])
+def test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners(cited_ids: list[int]) -> None:
+    """ArchiveSettings.export_dir and BackupSettings.export_dir are both candidates: the field alone
+    names neither, so a stale on it is unverifiable, whichever of them it cites (PR #47 gate round 1, obj 2)."""
+    backup = _field_fact(11, "export_dir", "BACKUP_EXPORT_DIR", cls="BackupSettings")
+    archive = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="ArchiveSettings")
+    judged = _judged([archive, backup], cited_ids, subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgrade_reason"] == "subject_ambiguous"
+
+
+@pytest.mark.parametrize("cited_ids", [[11], [10], [10, 11]], ids=["other-module", "own-module", "both"])
+def test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name(cited_ids: list[int]) -> None:
+    """archive/settings.py Settings.export_dir and backup/settings.py Settings.export_dir: one class
+    name, two env prefixes. The field still names neither (PR #47 gate round 2, obj 1)."""
+    archive = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="Settings")
+    backup = _field_fact(11, "export_dir", "BACKUP_EXPORT_DIR", cls="Settings")
+    judged = _judged([archive, backup], cited_ids, subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgrade_reason"] == "subject_ambiguous"
+
+
+@pytest.mark.parametrize("cited_ids", [[11], [10], [10, 11]], ids=["other-default", "own-default", "both"])
+def test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_differ_only_in_default(cited_ids: list[int]) -> None:
+    """Two modules define Settings.export_dir with the same env and different defaults: a claim
+    about the default cannot tell which one it contradicts, so owner identity is the whole fact,
+    not (class, field, env) (PR #47 gate round 6, obj 2)."""
+    a = _field_fact(10, "export_dir", "PINE_EXPORT_DIR", cls="Settings", default="'var/pine/out'")
+    b = _field_fact(11, "export_dir", "PINE_EXPORT_DIR", cls="Settings", default="'var/pine/old'")
+    judged = _judged([a, b], cited_ids, subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "unverifiable"
+    assert judged.evidence["downgrade_reason"] == "subject_ambiguous"
+
+
+def test_subject_tie_guard_keeps_a_setting_stale_when_the_same_fact_appears_twice() -> None:
+    """Two candidates with identical content are one owner: nothing about them can mislead."""
+    a = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="Settings")
+    b = _field_fact(11, "export_dir", "ARCHIVE_EXPORT_DIR", cls="Settings")
+    judged = _judged([a, b], [11], subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "stale" and "downgraded" not in judged.evidence
+
+
+def test_subject_tie_guard_keeps_a_setting_stale_when_other_classes_have_other_fields() -> None:
+    own = _field_fact(10, "export_dir", "ARCHIVE_EXPORT_DIR", cls="ArchiveSettings")
+    other = _field_fact(11, "backup_dir", "BACKUP_BACKUP_DIR", cls="BackupSettings")
+    judged = _judged([own, other], [10], subject={"polarity": "current", "setting": "export_dir"})
+    assert judged.result == "stale" and "downgraded" not in judged.evidence

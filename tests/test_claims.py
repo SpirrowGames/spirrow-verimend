@@ -7,6 +7,7 @@ from verimend.claims import (
     CommandSubject,
     EnvParameterSubject,
     PortSubject,
+    SettingParameterSubject,
     SubjectError,
     ToolParameterSubject,
     parse_subject,
@@ -65,6 +66,10 @@ def test_types_without_a_model_are_not_validated() -> None:
         ("parameter", '{"polarity": "current", "tool": "t"}'),
         ("parameter", '{"polarity": "current", "tool": "t", "param": "p", "env": "E"}'),
         ("parameter", '{"polarity": "current", "env": ""}'),
+        ("parameter", '{"polarity": "current", "setting": "export_dir", "env": "HARTMOSS_EXPORT_DIR"}'),
+        ("parameter", '{"polarity": "current", "setting": "export_dir", "tool": "t", "param": "p"}'),
+        ("parameter", '{"polarity": "current", "setting": ""}'),
+        ("parameter", '{"polarity": "now", "setting": "export_dir"}'),
         ("command", '{"polarity": "current", "command": ""}'),
         ("command", '{"command": "x"}'),
     ],
@@ -72,3 +77,19 @@ def test_types_without_a_model_are_not_validated() -> None:
 def test_invalid_subjects_raise(claim_type, raw) -> None:
     with pytest.raises(SubjectError):
         parse_subject(claim_type, raw)
+
+
+@pytest.mark.parametrize(
+    ("raw", "cls"),
+    [
+        ('{"polarity": "current", "tool": "research", "param": "query"}', ToolParameterSubject),
+        ('{"polarity": "current", "env": "HARTMOSS_EXPORT_DIR"}', EnvParameterSubject),
+        ('{"polarity": "current", "setting": "export_dir"}', SettingParameterSubject),
+        ('{"polarity": "current", "setting": "ARCHIVE_ROOT"}', SettingParameterSubject),
+    ],
+)
+def test_the_parameter_adapter_takes_three_shapes(raw: str, cls: type) -> None:
+    subject = parse_subject("parameter", raw)
+    assert type(subject) is cls
+    # The name survives serialisation exactly, case included.
+    assert parse_subject("parameter", subject.model_dump_json()) == subject

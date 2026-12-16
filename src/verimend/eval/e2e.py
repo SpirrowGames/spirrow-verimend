@@ -98,10 +98,14 @@ def _predictions(conn: sqlite3.Connection, run_id: int, key_of: dict[int, str]) 
     nor ``llm`` raises ``ValueError`` and stops the measurement rather than be
     counted under a guessed origin
     (tests/test_eval_e2e.py::test_predictions_refuses_an_unexpected_verdict_method).
+    It also carries the claim's ``subject_json`` and the verdict evidence's
+    ``downgrade_reason`` (None when the evidence has none)
+    (tests/test_eval_e2e.py::test_predictions_carry_the_subject_and_the_downgrade_reason).
     """
     predictions = []
     for row in conn.execute(
-        "SELECT c.id AS claim_id, c.anchor_start, c.anchor_end, c.claim_type, v.id AS verdict_id, v.result, v.method,"
+        "SELECT c.id AS claim_id, c.anchor_start, c.anchor_end, c.claim_type, c.subject_json,"
+        " v.id AS verdict_id, v.result, v.method,"
         " v.evidence_json"
         " FROM claim AS c LEFT JOIN verdict AS v ON v.claim_id = c.id WHERE c.run_id = ? ORDER BY c.id",
         (run_id,),
@@ -118,6 +122,8 @@ def _predictions(conn: sqlite3.Connection, run_id: int, key_of: dict[int, str]) 
                 evidence_fact_keys=[key_of[i] for i in evidence.get("fact_ids", []) if i in key_of],
                 claim_id=row["claim_id"],
                 method=method,
+                subject_json=row["subject_json"],
+                downgrade_reason=evidence.get("downgrade_reason"),
             )
         )
     return predictions

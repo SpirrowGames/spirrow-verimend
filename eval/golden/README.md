@@ -58,7 +58,32 @@ Each entry in `claims` has the following fields:
 - `injected_invalid` is `[{anchor, claim_type, raw_subject_json, note}]`. Each entry is a raw `subject_json` that is broken or violates its schema. Oracle mode is the only thing that reads these. Each one must come back `unverifiable` and be counted in `invalid_subject`.
 
 Case ids begin with `ctl-` (no planted drift), `trap-` (traps the deterministic stage
-must not call stale), or `stale-` (planted drift).
+must not call stale), `stale-` (planted drift), or `dev-` (a dev case that mixes these
+to measure one extractor change).
+
+- `dev-01-env-paths` (thread `T-verimend-extractor-path-env-typing` msg-774/776/783/786/788/796/798, PR #47 gate rounds 2-4)
+  measures the `parameter` subject-naming rules for settings and tool parameters. Its
+  labels and `alt_types` were fixed before any run, without any model, and its
+  `settings_field` facts are what `config_keys` emits for the source in
+  `tests/test_golden_set.py::test_dev_env_paths_settings_facts_are_what_the_collector_emits`.
+  The case keeps its name; its four env-name claims (n1-n4) were removed with the
+  exact-env-naming rule (msg-796) and move to `T-verimend-env-checker-value-blind`.
+  Eight claims:
+  - s1, s2, s3 `stale`: `setting` subjects. s1 is round 5's prose shape; s2 is an uppercase
+    key introduced as a configuration key, whose `field` (`ARCHIVE_ROOT`) and `env`
+    (`QUILL_ARCHIVE_ROOT`) differ, so only a `setting` subject keeps the stale through F1;
+    s3 is the same with the key written in shell form (`export INDEX_ROOT=...`), where
+    what the source calls the name wins over its syntax (PR #47 gate round 2). s2 and s3
+    state their value as the key's default: an instruction to set a key only gives an
+    override, which may differ from the default without being stale (PR #47 gate round 4).
+  - xs1, x1 `unverifiable`: near names (`cache_path` against `cache_dir`,
+    `QUILL_BACKUP_DIR` against `QUILL_BACKUP_PATH`) with stale-looking values.
+  - t1 `unverifiable`: a tool flag, `{tool, param}` as written; t2 `unverifiable`: a named
+    MCP tool's non-flag parameter, `{tool, param}` by rule 3a, never `{setting}` (PR #47
+    gate round 3); u1 `unverifiable`: a path with no name tied to it, `path` with a null
+    subject.
+  Every saved repeat's subjects are checked against the gold subjects in
+  `tests/test_eval_dev01_subjects.py`, independently of scoring.
 
 Holdout cases are grouped by round, one prefix per round:
 
@@ -152,22 +177,53 @@ The scorer pairs on type, so a claim whose type the extractor could honestly cho
 either way must say so **before** a run, in `alt_types`. Deciding it after seeing a
 run would move the labels to the predictions (thread `T-verimend-stale-precision-to-90`
 msg-597/599: the holdout H04 claims, settings whose default is a path, were typed
-`path` while the extractor, following `extractor/prompt.md` line 17, typed them
-`parameter`).
+`path` while the extractor, following the prompt's rule "An environment variable
+assigned a file or directory path stays `parameter`…", typed them `parameter`).
 
 Check every claim's type against `src/verimend/extractor/prompt.md` when it is
-written. The prompt defines `port`, `parameter` and `command` by their subject
-rules (lines 15-19) and names the other five types without defining them (line 9).
-A claim gets an alternative type when the prompt has no rule choosing between two
-types that both fit it:
+written. The rules are cited here by their wording, not by line number, because
+line numbers move whenever the prompt gains a rule. The prompt defines `port`,
+`parameter` and `command` by its "Subject rules", and names the other five types
+in its `claim_type` line without defining them. A claim gets an alternative type
+when the prompt has no rule choosing between two types that both fit it:
 
-- **a variable or setting stated with a path value**: `parameter` (line 17) or
-  `path`. Line 18 settles the case of a port value (`port`) and of no value
-  (`parameter`), and nothing else.
+- **a variable or setting stated with a path value** is the one exception to that
+  rule, and it is a scoring tolerance, not an open choice. The prompt prescribes
+  `parameter` ("An environment variable assigned a file or directory path stays
+  `parameter`…; it is not `path`" and "A setting assigned a file or directory path
+  likewise stays `parameter`…"), so `claim_type` is `parameter` and the subject is
+  the `{env}` or `{setting}` the document writes. `alt_types: ["path"]` is still
+  written on such a claim: the frozen holdout labels (H04, msg-597/599) carry it,
+  and a new case carries it too so its type scoring stays comparable with theirs.
+  It says what the scorer accepts, not what the extractor should emit. The rule
+  "A variable assigned a port number … states which port is used" settles the case
+  of a port value (`port`, no alternative) and of no value (`parameter`).
 - **a literal that another type name denotes** carries the claim: a URL or a
   Markdown link (`link`), a file or directory path (`path`). For example a port
   claim stated as `http://localhost:8110` also fits `link`, and a Markdown link to a
   repository file also fits `path`.
+
+A `parameter` subject has one of three shapes: `{tool, param}`, `{env}` or
+`{setting}` (a settings field or configuration key as the document writes it, for
+example `export_dir`). The prompt's "Naming the subject of a `parameter`" rules
+choose it: for a setting or a tool parameter, "A written name comes first", the name
+is "the one the source explicitly ties to this claim's value", copied "character for
+character" (the prompt asks this of setting and tool names only: exact env naming
+waits for the value-aware env check, `T-verimend-env-checker-value-blind`), and the shape is
+chosen in the order "A flag or parameter of a named tool or command", then a name the
+source calls a setting, configuration key or settings field (whatever its syntax, a shell
+form included) (`{setting}`). A name the source does not call anything gets no shape
+from the naming rules: PR #47 gate round 6 removed the fallback that made a tied name not
+written all in uppercase a `{setting}`, because on a bare lowercase assignment
+(`export_dir=...`) the light-tier extractor gave `path` with a null subject in all 3 runs,
+so the rule was not followed. The naming rules never prescribe `{env}`: when a name is an environment
+variable is decided by the subject rules, as on `main`, and env names are not asked to be
+copied exactly. PR #47 gate round 5 removed the env classification rules rounds 2-4 had
+added (shell form and all-uppercase names to `{env}`), because an `{env}` subject reaches
+`_check_env`, which never compares values. When no name is tied to the value, "never
+invent one": a path value is then `path` with a null subject. A `{setting}` subject
+has no deterministic checker; F1 ties it only to a `settings_field` fact whose
+`field` is exactly that name.
 
 A rule in the prompt that picks one type leaves no alternative: `MAGICKIT_MCP_PORT=8118`
 is `port` only, and a variable named without a value is `parameter` only.

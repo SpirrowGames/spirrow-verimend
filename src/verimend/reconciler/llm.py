@@ -56,7 +56,15 @@ Per claim:
    types, a NULL subject and every result but ``stale`` are untouched
    (test_subject_tie_guard_ignores_another_claim_type,
    test_subject_tie_guard_ignores_a_parameter_claim_without_subject,
-   test_subject_tie_guard_touches_only_a_stale).
+   test_subject_tie_guard_touches_only_a_stale). A ``{setting}`` subject ties
+   only through a ``settings_field`` fact whose ``content.field`` equals it; and
+   when the candidate ``settings_field`` facts of that field differ in content
+   (each fact compared whole as canonical JSON, not by class name: two classes,
+   or two same-named classes with different env prefixes, are two owners),
+   its stale is downgraded with ``downgrade_reason =
+   "subject_ambiguous"`` (test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners,
+   test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name,
+   test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_differ_only_in_default).
 6. The verdict is written with ``method = llm`` and evidence
    ``{"judge": "llm", "tier", "fact_ids", "reason"[, "downgraded"][, "downgrade_reason"]}``,
    and committed per claim, so whatever stops the stage later keeps it.
@@ -104,7 +112,13 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import Any
 
-from verimend.claims import EnvParameterSubject, SubjectError, ToolParameterSubject, parse_subject
+from verimend.claims import (
+    EnvParameterSubject,
+    SettingParameterSubject,
+    SubjectError,
+    ToolParameterSubject,
+    parse_subject,
+)
 from verimend.collector.facts import canonical_json
 from verimend.extractor.client import LexoraClient, LLMClient
 from verimend.llm_policy import (
@@ -366,7 +380,11 @@ def _guard(parsed: dict[str, Any], candidates: Sequence[FactDoc], tier: str, cla
         log.warning("claim %s: %s without evidence, downgraded to unverifiable", claim_id, result)
         result = "unverifiable"
         evidence["downgraded"] = True
+        evidence["downgrade_reason"] = NO_EVIDENCE
     return Judgment(result, evidence)
+
+
+NO_EVIDENCE = "no_evidence"
 
 
 OPEN_PARAMETERS = "open_parameters"
@@ -404,13 +422,28 @@ SUBJECT_UNTIED = "subject_untied"
 
 
 def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequence[FactDoc]) -> Judgment:
-    """Downgrade a parameter stale none of whose cited facts names the claim's own tool or env.
+    """Downgrade a parameter stale none of whose cited facts names the claim's own tool, env or setting.
 
-    Applies to a ``parameter`` claim with a ``{tool, param}`` or ``{env}``
-    subject judged ``stale``. When no fact among its ``fact_ids`` has
-    ``content.tool == subject.tool`` (``content.env == subject.env`` for an env
-    subject), exactly, the verdict becomes ``unverifiable`` with
-    ``downgrade_reason = "subject_untied"``. Anything else is returned unchanged.
+    Applies to a ``parameter`` claim with a ``{tool, param}``, ``{env}`` or
+    ``{setting}`` subject judged ``stale``. When no fact among its ``fact_ids``
+    has ``content.tool == subject.tool`` (``content.env == subject.env`` for an
+    env subject; ``kind == "settings_field"`` and ``content.field ==
+    subject.setting`` for a setting subject), exactly, the verdict becomes
+    ``unverifiable`` with ``downgrade_reason = "subject_untied"``. Anything else
+    is returned unchanged.
+
+    A setting subject names a field, not its class or module. When the
+    candidate ``settings_field`` facts with that field name are more than one
+    distinct fact (the whole fact is compared: a different class, env or
+    default makes two, so two classes of the same name in different modules
+    count as two), the field
+    alone does not say which of them the claim is about, so a stale on it
+    becomes ``unverifiable`` with ``downgrade_reason = "subject_ambiguous"``
+    (tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_field_has_two_owners,
+    tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_share_a_class_name,
+    tests/test_reconciler_llm.py::test_subject_tie_guard_downgrades_a_setting_stale_whose_owners_differ_only_in_default);
+    one owner keeps it
+    (tests/test_reconciler_llm.py::test_subject_tie_guard_keeps_an_exact_setting_match).
     """
     if judgment.result != "stale" or claim.claim_type != "parameter":
         return judgment
@@ -422,16 +455,40 @@ def _subject_tie_guard(judgment: Judgment, claim: ClaimToJudge, candidates: Sequ
         field, name = "tool", subject.tool
     elif isinstance(subject, EnvParameterSubject):
         field, name = "env", subject.env
+    elif isinstance(subject, SettingParameterSubject):
+        field, name = "field", subject.setting
     else:
         return judgment
     by_id = {f.id: f for f in candidates}
     cited = [by_id[i] for i in judgment.evidence["fact_ids"]]
-    if not cited or any(f.content.get(field) == name for f in cited):
-        return judgment
-    log.warning(
-        "claim %s: stale cites no fact whose %s is %r, downgraded to unverifiable", claim.id, field, name,
-    )
-    return Judgment("unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": SUBJECT_UNTIED})
+    if cited and not any(_ties(f, field, name) for f in cited):
+        log.warning(
+            "claim %s: stale cites no fact whose %s is %r, downgraded to unverifiable", claim.id, field, name,
+        )
+        return Judgment("unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": SUBJECT_UNTIED})
+    if field == "field":
+        # Owners by the whole fact, not the class name: two ``Settings`` classes in
+        # different modules differ by env (prefix) or default (PR #47 gate round 2, obj 1).
+        owners = {canonical_json(f.content) for f in candidates if _ties(f, field, name)}
+        if len(owners) > 1:
+            log.warning(
+                "claim %s: setting %r is a field of %d distinct facts, stale downgraded to unverifiable",
+                claim.id, name, len(owners),
+            )
+            return Judgment(
+                "unverifiable", {**judgment.evidence, "downgraded": True, "downgrade_reason": SUBJECT_AMBIGUOUS}
+            )
+    return judgment
+
+
+SUBJECT_AMBIGUOUS = "subject_ambiguous"
+
+
+def _ties(fact: FactDoc, field: str, name: str) -> bool:
+    """``fact`` names ``name`` under ``field``, exactly; a setting only through a ``settings_field`` fact."""
+    if field == "field" and fact.content.get("kind") != "settings_field":
+        return False
+    return fact.content.get(field) == name
 
 
 def _incomplete_list_without(fact: FactDoc, subject: ToolParameterSubject) -> bool:

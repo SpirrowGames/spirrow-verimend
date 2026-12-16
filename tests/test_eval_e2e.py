@@ -221,20 +221,21 @@ def test_final_predictions_carry_the_claim_id_and_the_verdict_method() -> None:
     assert all(isinstance(p.claim_id, int) for p in result.final_predictions)
 
 
-def _bare_db(method: str | None):
+def _bare_db(method: str | None, evidence_json: str = "{}", subject_json: str | None = None):
     """claim / verdict tables without migration 0002's CHECK, so that an unexpected method can be stored."""
     import sqlite3
 
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.execute(
-        "CREATE TABLE claim (id INTEGER PRIMARY KEY, run_id INTEGER, anchor_start INTEGER, anchor_end INTEGER, claim_type TEXT)"
+        "CREATE TABLE claim (id INTEGER PRIMARY KEY, run_id INTEGER, anchor_start INTEGER, anchor_end INTEGER,"
+        " claim_type TEXT, subject_json TEXT)"
     )
     conn.execute(
         "CREATE TABLE verdict (id INTEGER PRIMARY KEY, claim_id INTEGER, result TEXT, method TEXT, evidence_json TEXT)"
     )
-    conn.execute("INSERT INTO claim VALUES (1, 1, 3, 3, 'port')")
-    conn.execute("INSERT INTO verdict VALUES (1, 1, 'stale', ?, '{}')", (method,))
+    conn.execute("INSERT INTO claim VALUES (1, 1, 3, 3, 'port', ?)", (subject_json,))
+    conn.execute("INSERT INTO verdict VALUES (1, 1, 'stale', ?, ?)", (method, evidence_json))
     return conn
 
 
@@ -252,3 +253,15 @@ def test_predictions_reads_the_two_known_methods(method) -> None:
 
     (p,) = _predictions(_bare_db(method), 1, {})
     assert (p.claim_id, p.method, p.source, p.result) == (1, method, method, "stale")
+
+
+def test_predictions_carry_the_subject_and_the_downgrade_reason() -> None:
+    from verimend.eval.e2e import _predictions
+
+    subject = '{"polarity": "current", "env": "PINE_EXPORT_DIR"}'
+    evidence = json.dumps({"judge": "llm", "fact_ids": [], "downgraded": True, "downgrade_reason": "subject_untied"})
+    (p,) = _predictions(_bare_db("llm", evidence, subject), 1, {})
+    assert (p.subject_json, p.downgrade_reason) == (subject, "subject_untied")
+    assert p.model_dump(mode="json")["downgrade_reason"] == "subject_untied"
+    (q,) = _predictions(_bare_db("llm", json.dumps({"judge": "llm", "fact_ids": []})), 1, {})
+    assert (q.subject_json, q.downgrade_reason) == (None, None)
