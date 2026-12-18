@@ -226,3 +226,16 @@ def test_env_single_is_verified_on_every_agreeing_hit_and_ignores_other_variable
 
 def test_env_single_with_no_hit_is_undecided() -> None:
     assert check_parameter(_single("a"), [_env_fact(1, "'a'", env="Y")]) is None
+
+
+def test_env_single_goes_to_the_judge_when_an_int_default_is_too_long_to_print() -> None:
+    # PR #49 gate round 1, obj 2: literal_eval accepts the hex literal, str() of the int
+    # raises ValueError under the decimal conversion limit; that defers, it does not abort.
+    import sys
+
+    limit = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(4300)
+    try:
+        assert check_parameter(_single("1"), [_env_fact(1, "0x" + "f" * 4000)]) is None
+    finally:
+        sys.set_int_max_str_digits(limit)

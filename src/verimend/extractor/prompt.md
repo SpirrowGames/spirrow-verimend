@@ -23,7 +23,7 @@ Subject rules:
 - An environment variable assigned a file or directory path stays `parameter` with `{"polarity": ..., "env": <VARIABLE_NAME>, "value_stated": "single", "value": <the path>}`; it is not `path`. A setting assigned a file or directory path likewise stays `parameter` with `{"polarity": ..., "setting": <name>}`.
 - `command`: `{"polarity": ..., "command": <the command as a user would type it>}`
 - every other `claim_type`: `subject` MUST be `null`.
-- No other keys. Integers are JSON numbers, not strings.
+- No other keys. Integers are JSON numbers, not strings, except an environment variable's `value`, which is always a JSON string or `null`: "`WORKERS` defaults to `4`" gives `"value_stated": "single", "value": "4"`.
 
 Naming the subject of a `parameter` that is a setting, a tool parameter or an environment variable:
 

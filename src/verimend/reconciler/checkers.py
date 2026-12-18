@@ -163,7 +163,7 @@ def _default_equals(content: dict[str, Any], value: str) -> bool:
 
     Exact comparison, nothing stripped or trimmed on either side. A ``str`` literal
     must equal ``value``; an ``int`` / ``float`` literal (not a bool) must have
-    ``str(literal) == value``. A missing key, a ``None`` default (a required read, a
+    ``str(literal) == value``. An int too long to convert to decimal, a missing key, a ``None`` default (a required read, a
     ``Field(...)`` without one), a source that is not a literal, or a literal of any
     other type is not equal: the default is unknown.
     """
@@ -177,7 +177,12 @@ def _default_equals(content: dict[str, Any], value: str) -> bool:
     if isinstance(literal, str):
         return literal == value
     if isinstance(literal, (int, float)) and not isinstance(literal, bool):
-        return str(literal) == value
+        try:
+            # An int past sys.get_int_max_str_digits() raises ValueError here
+            # (tests/test_reconciler_checkers.py::test_env_single_goes_to_the_judge_when_an_int_default_is_too_long_to_print).
+            return str(literal) == value
+        except ValueError:
+            return False
     return False
 
 

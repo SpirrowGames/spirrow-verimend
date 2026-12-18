@@ -90,6 +90,9 @@ to measure one extractor change).
   1-10 and 14-17, so n4's anchor moves from 17 to 14; the claims, subjects, labels, notes
   and facts are otherwise unchanged. They measure exact env naming (prompt naming rule 2).
   Their gold subjects are the legacy shape (no `value_stated`), which reads as `none`.
+  n2's note ("a swapped name would still verify") holds for that legacy name-only
+  subject; a `single` subject with swapped names keeps the other variable's value, so
+  its default no longer matches and the claim is deferred (PR #49 gate round 1).
 - `dev-03-env-values` (thread `T-verimend-env-checker-value-blind` msg-856/858/860)
   measures the env subject's `value_stated` / `value` and the value-aware `_check_env`.
   Labels were fixed before any run; its `env_read` facts are what `config_keys` emits

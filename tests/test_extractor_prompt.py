@@ -110,6 +110,14 @@ def test_the_shape_rules_give_tool_then_called_setting_only() -> None:
     assert "uppercase" not in _rules()["3"]
 
 
+def test_an_env_value_is_a_json_string_even_when_it_is_a_number() -> None:
+    """PR #49 gate round 1, obj 1: the integer rule would make ``"value": 4``, which the
+    strict subject rejects; an env ``value`` is exempt and the example shows ``"4"``."""
+    line = next(x for x in _subject_rules().splitlines() if "Integers are JSON numbers" in x)
+    assert "except an environment variable's `value`" in line
+    assert '"value": "4"' in line
+
+
 def test_the_naming_rules_prescribe_no_env_subject() -> None:
     """When a name is an environment variable stays as the subject rules say: the naming
     rules copy an env name exactly but never classify a name as ``env`` (shell form,
