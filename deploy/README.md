@@ -13,21 +13,13 @@ the deploy (see "After the first deploy").
 
 | What | Where | Owner / mode |
 |---|---|---|
-| live code + venv | `/opt/spirrow-verimend`: a symlink to the live release slot | root |
-| release slots | `/var/lib/spirrow-verimend-releases/{a,b}` (each a git checkout with `.venv/`, `config/targets.yaml`) | root 0755, read-only to `verimend` and to the deploy runner |
-| switch record, stage mark | `/var/lib/spirrow-verimend-releases/switch.json`, `staged.json` | root 0644 |
-| applier | `/usr/local/libexec/spirrow-verimend/apply` (a copy of `deploy/apply.py`) | root 0755 |
-| base of the per-build cache and home | `/var/cache/spirrow-verimend-build` (each build gets a fresh `build-<random>/` here, removed after it) | root 0755 |
-| DB snapshots | `/var/lib/spirrow-verimend/snapshots/` (written by `apply snapshot` as `verimend`) | `verimend` 0700 |
+| code + venv | `/opt/spirrow-verimend` (`.venv/`, `config/targets.yaml`) | root, read-only to `verimend` |
 | environment | `/etc/spirrow-verimend/verimend.env` (from `systemd/verimend.env.example`) | `root:verimend` 0640 |
 | state (DB, run lock, mend artefacts) | `/var/lib/spirrow-verimend/` (prepared by `install_state.py`, not `StateDirectory=`) | `verimend:verimend-lock` 0710 |
 | database (+ `-wal`, `-shm`) | `/var/lib/spirrow-verimend/verimend.sqlite3` | `verimend` 0600 (`UMask=0077` in both units) |
 | run lock | `/var/lib/spirrow-verimend/verimend.lock` (derived from the DB path, never configured) | `verimend:verimend-lock` 0640 |
 
-One system user, `verimend`, runs both units and every manual command
-(`verimend-build`, below, only builds a release; that build can run code from
-the release's build backends, which is why it is a separate user in a transient
-unit, but it never runs the deployed application). This is
+One system user, `verimend`, runs both units and every manual command. This is
 a requirement, not a convenience:
 
 - the run lock is per database and the run creates and takes it as `verimend`;
@@ -63,184 +55,6 @@ If the step is forgotten, the run creates the lock itself as
 `verimend:verimend` 0600 (`UMask=0077`); the runner gets EACCES and the deploy
 stops before switching a release. It fails closed, never silently unlocked.
 
-## Two release slots and the applier (M4 (b2-t-v))
-
-Design: spirrow-magickit/T-verimend-m4-b2t-deploy-target msg-2964..2981 and
-spirrow-verimend/T-verimend-m4-b2tv-applier msg-871..886. The Magickit deploy
-runner deploys Verimend by calling one fixed program as root,
-`/usr/local/libexec/spirrow-verimend/apply`, a copy of `deploy/apply.py` that
-a person installs. Nothing a deploy brings in is run as root: the runner
-never runs code from a release slot, and the build runs as `verimend-build`.
-The applier prints one JSON object (`"ok": true` and exit 0, or `"ok": false`
-with `error` / `detail` and exit 1); every decision stays with the runner.
-
-| Command | What it does |
-|---|---|
-| `check_config` | Both units: `FragmentPath` is `/etc/systemd/system/<unit>` and its bytes equal the live slot's `deploy/systemd/<unit>`; `DropInPaths`, `UnsetEnvironment`, `PassEnvironment` empty; no `VERIMEND_*` in `Environment`; `EnvironmentFiles`, `ExecStart`, `WorkingDirectory`, `User` the fixed values. The env file uses a restricted grammar (no backslash anywhere; every line blank, a comment starting at column 0, or a plain `KEY=VALUE` with no quote, no `export` and no leading whitespace) and has exactly one `VERIMEND_DB_PATH=/var/lib/spirrow-verimend/verimend.sqlite3`, and the lock derived from it is `/var/lib/spirrow-verimend/verimend.lock`. Needs no running process. |
-| `check_running --phase settled\|switched` | The record is in that phase; its `to_slot`, the symlink and the API's MainPID cwd are the same slot, that slot's `.git/HEAD` is `to_sha`, and the API's `VERIMEND_DB_PATH` is the fixed path. The runner passes `--phase settled` at its step 4 (before the snapshot) and `--phase switched` at step 12 (after the restart). |
-| `snapshot` | SQLite `.backup` of the DB, run as `verimend` through `runuser`. |
-| `stage --deploy\|--rollback <sha>` | Only from a `settled` record the symlink agrees with. Removes the stage mark, deletes and re-clones the standby slot, checks `<sha>` (`--deploy`: `origin/main`'s HEAD; `--rollback`: an ancestor of it), checks out detached, builds, copies the venv, writes the mark. |
-| `inspect [--live]` | For the slot the symlink points to (`--live`) or the other one (the standby), chosen from the symlink, not the record: `applied` (the DB's `schema_migration`, read by a fixed query run as `verimend`; root never opens the DB), `known` (the migration file names, read statically through no-follow directory descriptors; every `*.sql` entry must be a regular file), `check_ok`, `units_match` (the slot's units equal the installed ones), `head`, `staged_sha`. |
-| `switch <sha> --request-id <id>` | Only when the stage mark, the standby's HEAD and `<sha>` agree. Writes `switching`, repoints the symlink and fsyncs its directory, writes `switched`. |
-| `settle <sha> --request-id <id>` | Matches `switched`, the request id, `to_sha` and the symlink, and writes `settled`. No restart, no check. |
-| `init` | Once, by a person (below). |
-| `recover --to-live\|--revert` | By a person (below). |
-
-`check_ok` is true only when the migration directory exists, holds at least
-one `.sql`, every name matches `^\d{4}_[a-z0-9_]+\.sql$`, no version (or
-4-digit number) repeats, `.git/HEAD` is a detached sha, and `schema_migration`
-is not empty. The runner allows a switch only when `check_ok`,
-`applied == known` and `units_match` all hold.
-
-### The switch record
-
-`switch.json` is `{phase, from_slot, from_sha, to_slot, to_sha, request_id, by}`
-(`by`: `runner`, `recover` or `init`), written root 0644 to a tmp file and
-renamed. What `to_slot` / `to_sha` mean depends on the phase:
-
-| phase | `to_slot` and `to_sha` |
-|---|---|
-| `switching` | the slot about to be switched to; the symlink may or may not point there yet |
-| `switched` | where the symlink points; the API on it is not verified yet |
-| `settled` | the verified slot and sha the API runs |
-
-`stage` and the runner's first `check_running` accept only `settled`. Anything
-else means a deploy stopped part-way: the next deploy is refused until a
-person runs `recover`.
-
-### The build
-
-`stage` builds as the system user `verimend-build` (no group, no home, no
-access to the DB or the env file), in a transient unit:
-
-```sh
-systemd-run --wait --collect --unit=verimend-build-<random>.service --slice=system.slice \
-  -p User=verimend-build -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes \
-  -p PrivateTmp=yes -p "ReadWritePaths=<slot>/.venv <scratch>" \
-  -E UV_LINK_MODE=copy -E UV_PYTHON_DOWNLOADS=never -E UV_CACHE_DIR=<scratch>/cache -E HOME=<scratch> \
-  -- uv sync --locked --no-dev --python <INTERP>
-```
-
-- `<scratch>` is `/var/cache/spirrow-verimend-build/build-<random>`, created
-  by root (0700, owned by `verimend-build`) for this build only and removed
-  after it, whether it passed or not. Nothing a build writes outside `.venv`
-  reaches the next build, a rollback included; there is no persistent uv
-  cache. `stage` refuses when the base directory is not a real directory
-  owned by root and not writable by group or others.
-
-- The source tree is written by root (`git clone` and `checkout`) and is
-  read-only to the build. A write the build tries there is refused by
-  `ProtectSystem=strict`. The stage fails when the build exits non-zero, or
-  when the check after it fails: `git --no-optional-locks status --porcelain
-  --untracked-files=all --ignored` shows anything but `.venv/`, an owner or
-  mode in the work tree (without `.git` and `.venv`) differs from right after
-  the checkout, or anything under `.git` is not root-owned or is writable by
-  group or others.
-- The build has ended only when `systemd-run --wait` exits 0, the unit's
-  cgroup directory `/sys/fs/cgroup/system.slice/<unit>` is gone, and no
-  process has the build uid in `/proc/*/status`. **Supported hosts: cgroup v2,
-  unified hierarchy, mounted at `/sys/fs/cgroup`** (`stage` refuses otherwise).
-- Root then renames `.venv` to `.venv.build` and copies it into a new `.venv`
-  that only root wrote: directories 0755, regular files with mode `& 0755`
-  (no setuid / setgid, no group or other write), FIFOs, sockets and devices
-  refused. A descriptor the build kept open points at the old inodes only.
-- Symlinks are collected, classified by their text, created, then checked:
-  - an absolute link equal to `INTERP` is kept; no other absolute link may
-    point outside the venv;
-  - an absolute link of the form `<slot>/.venv/<link's directory>/<one name>`
-    becomes the relative link `<name>`; any other absolute link into the
-    venv is refused;
-  - a relative link may not contain `..`;
-  - every link is then followed one component at a time (no `realpath`, at
-    most 40 links) and must stay inside the venv and end on a file or a
-    directory, or end on `INTERP`.
-  Any refusal or error removes the new `.venv` and writes no stage mark.
-
-### Install the applier (and on every change to it)
-
-`INTERP` (`deploy/apply.py`) is the interpreter the build uses. Set it to this
-host's real interpreter file: a regular file, not a symlink, whose every
-ancestor is a real directory; all of them root-owned and not writable by group
-or others. Check with `namei -l <path>`; on Debian/Ubuntu `/usr/bin/python3` is
-a symlink, so name its target (e.g. `/usr/bin/python3.12`). `stage` checks
-this before every build. Also confirm `UV` (`/usr/local/bin/uv`).
-
-```sh
-sudo useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin verimend-build
-sudo install -d -m 0755 -o root -g root /var/cache/spirrow-verimend-build
-sudo install -d -m 0755 -o root -g root /usr/local/libexec/spirrow-verimend /var/lib/spirrow-verimend-releases
-sudo install -m 0755 -o root -g root deploy/apply.py /usr/local/libexec/spirrow-verimend/apply
-```
-
-Install it from a reviewed checkout of `main`, never from a release slot a
-deploy wrote. The runner calls it as
-`sudo -n /usr/bin/python3 -I /usr/local/libexec/spirrow-verimend/apply <command>`.
-
-### What the runner cannot deploy
-
-- A release with a pending migration (`applied != known`). There is no
-  procedure for it yet; it is designed in its own thread when one is needed.
-- A release that changes a unit file (`units_match` false). **This is not
-  supported yet**, by the runner or by hand: `check_config` requires the
-  installed units to equal the live slot's, and `inspect` requires them to
-  equal the candidate's, so no order of "install the units" and "deploy"
-  satisfies both. A procedure for it is designed in its own thread when one
-  is needed.
-
-### Moving to two slots, then `init` (once, by a person)
-
-1. Stop nothing yet. Clone the live code into slot `a` as root:
-   `sudo git clone https://github.com/SpirrowGames/spirrow-verimend.git /var/lib/spirrow-verimend-releases/a`,
-   `sudo git -C /var/lib/spirrow-verimend-releases/a checkout --detach <the sha /opt/spirrow-verimend runs>`,
-   `cd /var/lib/spirrow-verimend-releases/a && sudo uv sync --no-dev` (the same trust as today's install).
-2. Replace `/opt/spirrow-verimend` with the symlink:
-   `sudo mv /opt/spirrow-verimend /opt/spirrow-verimend.old && sudo ln -s /var/lib/spirrow-verimend-releases/a /opt/spirrow-verimend`,
-   then `sudo systemctl restart spirrow-verimend-api.service`.
-3. `sudo /usr/bin/python3 -I /usr/local/libexec/spirrow-verimend/apply init`.
-   Under the run lock, it refuses unless there is no `switch.json` yet,
-   `check_config` passes, the symlink points to a slot whose `.git/HEAD` is a
-   detached sha, the API runs in that slot with the fixed DB path, `/health`
-   answers, and `applied == known`. Then it writes the first `settled` record
-   (`by: init`, `from_*` and `request_id` null).
-
-   **`init` cannot tell a first move from a lost record.** If `switch.json`
-   disappears in operation, that is a fault to investigate; do not run `init`
-   to recreate it.
-4. Before the target is registered in Magickit: run
-   `apply stage --deploy <origin/main's HEAD>` and then `apply inspect` once by
-   hand. They touch only the standby slot (the DB is read as `verimend`, nothing
-   switches) and show that the real uv build, the copy, the link rules and the
-   source-tree check pass on this host. If they do not, fix the cause before
-   registering. Also confirm the deploy runner's user can read
-   `/opt/spirrow-verimend/.git/HEAD` in both slots.
-5. Remove `/opt/spirrow-verimend.old` once satisfied.
-
-### Recover (by a person, under the run lock)
-
-When a deploy stops part-way the record is `switching` or `switched` and every
-later deploy is refused. Recovering changes the live service: it is a
-production operation a person performs, under the same approval as a deploy
-(ADR-2026-10-22-24). Both modes run `check_config` before changing anything;
-after the change they restart the API and write `settled` only when `/health`,
-the slot's HEAD, `check_running` and the schema (`applied` unchanged and
-`== known`) all pass. A failure before the change leaves the record and the
-symlink untouched; a failure after it leaves `switched` pointing at the target,
-and the next deploy stays refused until a recover succeeds.
-
-- `apply recover --to-live` -- keep what the symlink points at. Only when the
-  symlink points at `to_slot` and its HEAD is `to_sha`; a `switching` record
-  becomes `switched` with every other field (`by`, `request_id`) kept.
-  Otherwise it refuses and says to use `--revert`.
-- `apply recover --revert` -- go back. For a `by: runner` record the target is
-  `from_slot`; the record is rewritten with the from/to pairs swapped,
-  `request_id: null`, `by: recover`. For a `by: recover` record (a revert that
-  stopped part-way) the target is `to_slot` and the record is not rewritten,
-  so running it again never turns back to the release that failed. Before
-  changing anything it checks the target's HEAD, `applied == known` and that
-  its units equal the installed ones. It works with the API stopped.
-
-A `settled` record is refused by both modes: there is nothing to recover.
-
 ## Units
 
 - `spirrow-verimend-api.service` -- `verimend serve` on 127.0.0.1:8118, always
@@ -259,12 +73,8 @@ Logs go to journald: `journalctl -u spirrow-verimend -u spirrow-verimend-api`.
 sudo useradd --system --home-dir /var/lib/spirrow-verimend --no-create-home --shell /usr/sbin/nologin verimend
 sudo groupadd --system verimend-lock
 sudo usermod -aG verimend-lock <deploy-runner-user>   # the Magickit deploy runner's user, and nobody else
-sudo install -d -m 0755 -o root -g root /var/lib/spirrow-verimend-releases
-sudo git clone https://github.com/SpirrowGames/spirrow-verimend.git /var/lib/spirrow-verimend-releases/a
-sudo git -C /var/lib/spirrow-verimend-releases/a checkout --detach origin/main
-cd /var/lib/spirrow-verimend-releases/a && sudo uv sync --no-dev
-sudo ln -s /var/lib/spirrow-verimend-releases/a /opt/spirrow-verimend
-cd /opt/spirrow-verimend
+sudo git clone https://github.com/SpirrowGames/spirrow-verimend.git /opt/spirrow-verimend
+cd /opt/spirrow-verimend && sudo uv sync --no-dev
 sudo /usr/bin/python3 -I deploy/install_state.py   # /var/lib/spirrow-verimend verimend verimend-lock
 sudo install -d -m 0750 -o root -g verimend /etc/spirrow-verimend
 sudo install -m 0640 -o root -g verimend deploy/systemd/verimend.env.example /etc/spirrow-verimend/verimend.env
@@ -275,10 +85,6 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now spirrow-verimend-api.service
 # Do NOT enable spirrow-verimend.timer here (see below).
 ```
-
-Then install the applier and run `init` ("Two release slots and the applier"
-above). A host installed before the two slots moves with "Moving to two
-slots".
 
 On a host that already has `/var/lib/spirrow-verimend` (installed with the
 earlier `StateDirectory=` units), apply the same step: install the new unit
