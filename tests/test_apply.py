@@ -1355,7 +1355,7 @@ def test_applied_migrations_runs_as_the_run_user_and_root_never_opens_the_db(fh:
     assert r["check_ok"] and r["applied"] == [v for v, _ in migrate._available()]
     call = next(c for c in fh.calls if c[0] == "runuser")
     assert call[:6] == ["runuser", "-u", "verimend", "--", fh.host.interp, "-I"]
-    assert call[-1] == fh.host.db_path
+    assert call[-3] == fh.host.db_path
 
 
 @pytest.mark.parametrize(
