@@ -373,8 +373,8 @@ class FakeHost:
         self.restart_rc = 0
         self.health_ok = True
         self.runuser_answer: str | None = None  # set: runuser prints this instead of running
-        self.fsyncs: list[tuple[str, str | None]] = []  # (directory, record phase at that moment)
-        self.fsync_fail = 0  # > 0: the next fsyncs of the live link's directory fail
+        self.fsyncs: list[tuple[str, str | None]] = []  # (dir, phase)
+        self.fsync_fail = 0  # > 0: fail the live link dir's next fsyncs
         for unit in ap.UNITS:
             shutil.copy(UNIT_SRC / unit, self.unit_dir / unit)
         migrate.migrate(self.db)
@@ -480,7 +480,7 @@ class FakeHost:
         if argv[0] == "runuser":
             if self.runuser_answer is not None:
                 return subprocess.CompletedProcess(argv, 0, self.runuser_answer, "")
-            return ap._run([sys.executable, *argv[5:]], **kw)  # the real bounded reader when limit= is set
+            return ap._run([sys.executable, *argv[5:]], **kw)
         return subprocess.run(argv, capture_output=True, text=True, check=False, **kw)
 
 
@@ -1075,7 +1075,7 @@ def staged(fh: FakeHost, monkeypatch):
     """A settled record on a, an origin, and a working fake build."""
     _settled_on_a(fh)
     first, head = _origin(fh)
-    monkeypatch.setattr(ap, "check_interp", lambda host: None)  # INTERP has its own tests above
+    monkeypatch.setattr(ap, "check_interp", lambda host: None)
     fh.build = _uv_build(fh)
     return fh, first, head
 
@@ -1305,7 +1305,7 @@ def test_units_match_does_not_follow_a_release_directory_symlink(fh: FakeHost, w
         os.symlink(str(fh.unit_dir), fh.tmp / "fake-deploy" / "systemd")
         os.symlink(str(fh.tmp / "fake-deploy"), d / "deploy")
     else:
-        os.symlink(str(fh.unit_dir), d / "deploy" / "systemd")  # the installed units themselves
+        os.symlink(str(fh.unit_dir), d / "deploy" / "systemd")
     r = ap.inspect(fh.host, live=False)
     assert not r["units_match"] and r["units_differ"] == list(ap.UNITS)
 

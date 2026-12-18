@@ -641,7 +641,7 @@ def applied_migrations(host: Host) -> tuple[bool, list[str], list[str]]:
                    str(_APPLIED_MAX_ROWS), str(_APPLIED_MAX_LEN)], limit=_APPLIED_MAX_BYTES)
     if cp.returncode != 0:
         return False, [], [f"db: query exit {cp.returncode} {cp.stderr.strip()[-300:]}".rstrip()]
-    if len(cp.stdout) > _APPLIED_MAX_BYTES:  # a host.run that ignored the limit
+    if len(cp.stdout) > _APPLIED_MAX_BYTES:
         return False, [], ["db: answer too large"]
     try:
         rows = json.loads(cp.stdout)
