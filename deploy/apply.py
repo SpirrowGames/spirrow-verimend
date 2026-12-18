@@ -775,7 +775,8 @@ def resolve_in_venv(root: str, link_rel: str, interp: str) -> str:
 
 
 def copy_venv(src: str, dst: str, venv_abs: str, interp: str, root_uid: int,
-              hook: Callable[[str], None] = lambda step: None) -> None:
+              hook: Callable[[str], None] = lambda step: None,
+              order: Callable[[list], list] | None = None) -> None:
     """Copy ``src`` (the build's venv) into a new ``dst`` that only root wrote.
 
     1. Directories (0755) and regular files (mode ``& 0o755``: no setuid,
@@ -796,7 +797,8 @@ def copy_venv(src: str, dst: str, venv_abs: str, interp: str, root_uid: int,
 
         def walk(rel: str) -> None:
             with os.scandir(os.path.join(src, rel) if rel else src) as it:
-                entries = sorted(it, key=lambda e: e.name)
+                entries = list(it)
+            entries = order(entries) if order else sorted(entries, key=lambda e: e.name)
             for e in entries:
                 hook(f"walk:{rel}")
                 r = f"{rel}/{e.name}" if rel else e.name
@@ -814,6 +816,8 @@ def copy_venv(src: str, dst: str, venv_abs: str, interp: str, root_uid: int,
 
         walk("")
         hook("links")
+        if order:
+            links = order(links)
         made = [(rel, classify_link(value, rel, venv_abs, interp)) for rel, value in links]
         for rel, value in made:
             os.symlink(value, os.path.join(dst, rel))
@@ -863,14 +867,8 @@ def _rmtree(path: str) -> None:
         shutil.rmtree(path)
 
 
-def stage(host: Host, sha: str, mode: str) -> dict:
-    """Rebuild the standby slot at ``sha`` and mark it staged.
-
-    ``--deploy``: ``sha`` is ``origin/main``'s HEAD. ``--rollback``: ``sha`` is
-    an ancestor of ``origin/main`` (the runner names it from its own record).
-    """
-    if not SHA_RE.match(sha):
-        raise Refused("bad_sha", sha)
+def standby_slot(host: Host) -> str:
+    """The slot ``stage`` may rebuild: only from a ``settled`` record the symlink agrees with."""
     rec = read_record(host)
     if rec is None:
         raise Refused("no_record", host.switch_json)
@@ -879,9 +877,21 @@ def stage(host: Host, sha: str, mode: str) -> dict:
     if live_slot(host) != rec["to_slot"]:
         raise Refused("record_link_mismatch", f"record to_slot {rec['to_slot']}, link {live_slot(host)}")
     slot = _other(rec["to_slot"])
-    slot_dir = host.slot_path(slot)
-    if os.path.realpath(slot_dir) == os.path.realpath(host.live_link):
+    if os.path.realpath(host.slot_path(slot)) == os.path.realpath(host.live_link):
         raise Refused("standby_is_live", slot)
+    return slot
+
+
+def stage(host: Host, sha: str, mode: str) -> dict:
+    """Rebuild the standby slot at ``sha`` and mark it staged.
+
+    ``--deploy``: ``sha`` is ``origin/main``'s HEAD. ``--rollback``: ``sha`` is
+    an ancestor of ``origin/main`` (the runner names it from its own record).
+    """
+    if not SHA_RE.match(sha):
+        raise Refused("bad_sha", sha)
+    slot = standby_slot(host)
+    slot_dir = host.slot_path(slot)
 
     try:
         os.unlink(host.staged_json)
