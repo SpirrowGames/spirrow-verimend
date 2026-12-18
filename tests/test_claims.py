@@ -93,3 +93,57 @@ def test_the_parameter_adapter_takes_three_shapes(raw: str, cls: type) -> None:
     assert type(subject) is cls
     # The name survives serialisation exactly, case included.
     assert parse_subject("parameter", subject.model_dump_json()) == subject
+
+
+# --- env value (thread T-verimend-env-checker-value-blind msg-858/860, gate msg-861) -------
+
+
+def _env(raw: str) -> EnvParameterSubject:
+    subject = parse_subject("parameter", raw)
+    assert type(subject) is EnvParameterSubject
+    return subject
+
+
+def test_a_legacy_env_subject_without_either_key_reads_as_none() -> None:
+    subject = _env('{"polarity": "current", "env": "X"}')
+    assert (subject.value_stated, subject.value) == ("none", None)
+
+
+def test_an_explicit_null_value_without_value_stated_reads_as_none() -> None:
+    # A missing key and an explicit null are the same (gate msg-861).
+    subject = _env('{"polarity": "current", "env": "X", "value": null}')
+    assert (subject.value_stated, subject.value) == ("none", None)
+
+
+@pytest.mark.parametrize("value_stated", ["none", "other"])
+def test_none_and_other_carry_an_explicit_null_value(value_stated: str) -> None:
+    subject = _env(f'{{"polarity": "current", "env": "X", "value_stated": "{value_stated}", "value": null}}')
+    assert (subject.value_stated, subject.value) == (value_stated, None)
+
+
+@pytest.mark.parametrize("value", ["var/pine/out", "", " abc ", '"abc"', "`abc`"])
+def test_single_keeps_its_string_value_exactly(value: str) -> None:
+    import json
+
+    raw = json.dumps({"polarity": "current", "env": "X", "value_stated": "single", "value": value})
+    assert _env(raw).value == value
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        # A string value (the empty string included) without value_stated is rejected.
+        '{"polarity": "current", "env": "X", "value": "var/pine/out"}',
+        '{"polarity": "current", "env": "X", "value": ""}',
+        '{"polarity": "current", "env": "X", "value_stated": "none", "value": "x"}',
+        '{"polarity": "current", "env": "X", "value_stated": "other", "value": ""}',
+        # single needs a string.
+        '{"polarity": "current", "env": "X", "value_stated": "single"}',
+        '{"polarity": "current", "env": "X", "value_stated": "single", "value": null}',
+        '{"polarity": "current", "env": "X", "value_stated": "single", "value": 8080}',  # strict
+        '{"polarity": "current", "env": "X", "value_stated": "many", "value": null}',
+    ],
+)
+def test_value_and_value_stated_must_agree(raw: str) -> None:
+    with pytest.raises(SubjectError):
+        parse_subject("parameter", raw)

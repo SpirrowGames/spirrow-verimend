@@ -17,6 +17,7 @@ facts are incomplete about the subject, the answer is ``None``.
 
 from __future__ import annotations
 
+import ast
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -125,15 +126,59 @@ def _check_tool_parameter(subject: ToolParameterSubject, facts: Sequence[FactRow
 
 
 def _check_env(subject: EnvParameterSubject, facts: Sequence[FactRow]) -> Decision | None:
-    """verified when the variable is read; never stale.
+    """Never stale. What can verify depends on ``subject.value_stated``
+    (thread T-verimend-env-checker-value-blind msg-858/860).
 
-    ``config_keys`` cannot see keys built at runtime, so an unread variable is
-    not proof the documentation is wrong.
+    The hits are the ``config_keys`` facts whose ``env`` is the subject's:
+    ``env_read`` and ``settings_field`` alike. No hit gives None: ``config_keys``
+    cannot see keys built at runtime, so an unread variable is not proof the
+    documentation is wrong.
+
+    - ``none`` (the claim only names the variable): verified because it is read.
+    - ``other`` (alternatives, a range, a format): None, for the judge.
+    - ``single``: verified with ``match="value"`` only when every hit has a
+      literal default equal to ``subject.value`` -- see ``_default_equals``.
+      Anything else is None, a mismatch included: the subject cannot tell "defaults
+      to Y" from "set it to Y", so a differing default does not contradict it here.
     """
     hits = [f for f in facts if f.extractor == "config_keys" and f.content.get("env") == subject.env]
     if not hits:
         return None
-    return Decision("verified", _ids(hits), f"environment variable {subject.env!r} is read")
+    if subject.value_stated == "none":
+        return Decision("verified", _ids(hits), f"environment variable {subject.env!r} is read")
+    if subject.value_stated != "single" or subject.value is None:
+        return None
+    if not all(_default_equals(f.content, subject.value) for f in hits):
+        return None
+    return Decision(
+        "verified",
+        _ids(hits),
+        f"environment variable {subject.env!r} is read with default {subject.value!r}",
+        match="value",
+    )
+
+
+def _default_equals(content: dict[str, Any], value: str) -> bool:
+    """Whether a fact's ``default`` (the source text of a Python literal) is ``value``.
+
+    Exact comparison, nothing stripped or trimmed on either side. A ``str`` literal
+    must equal ``value``; an ``int`` / ``float`` literal (not a bool) must have
+    ``str(literal) == value``. A missing key, a ``None`` default (a required read, a
+    ``Field(...)`` without one), a source that is not a literal, or a literal of any
+    other type is not equal: the default is unknown.
+    """
+    source = content.get("default")
+    if not isinstance(source, str):
+        return False
+    try:
+        literal = ast.literal_eval(source)
+    except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+        return False
+    if isinstance(literal, str):
+        return literal == value
+    if isinstance(literal, (int, float)) and not isinstance(literal, bool):
+        return str(literal) == value
+    return False
 
 
 def check_command(subject: CommandSubject, facts: Sequence[FactRow]) -> Decision | None:

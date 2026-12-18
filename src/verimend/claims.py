@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 # Mirrors the CHECK constraint on claim.claim_type (migration 0002).
 ClaimType = Literal["link", "version", "command", "parameter", "port", "path", "behavior", "architecture"]
@@ -54,8 +54,39 @@ class ToolParameterSubject(_Subject):
     param: NonEmpty
 
 
+ValueStated = Literal["none", "single", "other"]
+
+
 class EnvParameterSubject(_Subject):
+    """An environment variable, and what the claim says about its value
+    (thread T-verimend-env-checker-value-blind msg-858/860).
+
+    ``value_stated``:
+
+    ``none``    the claim only names the variable or describes its role; ``value`` is None
+    ``single``  the claim states exactly one value the variable has or defaults to;
+                ``value`` is that value as the document writes it, with only the outer
+                Markdown or prose delimiters removed (by the extractor, never here or in
+                the checker). It is a ``str`` and may be ``""``.
+    ``other``   the claim says something about the values that is not one value
+                (alternatives, a range, a format, a unit); ``value`` is None
+
+    Both keys are optional so that rows stored before they existed, which carry
+    neither, still validate and read as ``none``. A missing ``value`` and an explicit
+    ``null`` are the same; ``""`` is a value.
+    """
+
     env: NonEmpty
+    value_stated: ValueStated = "none"
+    value: str | None = None
+
+    @model_validator(mode="after")
+    def _value_matches_value_stated(self) -> "EnvParameterSubject":
+        if self.value_stated == "single" and self.value is None:
+            raise ValueError("value_stated 'single' needs a string value")
+        if self.value_stated != "single" and self.value is not None:
+            raise ValueError(f"value_stated {self.value_stated!r} needs value null")
+        return self
 
 
 class SettingParameterSubject(_Subject):

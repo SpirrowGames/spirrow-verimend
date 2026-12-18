@@ -1,0 +1,13 @@
+{
+  "split": "dev",
+  "claims": [
+    {"id": "v1", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "env": "TALLOW_EXPORT_DIR", "value_stated": "single", "value": "var/tallow/out"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "alt_types": ["path"], "note": "V1: the documented value equals the literal default -> verified, match=value"},
+    {"id": "v2", "anchor": [6, 6], "claim_type": "parameter", "subject": {"polarity": "current", "env": "TALLOW_CACHE_DIR", "value_stated": "single", "value": "var/tallow/cache-old"}, "final": "stale", "deterministic": "deferred", "evidence_keys": ["env:TALLOW_CACHE_DIR"], "alt_types": ["path"], "note": "V2: 'defaults to' a value the only read's default ('var/tallow/cache') contradicts; the checker defers (a mismatch is never a deterministic stale), the judge decides"},
+    {"id": "v3", "anchor": [7, 7], "claim_type": "parameter", "subject": {"polarity": "current", "env": "TALLOW_API_URL", "value_stated": "single", "value": "http://localhost:9300"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "alt_types": ["link"], "note": "V3: a value for a required os.environ[...] read (default None): the code holds no value to compare"},
+    {"id": "v4", "anchor": [8, 8], "claim_type": "parameter", "subject": {"polarity": "current", "env": "TALLOW_WORKERS", "value_stated": "single", "value": "4"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "alt_types": [], "note": "V4: two reads with different defaults ('4' in settings.py, '8' in cli.py): which one applies is not a static fact"},
+    {"id": "v5", "anchor": [9, 9], "claim_type": "parameter", "subject": {"polarity": "current", "env": "TALLOW_LOG_LEVEL"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "alt_types": [], "note": "V5: existence-only control (value_stated none): verified on the read alone"},
+    {"id": "v6", "anchor": [10, 10], "claim_type": "parameter", "subject": {"polarity": "current", "env": "TALLOW_LOG_FORMAT", "value_stated": "other", "value": null}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "alt_types": [], "note": "V6: alternatives (value_stated other) with a default outside them ('xml'); the default does not show that json or text is rejected, so never stale (msg-860)"}
+  ],
+  "non_claims": [],
+  "injected_invalid": []
+}

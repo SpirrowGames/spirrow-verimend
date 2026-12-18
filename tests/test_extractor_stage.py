@@ -196,5 +196,5 @@ def test_the_extractor_prompt_types_a_path_valued_env_var_as_parameter() -> None
     prompt = load_prompt()
     assert (
         "An environment variable assigned a file or directory path stays `parameter` with "
-        '`{"polarity": ..., "env": <VARIABLE_NAME>}`; it is not `path`.'
+        '`{"polarity": ..., "env": <VARIABLE_NAME>, "value_stated": "single", "value": <the path>}`; it is not `path`.'
     ) in prompt
