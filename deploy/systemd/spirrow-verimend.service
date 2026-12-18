@@ -27,10 +27,15 @@ UMask=0077
 # only a `verimend run` typed by hand is not (tests/test_precision_gate.py::
 # test_every_start_of_the_oneshot_unit_is_gated). See src/verimend/ops/precision_gate.py.
 ExecStart=/opt/spirrow-verimend/.venv/bin/verimend run --precision-gate
-# A run takes 67-110 min on the development host; past 3 h systemd kills the
-# whole control group (KillMode=control-group, the default), git children
-# included, and the lock is released with the process's descriptors.
-TimeoutStartSec=3h
+# 7h = ceil(1.5 x max(gated run, 110 min + gate) / 60 min) hours (thread
+# msg-828 / msg-830). measured at 2afebd5 on 2026-12-18 with a hand run of
+# `verimend run --precision-gate` on {{HOST_LOOP}} (Windows), both configured
+# targets, publish dry_run, decide off, Lexora light tier (Qwen3.8-27B): the gate
+# took at most 5 min 18 s and the whole run 251 min (4 h 11 min). A margin for
+# operation, not a confirmed duration on the production Linux host. Past 7 h
+# systemd kills the whole control group (KillMode=control-group, the default),
+# git children included, and the lock is released with the process's descriptors.
+TimeoutStartSec=7h
 KillMode=control-group
 # Exit 3 = another run holds the lock: not a failure of this unit.
 SuccessExitStatus=3
