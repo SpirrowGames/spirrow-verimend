@@ -128,6 +128,24 @@ def _build_uid() -> int:
     return pwd.getpwnam(BUILD_USER).pw_uid
 
 
+def _write_all(fd: int, data: bytes) -> None:
+    """Write every byte of ``data`` to ``fd`` or raise; a short write is retried."""
+    view = memoryview(data)
+    while view:
+        n = os.write(fd, view)
+        if n <= 0:
+            raise OSError(5, "write wrote nothing")
+        view = view[n:]
+
+
+def _fsync_dir(path: str) -> None:
+    dfd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(dfd)
+    finally:
+        os.close(dfd)
+
+
 @dataclass
 class Host:
     releases: str = RELEASES
@@ -151,6 +169,7 @@ class Host:
     sleep: Callable[[float], None] = time.sleep
     # Test hooks: called with a step name; raising there simulates a crash.
     hook: Callable[[str], None] = lambda step: None
+    fsync_dir: Callable[[str], None] = _fsync_dir
 
     @property
     def switch_json(self) -> str:
@@ -177,16 +196,12 @@ def _write_json_atomic(path: str, obj: dict) -> None:
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644)
     try:
         os.fchmod(fd, 0o644)
-        os.write(fd, (json.dumps(obj, sort_keys=True) + "\n").encode())
+        _write_all(fd, (json.dumps(obj, sort_keys=True) + "\n").encode())
         os.fsync(fd)
     finally:
         os.close(fd)
     os.replace(tmp, path)
-    dfd = os.open(os.path.dirname(path), os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(dfd)
-    finally:
-        os.close(dfd)
+    _fsync_dir(os.path.dirname(path))
 
 
 _RECORD_KEYS = {"phase", "from_slot", "from_sha", "to_slot", "to_sha", "request_id", "by"}
@@ -232,10 +247,15 @@ def live_slot(host: Host) -> str:
 
 
 def point_live_link(host: Host, slot: str) -> None:
-    """Point the live symlink at ``slot`` atomically (a new link renamed over it)."""
+    """Point the live symlink at ``slot`` atomically (a new link renamed over it).
+
+    The link's directory is fsynced before returning, so a record written
+    after this call never reaches the disk ahead of the link it describes.
+    """
     tmp = f"{host.live_link}.tmp.{os.getpid()}"
     os.symlink(host.slot_path(slot), tmp)
     os.replace(tmp, host.live_link)
+    host.fsync_dir(os.path.dirname(host.live_link))
 
 
 def read_head(host: Host, slot: str) -> str:
@@ -314,8 +334,33 @@ def _parse_exec(value: str) -> tuple[str, str]:
     return fields["path"], fields["argv[]"]
 
 
-def _read_bytes(path: str) -> bytes:
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+_NOFOLLOW_DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC if os.name != "nt" else 0
+
+
+def _open_dir(root: str, rel: str) -> int:
+    """A descriptor of ``root/rel``, every component of ``rel`` opened without following a symlink.
+
+    ``root`` itself is a path root owns (a slot directory or the unit
+    directory); ``rel`` comes from the release, so a symlink at any of its
+    components fails with ``ELOOP`` / ``ENOTDIR`` instead of being followed.
+    """
+    fd = os.open(root, _NOFOLLOW_DIR)
+    try:
+        for comp in [c for c in rel.split("/") if c]:
+            if comp in (".", ".."):
+                raise OSError(22, f"{rel}: not a plain relative path")
+            nfd = os.open(comp, _NOFOLLOW_DIR, dir_fd=fd)
+            os.close(fd)
+            fd = nfd
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _read_bytes(path: str, dir_fd: int | None = None) -> bytes:
+    """A regular file's bytes; the last component is not followed."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=dir_fd)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise Refused("unit_mismatch", f"{path}: not a regular file")
@@ -327,18 +372,30 @@ def _read_bytes(path: str) -> bytes:
         os.close(fd)
 
 
+def _read_release_file(slot_dir: str, rel_dir: str, name: str) -> bytes:
+    """``slot_dir/rel_dir/name`` with no symlink followed anywhere below ``slot_dir``."""
+    dfd = _open_dir(slot_dir, rel_dir)
+    try:
+        return _read_bytes(name, dir_fd=dfd)
+    finally:
+        os.close(dfd)
+
+
 def units_match(host: Host, slot: str) -> list[str]:
     """The units in ``slot`` that differ from the installed ones (empty = all equal)."""
     bad = []
     for unit in UNITS:
         try:
-            same = _read_bytes(os.path.join(host.unit_dir, unit)) == _read_bytes(
-                os.path.join(host.slot_path(slot), "deploy", "systemd", unit))
+            same = _read_bytes(os.path.join(host.unit_dir, unit)) == _read_release_file(
+                host.slot_path(slot), "deploy/systemd", unit)
         except (OSError, Refused):
             same = False
         if not same:
             bad.append(unit)
     return bad
+
+
+_ENV_LINE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=[^\"'\s]*(?:[ \t]+[^\"'\s]+)*$")
 
 
 def env_db_path(host: Host) -> str:
@@ -347,13 +404,21 @@ def env_db_path(host: Host) -> str:
         text = Path(host.env_file).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise Refused("env_unreadable", f"{host.env_file}: {exc}") from exc
+    # A deliberately small grammar, so what is read here is what systemd's
+    # EnvironmentFile= applies: no backslash anywhere (no continuation), and
+    # every other line is blank, a comment starting at column 0, or a plain
+    # KEY=VALUE with no quote and no leading whitespace.
+    if "\\" in text:
+        raise Refused("env_grammar", f"{host.env_file}: a backslash (continuation or escape)")
     values = []
-    for line in text.splitlines():
-        s = line.strip()
-        if s.startswith("#") or not s:
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith(("#", ";")):
             continue
-        if re.match(r"^(export\s+)?VERIMEND_DB_PATH\s*=", s):
-            values.append(s.split("=", 1)[1])
+        if not _ENV_LINE.match(line):
+            raise Refused("env_grammar", f"{host.env_file}:{n}: not a plain KEY=VALUE line")
+        key, _, value = line.partition("=")
+        if key == "VERIMEND_DB_PATH":
+            values.append(value)
     if len(values) != 1:
         raise Refused("env_db_path", f"{len(values)} VERIMEND_DB_PATH lines in {host.env_file}")
     return values[0]
@@ -391,7 +456,7 @@ def check_config(host: Host) -> dict:
             raise Refused("unit_mismatch", f"{unit}: WorkingDirectory {props['WorkingDirectory']!r}")
         if props["User"] != RUN_USER:
             raise Refused("unit_mismatch", f"{unit}: User {props['User']!r}")
-    bad = [u for u in UNITS if u in units_match(host, slot)]
+    bad = units_match(host, slot)
     if bad:
         raise Refused("unit_mismatch", f"installed units differ from the live slot: {bad}")
     db = env_db_path(host)
@@ -477,11 +542,24 @@ def snapshot(host: Host) -> dict:
 def known_migrations(slot_dir: str) -> tuple[bool, list[str], list[str]]:
     """``(ok, versions, errors)`` from the migration file names, read statically."""
     errors: list[str] = []
-    mdir = os.path.join(slot_dir, MIGRATIONS_REL)
     try:
-        names = sorted(e.name for e in os.scandir(mdir) if e.name.endswith(".sql"))
+        dfd = _open_dir(slot_dir, MIGRATIONS_REL)
     except OSError as exc:
         return False, [], [f"migrations: {exc.strerror}"]
+    try:
+        names, odd = [], []
+        for name in sorted(os.listdir(dfd)):
+            if not name.endswith(".sql"):
+                continue
+            names.append(name)
+            if not stat.S_ISREG(os.stat(name, dir_fd=dfd, follow_symlinks=False).st_mode):
+                odd.append(name)
+    except OSError as exc:
+        return False, [], [f"migrations: {exc.strerror}"]
+    finally:
+        os.close(dfd)
+    if odd:
+        errors.append(f"migrations: not regular files {odd}")
     if not names:
         errors.append("migrations: none")
     bad = [n for n in names if not MIGRATION_RE.match(n)]
@@ -494,19 +572,40 @@ def known_migrations(slot_dir: str) -> tuple[bool, list[str], list[str]]:
     return not errors, versions, errors
 
 
+_APPLIED_CODE = """
+import json, sqlite3, sys
+conn = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+try:
+    rows = conn.execute("SELECT version FROM schema_migration").fetchall()
+finally:
+    conn.close()
+json.dump([r[0] for r in rows], sys.stdout)
+"""
+_VERSION_RE = re.compile(r"^\d{4}_[a-z0-9_]+$")
+_APPLIED_MAX_BYTES = 1 << 20
+
+
 def applied_migrations(host: Host) -> tuple[bool, list[str], list[str]]:
-    """``(ok, versions, errors)`` from ``schema_migration``, the DB opened ``mode=ro``."""
+    """``(ok, versions, errors)`` from ``schema_migration``.
+
+    The database and its directory belong to ``verimend``, so root never opens
+    them: a fixed query runs as ``verimend`` (``runuser``, ``INTERP -I``) and
+    root only validates the JSON list of version strings it prints.
+    """
+    cp = host.run(["runuser", "-u", RUN_USER, "--", host.interp, "-I", "-c", _APPLIED_CODE, host.db_path])
+    if cp.returncode != 0:
+        return False, [], [f"db: {cp.stderr.strip()[-300:]}"]
+    if len(cp.stdout) > _APPLIED_MAX_BYTES:
+        return False, [], ["db: answer too large"]
     try:
-        conn = sqlite3.connect(f"file:{host.db_path}?mode=ro", uri=True)
-    except sqlite3.Error as exc:
-        return False, [], [f"db: {exc}"]
-    try:
-        rows = conn.execute("SELECT version FROM schema_migration").fetchall()
-    except sqlite3.Error as exc:
-        return False, [], [f"db: {exc}"]
-    finally:
-        conn.close()
-    versions = sorted(r[0] for r in rows)
+        rows = json.loads(cp.stdout)
+    except ValueError:
+        return False, [], ["db: answer is not JSON"]
+    if not isinstance(rows, list) or not all(isinstance(v, str) and _VERSION_RE.match(v) for v in rows):
+        return False, [], ["db: answer is not a list of migration versions"]
+    if len(set(rows)) != len(rows):
+        return False, [], ["db: duplicate versions"]
+    versions = sorted(rows)
     if not versions:
         return False, [], ["db: schema_migration is empty"]
     return True, versions, []
@@ -542,10 +641,13 @@ def _schema_matches(host: Host, slot: str) -> dict:
 
 
 def inspect(host: Host, live: bool) -> dict:
-    rec = read_record(host)
-    if rec is None:
-        raise Refused("no_record", host.switch_json)
-    slot = rec["to_slot"] if live else _other(rec["to_slot"])
+    """Inspect the slot the live symlink points to (``--live``) or the other one.
+
+    The slot comes from the symlink, not from the record: during
+    ``switching`` the record's ``to_slot`` may not be live yet.
+    """
+    link = live_slot(host)
+    slot = link if live else _other(link)
     result = inspect_slot(host, slot)
     result["staged_sha"] = _read_staged(host, slot)
     return result
@@ -674,23 +776,44 @@ def run_build(host: Host, slot_dir: str) -> None:
     if cp.returncode != 0 or cp.stdout.strip() != "not-found" or os.path.exists(cgroup_dir):
         raise Refused("build_unit_exists", unit)
     venv = os.path.join(slot_dir, ".venv")
-    argv = [
-        "systemd-run", "--wait", "--collect", "--quiet", f"--unit={unit}", "--slice=system.slice",
-        "-p", f"User={BUILD_USER}", "-p", "NoNewPrivileges=yes", "-p", "ProtectSystem=strict",
-        "-p", "ProtectHome=yes", "-p", "PrivateTmp=yes",
-        "-p", f"ReadWritePaths={venv} {host.build_cache}", "-p", f"WorkingDirectory={slot_dir}",
-        "-E", "UV_LINK_MODE=copy", "-E", "UV_PYTHON_DOWNLOADS=never",
-        "-E", f"UV_CACHE_DIR={host.build_cache}", "-E", f"HOME={host.build_cache}",
-        "--", host.uv, "sync", "--locked", "--no-dev", "--python", host.interp,
-    ]
-    cp = host.run(argv)
-    if cp.returncode != 0:
-        raise Refused("build_failed", f"exit {cp.returncode}: {cp.stderr.strip()[-500:]}")
-    if os.path.exists(cgroup_dir):
-        raise Refused("build_not_ended", f"{cgroup_dir} still exists")
-    left = _build_processes(host, uid)
-    if left:
-        raise Refused("build_not_ended", f"processes of uid {uid} left: {left}")
+    # The build may run code (build backends), so nothing it writes outlives
+    # it except .venv, which root then copies: the cache and HOME are a fresh
+    # directory per build, under a base only root can write, removed after.
+    _check_cache_base(host)
+    scratch = os.path.join(host.build_cache, f"build-{secrets.token_hex(8)}")
+    os.mkdir(scratch, 0o700)
+    try:
+        os.chown(scratch, uid, -1)
+        argv = [
+            "systemd-run", "--wait", "--collect", "--quiet", f"--unit={unit}", "--slice=system.slice",
+            "-p", f"User={BUILD_USER}", "-p", "NoNewPrivileges=yes", "-p", "ProtectSystem=strict",
+            "-p", "ProtectHome=yes", "-p", "PrivateTmp=yes",
+            "-p", f"ReadWritePaths={venv} {scratch}", "-p", f"WorkingDirectory={slot_dir}",
+            "-E", "UV_LINK_MODE=copy", "-E", "UV_PYTHON_DOWNLOADS=never",
+            "-E", f"UV_CACHE_DIR={scratch}/cache", "-E", f"HOME={scratch}",
+            "--", host.uv, "sync", "--locked", "--no-dev", "--python", host.interp,
+        ]
+        cp = host.run(argv)
+        if cp.returncode != 0:
+            raise Refused("build_failed", f"exit {cp.returncode}: {cp.stderr.strip()[-500:]}")
+        if os.path.exists(cgroup_dir):
+            raise Refused("build_not_ended", f"{cgroup_dir} still exists")
+        left = _build_processes(host, uid)
+        if left:
+            raise Refused("build_not_ended", f"processes of uid {uid} left: {left}")
+    finally:
+        _rmtree(scratch)
+
+
+def _check_cache_base(host: Host) -> None:
+    """The base of the per-build directories: a real directory root owns, not writable by others."""
+    try:
+        st = os.lstat(host.build_cache)
+    except OSError as exc:
+        raise Refused("build_cache_untrusted", f"{host.build_cache}: {exc.strerror}") from exc
+    if (not stat.S_ISDIR(st.st_mode) or st.st_uid != host.root_uid
+            or st.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+        raise Refused("build_cache_untrusted", f"{host.build_cache}: not a root-owned 0755 directory")
 
 
 # --- copying the venv into new root-owned inodes -----------------------------
@@ -707,7 +830,8 @@ def classify_link(value: str, link_rel: str, venv_abs: str, interp: str) -> str:
 
     - an absolute value equal to ``interp`` -> ``interp``;
     - an absolute value ``<venv_abs>/<dir of the link>/<one name>`` -> ``<name>``;
-    - a relative value with no ``..`` component -> unchanged;
+    - a relative value with no ``..``, ``.`` or empty component (so no
+      leading, trailing or doubled ``/``) -> unchanged;
     - anything else -> Refused.
     """
     if value.startswith("/"):
@@ -719,7 +843,7 @@ def classify_link(value: str, link_rel: str, venv_abs: str, interp: str) -> str:
         if head == parent_abs and _valid_name(name):
             return name
         raise Refused("venv_link_refused", f"{link_rel} -> {value!r}")
-    if not value or ".." in value.split("/"):
+    if not value or any(c in ("", ".", "..") for c in value.split("/")):
         raise Refused("venv_link_refused", f"{link_rel} -> {value!r}")
     return value
 
@@ -743,7 +867,9 @@ def resolve_in_venv(root: str, link_rel: str, interp: str) -> str:
     while queue:
         comp = queue.pop(0)
         if comp in ("", "."):
-            continue
+            # A trailing "/" or "." asks the kernel for a directory; classify_link
+            # never creates such a value, so refuse it rather than model it.
+            raise Refused("venv_link_refused", f"{link_rel}: empty or '.' component")
         if comp == "..":
             if not parts:
                 raise Refused("venv_link_refused", f"{link_rel}: leaves the venv")
@@ -760,12 +886,12 @@ def resolve_in_venv(root: str, link_rel: str, interp: str) -> str:
                 raise Refused("venv_link_refused", f"{link_rel}: more than {MAX_HOPS} links (loop)")
             value = os.readlink(os.path.join(root, *cand))
             if value.startswith("/"):
-                if value == interp and not [q for q in queue if q not in ("", ".")]:
+                if value == interp and not queue:
                     return interp
                 raise Refused("venv_link_refused", f"{link_rel}: reaches {value!r}")
             queue = value.split("/") + queue
             continue
-        if queue and [q for q in queue if q not in ("", ".")] and not stat.S_ISDIR(st.st_mode):
+        if queue and not stat.S_ISDIR(st.st_mode):
             raise Refused("venv_link_refused", f"{link_rel}: {'/'.join(cand)} is not a directory")
         parts = cand
     st = os.lstat(os.path.join(root, *parts)) if parts else os.lstat(root)
@@ -838,7 +964,7 @@ def _copy_file(src: str, dst: str, mode: int, hook: Callable[[str], None]) -> No
         try:
             hook(f"read:{src}")
             while chunk := os.read(sfd, 1 << 20):
-                os.write(dfd, chunk)
+                _write_all(dfd, chunk)
             os.fchmod(dfd, mode)
         finally:
             os.close(dfd)

@@ -9,6 +9,7 @@ records and a real SQLite database under ``tmp_path``; ``systemctl``,
 
 from __future__ import annotations
 
+import errno
 import importlib.util
 import json
 import os
@@ -51,6 +52,7 @@ SHA_C = "c" * 40
 # --- fixed values (no POSIX needed) ------------------------------------------
 
 
+@posix  # directory descriptors (O_DIRECTORY | O_NOFOLLOW); CI runs it on Linux
 def test_known_migrations_match_migrate_available() -> None:
     ok, known, errors = ap.known_migrations(str(ROOT))
     assert ok, errors
@@ -370,6 +372,8 @@ class FakeHost:
         self.load_state = "not-found"
         self.restart_rc = 0
         self.health_ok = True
+        self.runuser_answer: str | None = None  # set: runuser prints this instead of running
+        self.fsyncs: list[tuple[str, str | None]] = []  # (directory, record phase at that moment)
         for unit in ap.UNITS:
             shutil.copy(UNIT_SRC / unit, self.unit_dir / unit)
         migrate.migrate(self.db)
@@ -379,8 +383,16 @@ class FakeHost:
             env_file=str(self.env), db_path=str(self.db), lock_path=str(self.lock),
             snapshot_dir=str(self.state / "snapshots"), proc=str(self.proc), cgroup=str(self.cgroup),
             root_uid=os.geteuid(), build_uid=os.geteuid, run=self.run, health=lambda: self.health_ok,
-            health_wait_s=0.0, sleep=lambda s: None,
+            health_wait_s=0.0, sleep=lambda s: None, fsync_dir=self._fsync_dir,
         )
+
+    def _fsync_dir(self, path: str) -> None:
+        try:
+            phase = ap.read_record(self.host)
+        except ap.Refused:
+            phase = None
+        self.fsyncs.append((path, phase["phase"] if phase else None))
+        ap._fsync_dir(path)
 
     # -- slots --
     def make_slot(self, slot: str, sha: str, *, migrations: list[str] | None = None) -> Path:
@@ -462,7 +474,9 @@ class FakeHost:
             rc = self.build(Path(wd), unit) if self.build else 0
             return subprocess.CompletedProcess(argv, rc, "", "" if rc == 0 else "build broke")
         if argv[0] == "runuser":
-            return subprocess.run(argv[4:], capture_output=True, text=True, check=False)
+            if self.runuser_answer is not None:
+                return subprocess.CompletedProcess(argv, 0, self.runuser_answer, "")
+            return subprocess.run([sys.executable, *argv[5:]], capture_output=True, text=True, check=False)
         return subprocess.run(argv, capture_output=True, text=True, check=False, **kw)
 
 
@@ -1160,7 +1174,16 @@ def test_stage_succeeds_when_the_build_swallowed_its_write_error(staged) -> None
     """ProtectSystem refuses the write; a build that ignores EROFS and exits 0 changed nothing."""
     fh, _, head = staged
     good = _uv_build(fh)
-    fh.build = lambda slot_dir, unit: good(slot_dir, unit)  # tried, failed, carried on: tree unchanged
+
+    def build(slot_dir: Path, unit: str) -> int:
+        good(slot_dir, unit)
+        try:  # what ProtectSystem=strict answers a write into the source tree
+            raise OSError(errno.EROFS, os.strerror(errno.EROFS), str(slot_dir / "README"))
+        except OSError:
+            pass  # the build swallows it and exits 0; the tree is unchanged
+        return 0
+
+    fh.build = build
     assert ap.stage(fh.host, head, "deploy")["ok"]
 
 
@@ -1226,3 +1249,234 @@ def test_cli_prints_one_json_object(fh: FakeHost, capsys) -> None:
     assert out == {"ok": False, "error": "no_record", "detail": fh.host.switch_json}
     assert ap.main(["check_config"], host=fh.host) == 0
     assert json.loads(capsys.readouterr().out) == {"ok": True, "live_slot": "a"}
+
+
+# --- PR-gate round 1 (#51) ----------------------------------------------------------
+
+
+def test_build_gets_a_fresh_private_cache_and_home_removed_after(staged) -> None:
+    fh, first, head = staged
+    seen: list[tuple[str, list[str]]] = []
+    good = _uv_build(fh)
+
+    def build(slot_dir: Path, unit: str) -> int:
+        run = next(c for c in reversed(fh.calls) if c[0] == "systemd-run")
+        env = dict(a.split("=", 1) for a in run if a.startswith(("UV_CACHE_DIR=", "HOME=")))
+        rw = next(a for a in run if a.startswith("ReadWritePaths=")).split("=", 1)[1].split(" ")
+        scratch = env["HOME"]
+        assert os.path.dirname(scratch) == str(fh.cache) and scratch != str(fh.cache)
+        assert env["UV_CACHE_DIR"] == f"{scratch}/cache"
+        assert rw == [str(slot_dir / ".venv"), scratch]
+        assert stat.S_IMODE(os.lstat(scratch).st_mode) == 0o700
+        assert os.listdir(scratch) == []  # nothing an earlier build left
+        (Path(scratch) / "planted").write_text("persist me")
+        seen.append((scratch, rw))
+        return good(slot_dir, unit)
+
+    fh.build = build
+    ap.stage(fh.host, head, "deploy")
+    fh.build = lambda slot_dir, unit: (build(slot_dir, unit), 1)[1]
+    with pytest.raises(ap.Refused):
+        ap.stage(fh.host, first, "rollback")
+    assert len(seen) == 2 and seen[0][0] != seen[1][0]
+    assert os.listdir(fh.cache) == []  # removed after a pass and after a failure
+
+
+def test_build_refuses_a_cache_base_others_can_write(staged) -> None:
+    fh, _, head = staged
+    os.chmod(fh.cache, 0o777)
+    with pytest.raises(ap.Refused) as exc:
+        ap.stage(fh.host, head, "deploy")
+    assert exc.value.code == "build_cache_untrusted"
+    assert not [c for c in fh.calls if c[0] == "systemd-run"]
+
+
+@pytest.mark.parametrize("where", ["deploy", "deploy/systemd"])
+def test_units_match_does_not_follow_a_release_directory_symlink(fh: FakeHost, where: str) -> None:
+    _settled_on_a(fh)
+    d = fh.make_slot("b", SHA_B)
+    shutil.rmtree(d / where)
+    if where == "deploy":
+        (fh.tmp / "fake-deploy").mkdir()
+        os.symlink(str(fh.unit_dir), fh.tmp / "fake-deploy" / "systemd")
+        os.symlink(str(fh.tmp / "fake-deploy"), d / "deploy")
+    else:
+        os.symlink(str(fh.unit_dir), d / "deploy" / "systemd")  # the installed units themselves
+    r = ap.inspect(fh.host, live=False)
+    assert not r["units_match"] and r["units_differ"] == list(ap.UNITS)
+
+
+@pytest.mark.parametrize("where", ["src", "src/verimend/db/migrations"])
+def test_known_migrations_does_not_follow_a_release_directory_symlink(fh: FakeHost, where: str) -> None:
+    _settled_on_a(fh)
+    d = fh.make_slot("b", SHA_B)
+    outside = fh.tmp / "outside"
+    shutil.copytree(d / where, outside)
+    shutil.rmtree(d / where)
+    os.symlink(str(outside), d / where)
+    ok, known, errors = ap.known_migrations(str(d))
+    assert not ok and known == [] and errors
+    assert not ap.inspect(fh.host, live=False)["check_ok"]
+
+
+@pytest.mark.parametrize("kind", ["directory", "dangling", "symlink-to-file"])
+def test_known_migrations_requires_regular_files(fh: FakeHost, kind: str) -> None:
+    _settled_on_a(fh)
+    names = sorted(p.name for p in MIGRATIONS.glob("*.sql"))
+    d = fh.make_slot("b", SHA_B, migrations=names[:-1])
+    entry = d / ap.MIGRATIONS_REL / names[-1]
+    if kind == "directory":
+        entry.mkdir()
+    elif kind == "dangling":
+        os.symlink("missing.sql", entry)
+    else:
+        (fh.tmp / "real.sql").write_text("-- x\n")
+        os.symlink(str(fh.tmp / "real.sql"), entry)
+    ok, known, errors = ap.known_migrations(str(d))
+    assert not ok and any("not regular files" in e for e in errors)
+    r = ap.inspect(fh.host, live=False)
+    assert not r["check_ok"]
+
+
+def test_applied_migrations_runs_as_the_run_user_and_root_never_opens_the_db(fh: FakeHost, monkeypatch) -> None:
+    _settled_on_a(fh)
+    _staged_b(fh)
+
+    def no_root_sqlite(*a, **k):
+        raise AssertionError("root opened the database")
+
+    monkeypatch.setattr(ap.sqlite3, "connect", no_root_sqlite)
+    fh.calls.clear()
+    r = ap.inspect(fh.host, live=False)
+    assert r["check_ok"] and r["applied"] == [v for v, _ in migrate._available()]
+    call = next(c for c in fh.calls if c[0] == "runuser")
+    assert call[:6] == ["runuser", "-u", "verimend", "--", fh.host.interp, "-I"]
+    assert call[-1] == fh.host.db_path
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["not json", '{"0001_a": 1}', '[1, 2]', '["../../etc"]', '["0001_a", "0001_a"]', "[]"],
+    ids=["text", "object", "ints", "bad-version", "duplicate", "empty"],
+)
+def test_applied_migrations_validates_the_run_users_answer(fh: FakeHost, answer: str) -> None:
+    fh.runuser_answer = answer
+    ok, versions, errors = ap.applied_migrations(fh.host)
+    assert not ok and versions == [] and errors
+
+
+def test_inspect_live_follows_the_symlink_during_switching(fh: FakeHost) -> None:
+    _switching_before_link(fh)
+    rec = fh.record()
+    assert rec["phase"] == "switching" and rec["to_slot"] == "b"
+    assert os.readlink(fh.live) == str(fh.releases / "a")
+    assert ap.inspect(fh.host, live=True)["slot"] == "a"
+    assert ap.inspect(fh.host, live=False)["slot"] == "b"
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        "export VERIMEND_DB_PATH={db}\n",
+        " VERIMEND_DB_PATH={db}\n",
+        'VERIMEND_DB_PATH="{db}"\n',
+        "VERIMEND_DB_PATH = {db}\n",
+        "VERIMEND_X=a \\\nVERIMEND_DB_PATH={db}\n",  # the continuation eats the DB line
+        "VERIMEND_DB_PATH={db}\nVERIMEND_X='a\nb'\n",
+        "VERIMEND_DB_PATH={db}\n# a comment \\\n",
+    ],
+    ids=["export", "indent", "quoted", "spaces", "continuation", "multiline-quote", "comment-backslash"],
+)
+def test_check_config_refuses_env_lines_systemd_reads_differently(fh: FakeHost, env: str) -> None:
+    fh.make_slot("a", SHA_A)
+    fh.link("a")
+    fh.env.write_text(env.format(db=fh.db))
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_config(fh.host)
+    assert exc.value.code in ("env_grammar", "env_db_path")
+
+
+def test_check_config_accepts_the_shipped_env_example(fh: FakeHost) -> None:
+    fh.make_slot("a", SHA_A)
+    fh.link("a")
+    text = (UNIT_SRC / "verimend.env.example").read_text(encoding="utf-8")
+    fh.env.write_text(text.replace(ap.DB_PATH, str(fh.db)))
+    assert ap.check_config(fh.host)["ok"]
+
+
+def test_short_writes_are_completed(fh: FakeHost, monkeypatch) -> None:
+    real_write = os.write
+    monkeypatch.setattr(ap.os, "write", lambda fd, data: real_write(fd, bytes(data[:3])))
+    rec = {"phase": "settled", "from_slot": None, "from_sha": None, "to_slot": "a", "to_sha": SHA_A,
+           "request_id": "r" * 50, "by": "init"}
+    ap.write_record(fh.host, rec)
+    assert fh.record() == rec
+    src = fh.tmp / "big"
+    src.write_bytes(os.urandom(70000))
+    ap._copy_file(str(src), str(fh.tmp / "copy"), 0o644, lambda step: None)
+    assert (fh.tmp / "copy").read_bytes() == src.read_bytes()
+
+
+def test_a_write_that_writes_nothing_raises(fh: FakeHost, monkeypatch) -> None:
+    monkeypatch.setattr(ap.os, "write", lambda fd, data: 0)
+    with pytest.raises(OSError):
+        ap.write_record(fh.host, {"phase": "settled", "from_slot": None, "from_sha": None, "to_slot": "a",
+                                  "to_sha": SHA_A, "request_id": None, "by": "init"})
+
+
+def test_switch_fsyncs_the_live_link_directory_before_writing_switched(fh: FakeHost) -> None:
+    _settled_on_a(fh)
+    _staged_b(fh)
+    fh.fsyncs.clear()
+    ap.switch(fh.host, SHA_B, "req-1")
+    link_dir = os.path.dirname(str(fh.live))
+    assert (link_dir, "switching") in fh.fsyncs  # after the link, before `switched`
+    assert fh.record()["phase"] == "switched"
+
+
+def test_recover_revert_fsyncs_the_live_link_directory_before_writing_switched(fh: FakeHost) -> None:
+    _switched_to_b(fh)
+    fh.start_api()
+    fh.fsyncs.clear()
+    ap.recover(fh.host, "revert")
+    assert (os.path.dirname(str(fh.live)), "switching") in fh.fsyncs
+
+
+@pytest.mark.parametrize("value", ["file/", "file/.", "./file", "bin//file"])
+def test_classify_link_refuses_dot_and_empty_components(value: str) -> None:
+    with pytest.raises(ap.Refused):
+        ap.classify_link(value, "x", VENV, INTERP)
+
+
+@posix
+@pytest.mark.parametrize(("link", "value"), [("a", "file/"), ("b", "file/."), ("c", "python/.")])
+def test_resolver_refuses_what_the_kernel_would_not_resolve(tmp_path: Path, link: str, value: str) -> None:
+    root = tmp_path / "venv"
+    root.mkdir()
+    (root / "file").write_text("x")
+    os.symlink("/interp", root / "python")
+    os.symlink(value, root / link)
+    with pytest.raises(ap.Refused):
+        ap.resolve_in_venv(str(root), link, "/interp")
+
+
+@pytest.mark.parametrize("mode", ["to-live", "revert"])
+def test_recover_refuses_while_the_run_lock_is_held(fh: FakeHost, mode: str) -> None:
+    import fcntl
+
+    _switched_to_b(fh)  # a valid start for both modes
+    fh.start_api()
+    before = _snapshot(fh)
+    started = fh.started
+    held = os.open(fh.lock, os.O_RDWR)
+    fcntl.flock(held, fcntl.LOCK_EX)
+    try:
+        with pytest.raises(ap.Refused) as exc:
+            ap.recover(fh.host, mode)
+        assert exc.value.code == "lock_busy"
+    finally:
+        os.close(held)
+    assert _snapshot(fh) == before
+    assert fh.started == started
+    assert not [c for c in fh.calls if c[:2] == ["systemctl", "restart"]]
+    assert ap.recover(fh.host, mode)["ok"]  # the same start passes once the lock is free

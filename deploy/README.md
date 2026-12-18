@@ -17,7 +17,7 @@ the deploy (see "After the first deploy").
 | release slots | `/var/lib/spirrow-verimend-releases/{a,b}` (each a git checkout with `.venv/`, `config/targets.yaml`) | root 0755, read-only to `verimend` and to the deploy runner |
 | switch record, stage mark | `/var/lib/spirrow-verimend-releases/switch.json`, `staged.json` | root 0644 |
 | applier | `/usr/local/libexec/spirrow-verimend/apply` (a copy of `deploy/apply.py`) | root 0755 |
-| build user's uv cache | `/var/cache/spirrow-verimend-build` | `verimend-build` 0700 |
+| base of the per-build cache and home | `/var/cache/spirrow-verimend-build` (each build gets a fresh `build-<random>/` here, removed after it) | root 0755 |
 | DB snapshots | `/var/lib/spirrow-verimend/snapshots/` (written by `apply snapshot` as `verimend`) | `verimend` 0700 |
 | environment | `/etc/spirrow-verimend/verimend.env` (from `systemd/verimend.env.example`) | `root:verimend` 0640 |
 | state (DB, run lock, mend artefacts) | `/var/lib/spirrow-verimend/` (prepared by `install_state.py`, not `StateDirectory=`) | `verimend:verimend-lock` 0710 |
@@ -25,7 +25,9 @@ the deploy (see "After the first deploy").
 | run lock | `/var/lib/spirrow-verimend/verimend.lock` (derived from the DB path, never configured) | `verimend:verimend-lock` 0640 |
 
 One system user, `verimend`, runs both units and every manual command
-(`verimend-build`, below, only builds a release and runs nothing of it). This is
+(`verimend-build`, below, only builds a release; that build can run code from
+the release's build backends, which is why it is a separate user in a transient
+unit, but it never runs the deployed application). This is
 a requirement, not a convenience:
 
 - the run lock is per database and the run creates and takes it as `verimend`;
@@ -74,12 +76,12 @@ with `error` / `detail` and exit 1); every decision stays with the runner.
 
 | Command | What it does |
 |---|---|
-| `check_config` | Both units: `FragmentPath` is `/etc/systemd/system/<unit>` and its bytes equal the live slot's `deploy/systemd/<unit>`; `DropInPaths`, `UnsetEnvironment`, `PassEnvironment` empty; no `VERIMEND_*` in `Environment`; `EnvironmentFiles`, `ExecStart`, `WorkingDirectory`, `User` the fixed values. The env file has exactly one `VERIMEND_DB_PATH=/var/lib/spirrow-verimend/verimend.sqlite3`, and the lock derived from it is `/var/lib/spirrow-verimend/verimend.lock`. Needs no running process. |
+| `check_config` | Both units: `FragmentPath` is `/etc/systemd/system/<unit>` and its bytes equal the live slot's `deploy/systemd/<unit>`; `DropInPaths`, `UnsetEnvironment`, `PassEnvironment` empty; no `VERIMEND_*` in `Environment`; `EnvironmentFiles`, `ExecStart`, `WorkingDirectory`, `User` the fixed values. The env file uses a restricted grammar (no backslash anywhere; every line blank, a comment starting at column 0, or a plain `KEY=VALUE` with no quote, no `export` and no leading whitespace) and has exactly one `VERIMEND_DB_PATH=/var/lib/spirrow-verimend/verimend.sqlite3`, and the lock derived from it is `/var/lib/spirrow-verimend/verimend.lock`. Needs no running process. |
 | `check_running --phase settled\|switched` | The record is in that phase; its `to_slot`, the symlink and the API's MainPID cwd are the same slot, that slot's `.git/HEAD` is `to_sha`, and the API's `VERIMEND_DB_PATH` is the fixed path. The runner passes `--phase settled` at its step 4 (before the snapshot) and `--phase switched` at step 12 (after the restart). |
 | `snapshot` | SQLite `.backup` of the DB, run as `verimend` through `runuser`. |
 | `stage --deploy\|--rollback <sha>` | Only from a `settled` record the symlink agrees with. Removes the stage mark, deletes and re-clones the standby slot, checks `<sha>` (`--deploy`: `origin/main`'s HEAD; `--rollback`: an ancestor of it), checks out detached, builds, copies the venv, writes the mark. |
-| `inspect [--live]` | For the standby (or live) slot: `applied` (the DB's `schema_migration`, opened `mode=ro`), `known` (the migration file names, read statically), `check_ok`, `units_match` (the slot's units equal the installed ones), `head`, `staged_sha`. |
-| `switch <sha> --request-id <id>` | Only when the stage mark, the standby's HEAD and `<sha>` agree. Writes `switching`, repoints the symlink, writes `switched`. |
+| `inspect [--live]` | For the slot the symlink points to (`--live`) or the other one (the standby), chosen from the symlink, not the record: `applied` (the DB's `schema_migration`, read by a fixed query run as `verimend`; root never opens the DB), `known` (the migration file names, read statically through no-follow directory descriptors; every `*.sql` entry must be a regular file), `check_ok`, `units_match` (the slot's units equal the installed ones), `head`, `staged_sha`. |
+| `switch <sha> --request-id <id>` | Only when the stage mark, the standby's HEAD and `<sha>` agree. Writes `switching`, repoints the symlink and fsyncs its directory, writes `switched`. |
 | `settle <sha> --request-id <id>` | Matches `switched`, the request id, `to_sha` and the symlink, and writes `settled`. No restart, no check. |
 | `init` | Once, by a person (below). |
 | `recover --to-live\|--revert` | By a person (below). |
@@ -114,9 +116,17 @@ access to the DB or the env file), in a transient unit:
 ```sh
 systemd-run --wait --collect --unit=verimend-build-<random>.service --slice=system.slice \
   -p User=verimend-build -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes \
-  -p PrivateTmp=yes -p "ReadWritePaths=<slot>/.venv /var/cache/spirrow-verimend-build" \
-  -E UV_LINK_MODE=copy -E UV_PYTHON_DOWNLOADS=never ... -- uv sync --locked --no-dev --python <INTERP>
+  -p PrivateTmp=yes -p "ReadWritePaths=<slot>/.venv <scratch>" \
+  -E UV_LINK_MODE=copy -E UV_PYTHON_DOWNLOADS=never -E UV_CACHE_DIR=<scratch>/cache -E HOME=<scratch> \
+  -- uv sync --locked --no-dev --python <INTERP>
 ```
+
+- `<scratch>` is `/var/cache/spirrow-verimend-build/build-<random>`, created
+  by root (0700, owned by `verimend-build`) for this build only and removed
+  after it, whether it passed or not. Nothing a build writes outside `.venv`
+  reaches the next build, a rollback included; there is no persistent uv
+  cache. `stage` refuses when the base directory is not a real directory
+  owned by root and not writable by group or others.
 
 - The source tree is written by root (`git clone` and `checkout`) and is
   read-only to the build. A write the build tries there is refused by
@@ -157,7 +167,7 @@ this before every build. Also confirm `UV` (`/usr/local/bin/uv`).
 
 ```sh
 sudo useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin verimend-build
-sudo install -d -m 0700 -o verimend-build -g verimend-build /var/cache/spirrow-verimend-build
+sudo install -d -m 0755 -o root -g root /var/cache/spirrow-verimend-build
 sudo install -d -m 0755 -o root -g root /usr/local/libexec/spirrow-verimend /var/lib/spirrow-verimend-releases
 sudo install -m 0755 -o root -g root deploy/apply.py /usr/local/libexec/spirrow-verimend/apply
 ```
@@ -170,8 +180,12 @@ deploy wrote. The runner calls it as
 
 - A release with a pending migration (`applied != known`). There is no
   procedure for it yet; it is designed in its own thread when one is needed.
-- A release that changes a unit file (`units_match` false). A person installs
-  the new units (the Install steps above), then deploys.
+- A release that changes a unit file (`units_match` false). **This is not
+  supported yet**, by the runner or by hand: `check_config` requires the
+  installed units to equal the live slot's, and `inspect` requires them to
+  equal the candidate's, so no order of "install the units" and "deploy"
+  satisfies both. A procedure for it is designed in its own thread when one
+  is needed.
 
 ### Moving to two slots, then `init` (once, by a person)
 
@@ -194,7 +208,7 @@ deploy wrote. The runner calls it as
    to recreate it.
 4. Before the target is registered in Magickit: run
    `apply stage --deploy <origin/main's HEAD>` and then `apply inspect` once by
-   hand. They touch only the standby slot (the DB is read `mode=ro`, nothing
+   hand. They touch only the standby slot (the DB is read as `verimend`, nothing
    switches) and show that the real uv build, the copy, the link rules and the
    source-tree check pass on this host. If they do not, fix the cause before
    registering. Also confirm the deploy runner's user can read
