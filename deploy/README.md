@@ -209,6 +209,12 @@ from 6h it is `TimeoutStartSec` + 1h, so 8. "STUCK after the unit's timeout" is
 a target, not a guarantee: systemd may take time to stop a run, and a run
 typed by hand has no timeout.
 
+Upgrading: an `EnvironmentFile` copied from an earlier `verimend.env.example`
+carries `VERIMEND_STATUS_STUCK_AFTER_H=6`, and that explicit line overrides the
+new default of 8. With the 7h `TimeoutStartSec` it would list a live run whose
+liveness is `unknown` before the unit's timeout. When you install the new unit,
+change that line to 8 (or delete it to take the default).
+
 ## Human decisions this deploy does not make
 
 1. Enabling the timer (`systemctl enable --now spirrow-verimend.timer`):
