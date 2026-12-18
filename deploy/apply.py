@@ -634,15 +634,12 @@ def applied_migrations(host: Host) -> tuple[bool, list[str], list[str]]:
     """``(ok, versions, errors)`` from ``schema_migration``.
 
     The database and its directory belong to ``verimend``, so root never opens
-    them: a fixed query runs as ``verimend`` (``runuser``, ``INTERP -I``) and
-    root only validates the JSON list of version strings it prints.
+    them: a fixed query runs as ``verimend``; root validates its bounded answer.
     """
     cp = host.run(["runuser", "-u", RUN_USER, "--", host.interp, "-I", "-c", _APPLIED_CODE, host.db_path,
                    str(_APPLIED_MAX_ROWS), str(_APPLIED_MAX_LEN)], limit=_APPLIED_MAX_BYTES)
     if cp.returncode != 0:
         return False, [], [f"db: query exit {cp.returncode} {cp.stderr.strip()[-300:]}".rstrip()]
-    if len(cp.stdout) > _APPLIED_MAX_BYTES:
-        return False, [], ["db: answer too large"]
     try:
         rows = json.loads(cp.stdout)
     except ValueError:
