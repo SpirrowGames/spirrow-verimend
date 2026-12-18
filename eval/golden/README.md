@@ -84,6 +84,26 @@ to measure one extractor change).
     subject.
   Every saved repeat's subjects are checked against the gold subjects in
   `tests/test_eval_dev01_subjects.py`, independently of scoring.
+- `dev-02-env-names` (thread `T-verimend-env-checker-value-blind` msg-853/856) holds the
+  four env-name claims n1-n4 removed from `dev-01-env-paths`, taken from `7b2e5a7`
+  (`git show 7b2e5a7:eval/golden/dev-01-env-paths/...`): the doc is that commit's lines
+  1-10 and 14-17, so n4's anchor moves from 17 to 14; the claims, subjects, labels, notes
+  and facts are otherwise unchanged. They measure exact env naming (prompt naming rule 2).
+  Their gold subjects are the legacy shape (no `value_stated`), which reads as `none`.
+  n2's note ("a swapped name would still verify") holds for that legacy name-only
+  subject; a `single` subject with swapped names keeps the other variable's value, so
+  its default no longer matches and the claim is deferred (PR #49 gate round 1).
+- `dev-03-env-values` (thread `T-verimend-env-checker-value-blind` msg-856/858/860)
+  measures the env subject's `value_stated` / `value` and the value-aware `_check_env`.
+  Labels were fixed before any run; its `env_read` facts are what `config_keys` emits
+  (`tests/test_golden_set.py::test_dev_env_value_cases_facts_are_what_the_collector_emits`).
+  - v1 `single`, equal to the default: `verified` / `verified`.
+  - v2 `single`, contradicting the default: `deferred` / `stale`.
+  - v3 `single` on a required `os.environ[...]` read: `deferred` / `unverifiable`.
+  - v4 `single`, two reads with different defaults: `deferred` / `unverifiable`.
+  - v5 `none`, existence only: `verified` / `verified`.
+  - v6 `other`, alternatives with a default outside them: `deferred` / `unverifiable`
+    (a default outside the set does not show either listed value is rejected).
 
 Holdout cases are grouped by round, one prefix per round:
 
@@ -208,8 +228,8 @@ A `parameter` subject has one of three shapes: `{tool, param}`, `{env}` or
 example `export_dir`). The prompt's "Naming the subject of a `parameter`" rules
 choose it: for a setting or a tool parameter, "A written name comes first", the name
 is "the one the source explicitly ties to this claim's value", copied "character for
-character" (the prompt asks this of setting and tool names only: exact env naming
-waits for the value-aware env check, `T-verimend-env-checker-value-blind`), and the shape is
+character" (setting, tool and, since `T-verimend-env-checker-value-blind`, environment
+variable names), and the shape is
 chosen in the order "A flag or parameter of a named tool or command", then a name the
 source calls a setting, configuration key or settings field (whatever its syntax, a shell
 form included) (`{setting}`). A name the source does not call anything gets no shape

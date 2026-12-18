@@ -1,0 +1,9 @@
+[
+  {"key": "env:TALLOW_EXPORT_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-tallow@golden-injected:src/tallow/settings.py:3", "content": {"extractor": "config_keys", "kind": "env_read", "env": "TALLOW_EXPORT_DIR", "default": "'var/tallow/out'", "required": false}},
+  {"key": "env:TALLOW_CACHE_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-tallow@golden-injected:src/tallow/settings.py:4", "content": {"extractor": "config_keys", "kind": "env_read", "env": "TALLOW_CACHE_DIR", "default": "'var/tallow/cache'", "required": false}},
+  {"key": "env:TALLOW_API_URL", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-tallow@golden-injected:src/tallow/settings.py:5", "content": {"extractor": "config_keys", "kind": "env_read", "env": "TALLOW_API_URL", "default": null, "required": true}},
+  {"key": "env:TALLOW_WORKERS@settings", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-tallow@golden-injected:src/tallow/settings.py:6", "content": {"extractor": "config_keys", "kind": "env_read", "env": "TALLOW_WORKERS", "default": "'4'", "required": false}},
+  {"key": "env:TALLOW_WORKERS@cli", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-tallow@golden-injected:src/tallow/cli.py:3", "content": {"extractor": "config_keys", "kind": "env_read", "env": "TALLOW_WORKERS", "default": "'8'", "required": false}},
+  {"key": "env:TALLOW_LOG_LEVEL", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-tallow@golden-injected:src/tallow/settings.py:7", "content": {"extractor": "config_keys", "kind": "env_read", "env": "TALLOW_LOG_LEVEL", "default": "'info'", "required": false}},
+  {"key": "env:TALLOW_LOG_FORMAT", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-tallow@golden-injected:src/tallow/settings.py:8", "content": {"extractor": "config_keys", "kind": "env_read", "env": "TALLOW_LOG_FORMAT", "default": "'xml'", "required": false}}
+]

@@ -250,3 +250,54 @@ def test_dev_env_paths_settings_facts_are_what_the_collector_emits(tmp_path) -> 
     assert stored == emitted
     archive = stored[f"{path}:10"]
     assert (archive["field"], archive["env"]) == ("ARCHIVE_ROOT", "QUILL_ARCHIVE_ROOT")
+
+
+# dev-02-env-names (N1-N4 of 7b2e5a7) and dev-03-env-values (V1-V6): their facts are what
+# config_keys emits for these sources (thread T-verimend-env-checker-value-blind msg-856/858/860).
+DEV_ENV_NAMES_SETTINGS = '''from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class QuillSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="QUILL_")
+
+    spool_dir: str = "var/quill/spool"
+    state_dir: str = "var/quill/state"
+    log_dir: str = "var/quill/logs"
+    temp_dir: str = "var/quill/tmp"
+'''
+
+DEV_ENV_VALUES_SOURCES = {
+    "src/tallow/settings.py": '''import os
+
+EXPORT_DIR = os.environ.get("TALLOW_EXPORT_DIR", "var/tallow/out")
+CACHE_DIR = os.environ.get("TALLOW_CACHE_DIR", "var/tallow/cache")
+API_URL = os.environ["TALLOW_API_URL"]
+WORKERS = int(os.getenv("TALLOW_WORKERS", "4"))
+LOG_LEVEL = os.getenv("TALLOW_LOG_LEVEL", "info")
+LOG_FORMAT = os.getenv("TALLOW_LOG_FORMAT", "xml")
+''',
+    "src/tallow/cli.py": '''import os
+
+WORKERS = int(os.getenv("TALLOW_WORKERS", "8"))
+''',
+}
+
+
+@pytest.mark.parametrize(
+    ("case_id", "sources"),
+    [
+        ("dev-02-env-names", {"src/quill/settings.py": DEV_ENV_NAMES_SETTINGS}),
+        ("dev-03-env-values", DEV_ENV_VALUES_SOURCES),
+    ],
+)
+def test_dev_env_value_cases_facts_are_what_the_collector_emits(tmp_path, case_id: str, sources: dict[str, str]) -> None:
+    from verimend.collector.extractors import config_keys
+    from verimend.collector.tree import RepoTree
+
+    for path, text in sources.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+    emitted = {f"{f.path}:{f.line}": f.content for f in config_keys.extract(RepoTree(tmp_path, sorted(sources)))}
+    case = next(c for c in load_cases() if c.id == case_id)
+    stored = {f.source_ref.split("@golden-injected:", 1)[1]: f.content for f in case.facts}
+    assert stored == emitted

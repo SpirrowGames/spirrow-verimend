@@ -1,28 +1,26 @@
-"""How an env claim's subject decides its route: a characterization of an unfixed limit.
+"""How an env claim's subject decides its route through ``reconcile`` + ``judge_deferred``.
 
-Known limit (design.md §8 限界 4), not a desired outcome: Path B must be flipped
-deliberately when `T-verimend-env-checker-value-blind` lands.
-
-``_check_env`` checks only that the named variable is read, never the documented
-value. Two inputs reach the reconciler today, and the same stale claim ends
-differently on each:
+The facts, the claim text and the judge's answer are the same in every case; only the
+subject differs.
 
 - Path A, a mis-shortened name (``export_dir`` for ``PINE_EXPORT_DIR``): the subject
   matches no fact, stays ``deferred``, goes to the judge, and F1 downgrades a stale
   citing another env to ``unverifiable``.
-- Path B, any exact env name, before and after this PR: the claim is settled
-  deterministically as ``verified`` without the judge.
+- Path B, the exact name with the documented value (thread
+  T-verimend-env-checker-value-blind msg-858/860): ``_check_env`` compares the value
+  with the literal default. A differing value is no longer verified deterministically
+  (design.md §8 限界 4 before this change): it goes to the judge, whose stale F1 keeps
+  because the env matches exactly. An equal value is verified deterministically with
+  ``match="value"``.
+- The existence-only subject (no value, the legacy shape or an explicit ``"none"``)
+  is still verified deterministically on the read alone, and ``"other"`` goes to the
+  judge.
 
-PR #47 does not add an exact-copy requirement for env names (thread
-T-verimend-extractor-path-env-typing msg-796/798); exact env naming lands with the
-value-aware check. Nor does it add rules that classify a name as ``env``: the naming
-rules give only ``{tool, param}`` and ``{setting}`` subjects, and when a name is an
-environment variable is left to the subject rules as on ``main``
-(tests/test_extractor_prompt.py::test_the_naming_rules_prescribe_no_env_subject). The
-env classification rules gate rounds 2-4 had added were removed in gate round 5 (obj 1),
-because they sent value-bearing claims such as the one below to Path B. The facts, the claim text and the judge's answer are the same on
-both paths; only the subject differs, and both go through ``reconcile`` +
-``judge_deferred``.
+What this test does not show: the subject here is written by hand. That the live
+extractor turns ``PINE_EXPORT_DIR defaults to var/pine/old.`` into
+``value_stated: "single"`` with ``value: "var/pine/old"`` is measured on the dev set,
+not here; a legacy subject without a value still gets the old deterministic verdict
+(the existence-only control below).
 """
 
 from __future__ import annotations
@@ -51,8 +49,40 @@ def test_path_a_an_unmatched_env_subject_goes_to_the_judge_and_f1_downgrades_it(
     assert evidence["downgrade_reason"] == "subject_untied"
 
 
-def test_path_b_the_exact_env_subject_is_verified_deterministically_without_the_judge(conn) -> None:
-    (result, method, evidence), client = _route(conn, {"polarity": "current", "env": "PINE_EXPORT_DIR"})
+ENV = {"polarity": "current", "env": "PINE_EXPORT_DIR"}
+
+
+def test_path_b_a_differing_documented_value_goes_to_the_judge_and_f1_keeps_its_stale(conn) -> None:
+    subject = {**ENV, "value_stated": "single", "value": "var/pine/old"}
+    (result, method, evidence), client = _route(conn, subject)
+    assert len(client.calls) == 1
+    assert (result, method) == ("stale", "llm")
+    assert "downgrade_reason" not in evidence
+
+
+def test_path_b_the_default_value_is_verified_deterministically_without_the_judge(conn) -> None:
+    subject = {**ENV, "value_stated": "single", "value": "var/pine/out"}
+    (result, method, evidence), client = _route(conn, subject)
+    assert client.calls == []
+    assert (result, method) == ("verified", "deterministic")
+    assert evidence["match"] == "value"
+
+
+def test_an_existence_only_legacy_subject_is_still_verified_on_the_read(conn) -> None:
+    (result, method, evidence), client = _route(conn, ENV)
     assert client.calls == []
     assert (result, method) == ("verified", "deterministic")
     assert evidence["reason"] == "environment variable 'PINE_EXPORT_DIR' is read"
+
+
+def test_an_explicit_none_subject_is_still_verified_on_the_read(conn) -> None:
+    (result, method, evidence), client = _route(conn, {**ENV, "value_stated": "none", "value": None})
+    assert client.calls == []
+    assert (result, method) == ("verified", "deterministic")
+    assert evidence["reason"] == "environment variable 'PINE_EXPORT_DIR' is read"
+
+
+def test_an_other_subject_goes_to_the_judge(conn) -> None:
+    (result, method, _), client = _route(conn, {**ENV, "value_stated": "other", "value": None})
+    assert len(client.calls) == 1
+    assert (result, method) == ("stale", "llm")

@@ -1,0 +1,6 @@
+[
+  {"key": "env:QUILL_SPOOL_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-quill@golden-injected:src/quill/settings.py:7", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "QuillSettings", "field": "spool_dir", "env": "QUILL_SPOOL_DIR", "annotation": "str", "default": "'var/quill/spool'"}},
+  {"key": "env:QUILL_STATE_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-quill@golden-injected:src/quill/settings.py:8", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "QuillSettings", "field": "state_dir", "env": "QUILL_STATE_DIR", "annotation": "str", "default": "'var/quill/state'"}},
+  {"key": "env:QUILL_LOG_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-quill@golden-injected:src/quill/settings.py:9", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "QuillSettings", "field": "log_dir", "env": "QUILL_LOG_DIR", "annotation": "str", "default": "'var/quill/logs'"}},
+  {"key": "env:QUILL_TEMP_DIR", "source_kind": "config", "source_ref": "SpirrowGames/spirrow-quill@golden-injected:src/quill/settings.py:10", "content": {"extractor": "config_keys", "kind": "settings_field", "class": "QuillSettings", "field": "temp_dir", "env": "QUILL_TEMP_DIR", "annotation": "str", "default": "'var/quill/tmp'"}}
+]

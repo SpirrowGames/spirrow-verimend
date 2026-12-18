@@ -1,6 +1,6 @@
 {
   "claims": [
-    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "env": "MAGICKIT_LOG_FORMAT"}, "final": "verified", "deterministic": "verified", "evidence_keys": [], "note": ""},
+    {"id": "c1", "anchor": [3, 3], "claim_type": "parameter", "subject": {"polarity": "current", "env": "MAGICKIT_LOG_FORMAT", "value_stated": "other", "value": null}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "alternatives (json and text): value_stated other goes to the judge (T-verimend-env-checker-value-blind msg-858/860). The only fact, env:MAGICKIT_LOG_FORMAT, is a str settings_field with default 'json': it supports json and is silent on text, so the claim is unverifiable, never stale"},
     {"id": "c2", "anchor": [4, 4], "claim_type": "parameter", "subject": {"polarity": "current", "env": "MAGICKIT_API_TOKEN"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "unread env: runtime keys are invisible, never stale"},
     {"id": "c3", "anchor": [5, 5], "claim_type": "parameter", "subject": {"polarity": "current", "env": "MAGICKIT_REDIS_URL"}, "final": "unverifiable", "deterministic": "deferred", "evidence_keys": [], "note": "unread env"}
   ],
