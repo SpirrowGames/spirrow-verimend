@@ -374,6 +374,7 @@ class FakeHost:
         self.health_ok = True
         self.runuser_answer: str | None = None  # set: runuser prints this instead of running
         self.fsyncs: list[tuple[str, str | None]] = []  # (directory, record phase at that moment)
+        self.fsync_fail = 0  # > 0: the next fsyncs of the live link's directory fail
         for unit in ap.UNITS:
             shutil.copy(UNIT_SRC / unit, self.unit_dir / unit)
         migrate.migrate(self.db)
@@ -392,6 +393,9 @@ class FakeHost:
         except ap.Refused:
             phase = None
         self.fsyncs.append((path, phase["phase"] if phase else None))
+        if self.fsync_fail and path == os.path.dirname(str(self.live)):
+            self.fsync_fail -= 1
+            raise OSError(errno.EIO, "injected fsync failure")
         ap._fsync_dir(path)
 
     # -- slots --
@@ -476,7 +480,7 @@ class FakeHost:
         if argv[0] == "runuser":
             if self.runuser_answer is not None:
                 return subprocess.CompletedProcess(argv, 0, self.runuser_answer, "")
-            return subprocess.run([sys.executable, *argv[5:]], capture_output=True, text=True, check=False)
+            return ap._run([sys.executable, *argv[5:]], **kw)  # the real bounded reader when limit= is set
         return subprocess.run(argv, capture_output=True, text=True, check=False, **kw)
 
 
@@ -1480,3 +1484,99 @@ def test_recover_refuses_while_the_run_lock_is_held(fh: FakeHost, mode: str) -> 
     assert fh.started == started
     assert not [c for c in fh.calls if c[:2] == ["systemctl", "restart"]]
     assert ap.recover(fh.host, mode)["ok"]  # the same start passes once the lock is free
+
+
+# --- PR-gate round 2 (#51) ----------------------------------------------------------
+
+
+def test_recover_to_live_syncs_a_link_whose_switch_fsync_failed(fh: FakeHost) -> None:
+    _settled_on_a(fh)
+    _staged_b(fh)
+    fh.fsync_fail = 1
+    with pytest.raises(OSError):
+        ap.switch(fh.host, SHA_B, "req-1")
+    assert fh.record()["phase"] == "switching" and os.readlink(fh.live) == str(fh.releases / "b")
+    fh.fsyncs.clear()
+    fh.start_api()
+    ap.recover(fh.host, "to-live")
+    link_dir = os.path.dirname(str(fh.live))
+    # synced while the record still said `switching`, i.e. before the promotion
+    assert fh.fsyncs[0] == (link_dir, "switching") or (link_dir, "switching") in fh.fsyncs
+    assert fh.record()["phase"] == "settled"
+
+
+def test_recover_to_live_does_not_promote_when_the_sync_fails(fh: FakeHost) -> None:
+    _settled_on_a(fh)
+    _staged_b(fh)
+    fh.fsync_fail = 2  # the switch's fsync and recover's
+    with pytest.raises(OSError):
+        ap.switch(fh.host, SHA_B, "req-1")
+    with pytest.raises(OSError):
+        ap.recover(fh.host, "to-live")
+    assert fh.record()["phase"] == "switching"
+
+
+def test_resumed_revert_syncs_a_link_that_already_points_at_the_destination(fh: FakeHost) -> None:
+    _switched_to_b(fh)
+    fh.start_api()
+    fh.fsync_fail = 1  # the first revert renames the link to a, then its fsync fails
+    with pytest.raises(OSError):
+        ap.recover(fh.host, "revert")
+    rec = fh.record()
+    assert rec["phase"] == "switching" and rec["by"] == "recover" and rec["to_slot"] == "a"
+    assert os.readlink(fh.live) == str(fh.releases / "a")
+    fh.fsyncs.clear()
+    ap.recover(fh.host, "revert")  # link == dest: no rename, still a sync
+    assert (os.path.dirname(str(fh.live)), "switching") in fh.fsyncs
+    assert fh.record()["phase"] == "settled" and fh.record()["to_slot"] == "a"
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        "OTHER=value VERIMEND_DB_PATH={db}\n",
+        "OTHER=value\u0085VERIMEND_DB_PATH={db}\n",
+        "OTHER=value\x0bVERIMEND_DB_PATH={db}\n",
+        "OTHER=value\x0cVERIMEND_DB_PATH={db}\n",
+        "OTHER=value\rVERIMEND_DB_PATH={db}\n",
+        "VERIMEND_DB_PATH={db}\r\n",
+        "# café\nVERIMEND_DB_PATH={db}\n",
+    ],
+    ids=["u2028", "nel", "vt", "ff", "cr", "crlf", "non-ascii-comment"],
+)
+def test_check_config_refuses_line_breaks_systemd_does_not_share(fh: FakeHost, env: str) -> None:
+    fh.make_slot("a", SHA_A)
+    fh.link("a")
+    fh.env.write_bytes(env.format(db=fh.db).encode("utf-8"))
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_config(fh.host)
+    assert exc.value.code == "env_grammar"
+
+
+def test_bounded_run_kills_a_child_that_prints_too_much() -> None:
+    cp = ap._run([sys.executable, "-c", "import sys\nwhile True: sys.stdout.write('x' * 65536)"], limit=1 << 20)
+    assert cp.returncode == 125 and cp.stdout == ""
+    cp = ap._run([sys.executable, "-c", "print('[]')"], limit=1 << 20)
+    assert cp.returncode == 0 and cp.stdout.strip() == "[]"
+    cp = ap._run([sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'\\xff')"], limit=10)
+    assert cp.returncode == 125
+
+
+@pytest.mark.parametrize("case", ["many-rows", "long-value", "blob"])
+def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str, monkeypatch) -> None:
+    monkeypatch.setattr(ap, "_APPLIED_MAX_ROWS", 5)
+    with migrate.connection(fh.db) as conn:
+        if case == "many-rows":
+            for n in range(10):
+                conn.execute("INSERT INTO schema_migration (version, applied_at) VALUES (?, ?)",
+                             (f"{9000 + n}_extra", "2026-01-01T00:00:00Z"))
+        elif case == "long-value":
+            conn.execute("INSERT INTO schema_migration (version, applied_at) VALUES (?, ?)",
+                         ("9999_" + "x" * 5000, "2026-01-01T00:00:00Z"))
+        else:
+            conn.execute("INSERT INTO schema_migration (version, applied_at) VALUES (?, ?)",
+                         (b"\x00" * 10, "2026-01-01T00:00:00Z"))
+    ok, versions, errors = ap.applied_migrations(fh.host)
+    assert not ok and versions == [] and errors
+    call = next(c for c in fh.calls if c[0] == "runuser")
+    assert call[-2:] == ["5", str(ap._APPLIED_MAX_LEN)]

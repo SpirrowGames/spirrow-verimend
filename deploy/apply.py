@@ -12,6 +12,11 @@ facts as one JSON object on stdout; the Magickit deploy runner makes every
 decision. Exit 0 = ``"ok": true``; exit 1 = refused or failed (``"ok": false``
 with ``error`` and ``detail``); exit 2 = usage.
 
+The README sections named below ("Layout", "Install the applier", "Moving to
+two slots", "Recover") come with the docs PR SpirrowGames/spirrow-verimend#53,
+merged after this file. Host prerequisites the applier checks itself: INTERP
+(below), a root-owned 0755 BUILD_CACHE base, cgroup v2 at /sys/fs/cgroup.
+
 Layout (constants below; README "Layout"):
 
 - ``/var/lib/spirrow-verimend-releases/{a,b}`` -- two root-owned release slots
@@ -74,6 +79,8 @@ REPO_URL = "https://github.com/SpirrowGames/spirrow-verimend.git"
 INTERP = "/usr/bin/python3.12"
 UV = "/usr/local/bin/uv"
 BUILD_USER = "verimend-build"
+# Base of the per-build scratch directories: root-owned, 0755 (`stage` refuses
+# otherwise). Create it on install: install -d -m 0755 -o root -g root <path>.
 BUILD_CACHE = "/var/cache/spirrow-verimend-build"
 
 API_UNIT = "spirrow-verimend-api.service"
@@ -112,8 +119,33 @@ class Refused(Exception):
 # --- the host: every path and every outside call, injectable for tests -------
 
 
-def _run(argv: list[str], **kw) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, capture_output=True, text=True, check=False, **kw)
+def _run(argv: list[str], limit: int | None = None, **kw) -> subprocess.CompletedProcess:
+    """Run ``argv``. With ``limit``: read at most ``limit`` bytes of ASCII stdout.
+
+    The bounded form is for a child root does not trust (``applied_migrations``):
+    stderr is discarded, stdout is read in chunks and the child is killed as
+    soon as it passes ``limit``, so root never buffers more than ``limit + 64 KiB``.
+    An over-long or non-ASCII answer comes back as exit 125 with empty stdout.
+    Pinned by tests/test_apply.py::test_bounded_run_kills_a_child_that_prints_too_much.
+    """
+    if limit is None:
+        return subprocess.run(argv, capture_output=True, text=True, check=False, **kw)
+    with subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, **kw) as proc:
+        chunks, size = [], 0
+        while chunk := proc.stdout.read1(1 << 16):
+            chunks.append(chunk)
+            size += len(chunk)
+            if size > limit:
+                proc.kill()
+                proc.wait()
+                return subprocess.CompletedProcess(argv, 125, "", f"output over {limit} bytes")
+        rc = proc.wait()
+    try:
+        out = b"".join(chunks).decode("ascii")
+    except UnicodeDecodeError:
+        return subprocess.CompletedProcess(argv, 125, "", "output is not ASCII")
+    return subprocess.CompletedProcess(argv, rc, out, "")
 
 
 def _health(url: str = HEALTH_URL, timeout: float = 5.0) -> bool:
@@ -401,9 +433,18 @@ _ENV_LINE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=[^\"'\s]*(?:[ \t]+[^\"'\s]+)*$"
 def env_db_path(host: Host) -> str:
     """The one ``VERIMEND_DB_PATH=`` value of the env file; anything else -> Refused."""
     try:
-        text = Path(host.env_file).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
+        raw = Path(host.env_file).read_bytes()
+    except OSError as exc:
         raise Refused("env_unreadable", f"{host.env_file}: {exc}") from exc
+    # ASCII only, LF as the only line break, no control character but TAB:
+    # Python's splitlines() then sees exactly the lines systemd sees (no CR,
+    # VT, FF, NEL, U+2028 ... for the two to disagree on).
+    try:
+        text = raw.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise Refused("env_grammar", f"{host.env_file}: not ASCII") from exc
+    if any((ord(c) < 0x20 and c not in "\t\n") or ord(c) == 0x7F for c in text):
+        raise Refused("env_grammar", f"{host.env_file}: a control character (CR included)")
     # A deliberately small grammar, so what is read here is what systemd's
     # EnvironmentFile= applies: no backslash anywhere (no continuation), and
     # every other line is blank, a comment starting at column 0, or a plain
@@ -411,7 +452,7 @@ def env_db_path(host: Host) -> str:
     if "\\" in text:
         raise Refused("env_grammar", f"{host.env_file}: a backslash (continuation or escape)")
     values = []
-    for n, line in enumerate(text.splitlines(), 1):
+    for n, line in enumerate(text.split("\n"), 1):
         if not line.strip() or line.startswith(("#", ";")):
             continue
         if not _ENV_LINE.match(line):
@@ -572,16 +613,34 @@ def known_migrations(slot_dir: str) -> tuple[bool, list[str], list[str]]:
     return not errors, versions, errors
 
 
+# Runs as verimend. At most MAX_ROWS rows are read (LIMIT MAX_ROWS + 1), and
+# only the first MAX_LEN + 1 characters of each value reach Python, so the
+# answer it prints is bounded too: either a JSON list of short strings or
+# {"error": ...}.
 _APPLIED_CODE = """
 import json, sqlite3, sys
-conn = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+db, max_rows, max_len = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+out, err = [], None
 try:
-    rows = conn.execute("SELECT version FROM schema_migration").fetchall()
+    cur = conn.execute(
+        "SELECT typeof(version) = 'text' AND length(version) <= ?, substr(version, 1, ?) "
+        "FROM schema_migration LIMIT ?", (max_len, max_len + 1, max_rows + 1))
+    for ok, value in cur:
+        if not ok:
+            err = "a version is not a text of at most %d characters" % max_len
+            break
+        out.append(value)
 finally:
     conn.close()
-json.dump([r[0] for r in rows], sys.stdout)
+if err is None and len(out) > max_rows:
+    err = "more than %d rows" % max_rows
+json.dump({"error": err} if err else out, sys.stdout)
 """
 _VERSION_RE = re.compile(r"^\d{4}_[a-z0-9_]+$")
+_APPLIED_MAX_ROWS = 4096
+_APPLIED_MAX_LEN = 128
+# A full answer is at most MAX_ROWS * (MAX_LEN + 4) + 2 bytes (about 530 KiB).
 _APPLIED_MAX_BYTES = 1 << 20
 
 
@@ -592,15 +651,18 @@ def applied_migrations(host: Host) -> tuple[bool, list[str], list[str]]:
     them: a fixed query runs as ``verimend`` (``runuser``, ``INTERP -I``) and
     root only validates the JSON list of version strings it prints.
     """
-    cp = host.run(["runuser", "-u", RUN_USER, "--", host.interp, "-I", "-c", _APPLIED_CODE, host.db_path])
+    cp = host.run(["runuser", "-u", RUN_USER, "--", host.interp, "-I", "-c", _APPLIED_CODE, host.db_path,
+                   str(_APPLIED_MAX_ROWS), str(_APPLIED_MAX_LEN)], limit=_APPLIED_MAX_BYTES)
     if cp.returncode != 0:
-        return False, [], [f"db: {cp.stderr.strip()[-300:]}"]
-    if len(cp.stdout) > _APPLIED_MAX_BYTES:
+        return False, [], [f"db: query exit {cp.returncode} {cp.stderr.strip()[-300:]}".rstrip()]
+    if len(cp.stdout) > _APPLIED_MAX_BYTES:  # a host.run that ignored the limit
         return False, [], ["db: answer too large"]
     try:
         rows = json.loads(cp.stdout)
     except ValueError:
         return False, [], ["db: answer is not JSON"]
+    if isinstance(rows, dict) and set(rows) == {"error"} and isinstance(rows["error"], str):
+        return False, [], [f"db: {rows['error'][:200]}"]
     if not isinstance(rows, list) or not all(isinstance(v, str) and _VERSION_RE.match(v) for v in rows):
         return False, [], ["db: answer is not a list of migration versions"]
     if len(set(rows)) != len(rows):
@@ -1174,6 +1236,9 @@ def recover(host: Host, mode: str) -> dict:
             if read_head(host, link) != rec["to_sha"]:
                 raise Refused("head_mismatch", f"slot {link} HEAD is not to_sha")
             applied = _schema_matches(host, link)["applied"]
+            # The link may have been renamed by a switch that stopped before its
+            # fsync: make it durable before a record says `switched` about it.
+            host.fsync_dir(os.path.dirname(host.live_link))
             if rec["phase"] == "switching":
                 rec["phase"] = "switched"
                 write_record(host, rec)
@@ -1197,6 +1262,8 @@ def recover(host: Host, mode: str) -> dict:
             host.hook("revert_recorded")
             if link != dest:
                 point_live_link(host, dest)
+            else:  # already visible, perhaps never synced (an earlier recover stopped)
+                host.fsync_dir(os.path.dirname(host.live_link))
             host.hook("revert_linked")
             rec["phase"] = "switched"
             write_record(host, rec)
