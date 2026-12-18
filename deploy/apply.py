@@ -12,10 +12,7 @@ facts as one JSON object on stdout; the Magickit deploy runner makes every
 decision. Exit 0 = ``"ok": true``; exit 1 = refused or failed (``"ok": false``
 with ``error`` and ``detail``); exit 2 = usage.
 
-The README sections named below ("Layout", "Install the applier", "Moving to
-two slots", "Recover") come with the docs PR SpirrowGames/spirrow-verimend#53,
-merged after this file. Host prerequisites the applier checks itself: INTERP
-(below), a root-owned 0755 BUILD_CACHE base, cgroup v2 at /sys/fs/cgroup.
+README sections named here come with PR #53 (merged after this file).
 
 Layout (constants below; README "Layout"):
 
@@ -79,8 +76,7 @@ REPO_URL = "https://github.com/SpirrowGames/spirrow-verimend.git"
 INTERP = "/usr/bin/python3.12"
 UV = "/usr/local/bin/uv"
 BUILD_USER = "verimend-build"
-# Base of the per-build scratch directories: root-owned, 0755 (`stage` refuses
-# otherwise). Create it on install: install -d -m 0755 -o root -g root <path>.
+# Per-build scratch base; create it root-owned 0755 (stage checks).
 BUILD_CACHE = "/var/cache/spirrow-verimend-build"
 
 API_UNIT = "spirrow-verimend-api.service"
@@ -120,12 +116,8 @@ class Refused(Exception):
 
 
 def _run(argv: list[str], limit: int | None = None, **kw) -> subprocess.CompletedProcess:
-    """Run ``argv``. With ``limit``: read at most ``limit`` bytes of ASCII stdout.
-
-    The bounded form is for a child root does not trust (``applied_migrations``):
-    stderr is discarded, stdout is read in chunks and the child is killed as
-    soon as it passes ``limit``, so root never buffers more than ``limit + 64 KiB``.
-    An over-long or non-ASCII answer comes back as exit 125 with empty stdout.
+    """Run ``argv``; with ``limit``, an untrusted child: stderr dropped, the
+    child killed once stdout passes ``limit``, over-long or non-ASCII -> exit 125.
     Pinned by tests/test_apply.py::test_bounded_run_kills_a_child_that_prints_too_much.
     """
     if limit is None:
@@ -436,9 +428,7 @@ def env_db_path(host: Host) -> str:
         raw = Path(host.env_file).read_bytes()
     except OSError as exc:
         raise Refused("env_unreadable", f"{host.env_file}: {exc}") from exc
-    # ASCII only, LF as the only line break, no control character but TAB:
-    # Python's splitlines() then sees exactly the lines systemd sees (no CR,
-    # VT, FF, NEL, U+2028 ... for the two to disagree on).
+    # ASCII, LF only, no control character but TAB: no line break to disagree on.
     try:
         text = raw.decode("ascii")
     except UnicodeDecodeError as exc:
@@ -613,10 +603,7 @@ def known_migrations(slot_dir: str) -> tuple[bool, list[str], list[str]]:
     return not errors, versions, errors
 
 
-# Runs as verimend. At most MAX_ROWS rows are read (LIMIT MAX_ROWS + 1), and
-# only the first MAX_LEN + 1 characters of each value reach Python, so the
-# answer it prints is bounded too: either a JSON list of short strings or
-# {"error": ...}.
+# Runs as verimend; reads at most MAX_ROWS + 1 rows of MAX_LEN + 1 characters.
 _APPLIED_CODE = """
 import json, sqlite3, sys
 db, max_rows, max_len = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
@@ -640,7 +627,6 @@ json.dump({"error": err} if err else out, sys.stdout)
 _VERSION_RE = re.compile(r"^\d{4}_[a-z0-9_]+$")
 _APPLIED_MAX_ROWS = 4096
 _APPLIED_MAX_LEN = 128
-# A full answer is at most MAX_ROWS * (MAX_LEN + 4) + 2 bytes (about 530 KiB).
 _APPLIED_MAX_BYTES = 1 << 20
 
 
@@ -1236,8 +1222,7 @@ def recover(host: Host, mode: str) -> dict:
             if read_head(host, link) != rec["to_sha"]:
                 raise Refused("head_mismatch", f"slot {link} HEAD is not to_sha")
             applied = _schema_matches(host, link)["applied"]
-            # The link may have been renamed by a switch that stopped before its
-            # fsync: make it durable before a record says `switched` about it.
+            # a stopped switch may have renamed the link without its fsync
             host.fsync_dir(os.path.dirname(host.live_link))
             if rec["phase"] == "switching":
                 rec["phase"] = "switched"
@@ -1262,7 +1247,7 @@ def recover(host: Host, mode: str) -> dict:
             host.hook("revert_recorded")
             if link != dest:
                 point_live_link(host, dest)
-            else:  # already visible, perhaps never synced (an earlier recover stopped)
+            else:  # visible, maybe never synced
                 host.fsync_dir(os.path.dirname(host.live_link))
             host.hook("revert_linked")
             rec["phase"] = "switched"

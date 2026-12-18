@@ -1421,11 +1421,10 @@ def test_short_writes_are_completed(fh: FakeHost, monkeypatch) -> None:
     assert (fh.tmp / "copy").read_bytes() == src.read_bytes()
 
 
-def test_a_write_that_writes_nothing_raises(fh: FakeHost, monkeypatch) -> None:
+def test_a_write_that_writes_nothing_raises(monkeypatch) -> None:
     monkeypatch.setattr(ap.os, "write", lambda fd, data: 0)
     with pytest.raises(OSError):
-        ap.write_record(fh.host, {"phase": "settled", "from_slot": None, "from_sha": None, "to_slot": "a",
-                                  "to_sha": SHA_A, "request_id": None, "by": "init"})
+        ap._write_all(1, b"x")
 
 
 def test_switch_fsyncs_the_live_link_directory_before_writing_switched(fh: FakeHost) -> None:
@@ -1499,9 +1498,7 @@ def test_recover_to_live_syncs_a_link_whose_switch_fsync_failed(fh: FakeHost) ->
     fh.fsyncs.clear()
     fh.start_api()
     ap.recover(fh.host, "to-live")
-    link_dir = os.path.dirname(str(fh.live))
-    # synced while the record still said `switching`, i.e. before the promotion
-    assert fh.fsyncs[0] == (link_dir, "switching") or (link_dir, "switching") in fh.fsyncs
+    assert (os.path.dirname(str(fh.live)), "switching") in fh.fsyncs  # before the promotion
     assert fh.record()["phase"] == "settled"
 
 
