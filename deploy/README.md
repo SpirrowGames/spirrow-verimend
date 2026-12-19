@@ -210,19 +210,27 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    `sudo git clone https://github.com/SpirrowGames/spirrow-verimend.git /var/lib/spirrow-verimend-releases/a`,
    `sudo git -C /var/lib/spirrow-verimend-releases/a checkout --detach <the sha /opt/spirrow-verimend runs>`,
    `cd /var/lib/spirrow-verimend-releases/a && sudo uv sync --no-dev` (the same trust as today's install).
-2. Quiesce runs, then replace `/opt/spirrow-verimend` with the symlink:
-   - Record the timer's state before the move, once:
-     `sudo test -e /root/verimend-timer-before-move || systemctl is-active spirrow-verimend.timer | sudo tee /root/verimend-timer-before-move`.
-     The `test -e` keeps the first record on a retry, when the timer is already
-     stopped.
-   - Check the record before stopping anything, on every attempt:
-     `case "$(sudo cat /root/verimend-timer-before-move)" in active|inactive) echo record-ok;; esac`
-     must print `record-ok` (the file holds exactly `active` or `inactive`).
-     If it does not (empty because `systemctl` failed, or another state such as
-     `failed`), stop here. The timer has not been stopped by this procedure yet,
-     because that happens only after a valid record, so its state is still the
-     original one: fix the cause, `sudo rm /root/verimend-timer-before-move`, and
-     record again.
+2. Quiesce runs, then replace `/opt/spirrow-verimend` with the symlink. Let
+   `F=/root/verimend-timer-before-move`, the timer's state before the move.
+
+   **2a. Record the timer's state. Once, before anything is stopped; a retry
+   never comes back here.**
+   - `sudo test ! -e "$F"` must succeed. If `$F` exists, an earlier attempt
+     already did 2a: go to 2b and keep `$F`.
+   - `systemctl is-active spirrow-verimend.timer | sudo tee "$F"`
+   - `S=$(sudo cat "$F") && case "$S" in active|inactive) echo record-ok;; esac`
+     must print `record-ok`. If it does not, nothing has been stopped yet, so
+     the timer still has its original state: fix the cause, `sudo rm "$F"`, and
+     do 2a again.
+
+   **2b. Every attempt, a retry included.**
+   - Check `$F` with the same command; it must print `record-ok`. Keep the read
+     and the content apart: if `sudo cat` itself fails, keep `$F`, fix that and
+     check again. If `$F` reads but does not hold exactly `active` or
+     `inactive`, stop: do not delete it and do not record again, because an
+     earlier attempt may have stopped the timer. Find the original state
+     another way (`journalctl -u spirrow-verimend.timer` shows whether and when
+     it was stopped), write it into `$F` by hand, and check again.
    - Only then stop it: `sudo systemctl stop spirrow-verimend.timer`. Start no
      run by hand until step 3 has passed.
    - Wait until `systemctl is-active spirrow-verimend.service` prints
@@ -234,8 +242,8 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    - If `mv` succeeded but `ln` failed, `/opt/spirrow-verimend` is gone and
      there is no `switch.json` yet, so `recover` cannot help. Put the old tree
      back with `sudo mv /opt/spirrow-verimend.old /opt/spirrow-verimend`, restart
-     the API, fix the cause, and start step 2 again (the timer stays stopped,
-     and the record of its state before the move is kept).
+     the API, fix the cause, and start again at 2b, not 2a (the timer stays
+     stopped, and `$F` is kept).
 3. `sudo /usr/bin/python3 -I /usr/local/libexec/spirrow-verimend/apply init`.
    Under the run lock, it refuses unless there is no `switch.json` yet,
    `check_config` passes, the symlink points to a slot whose `.git/HEAD` is a
@@ -249,8 +257,9 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    disappears in operation, that is a fault to investigate; do not run `init`
    to recreate it.
 
-   Once `init` has passed, start the timer again if it was active before the
-   move: `sudo grep -qx active /root/verimend-timer-before-move && sudo systemctl start spirrow-verimend.timer`.
+   Once `init` has passed, check `$F` as in 2b (the same rules on a failed
+   read or a bad content), then start the timer again if it was active before
+   the move: `[ "$(sudo cat "$F")" = active ] && sudo systemctl start spirrow-verimend.timer`.
 4. Recommended, not required: run `apply stage --deploy <origin/main's HEAD>`
    and then `apply inspect` once by hand. They touch only the standby slot (the
    DB is read as `verimend`; the symlink and `switch.json` are not changed), and
