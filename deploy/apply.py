@@ -1182,9 +1182,9 @@ def recover(host: Host, mode: str) -> dict:
     ``switched``. ``--revert``: to ``from_slot`` of a ``by: runner`` record
     (pairs swapped, ``request_id: null``, ``by: recover``) or on to
     ``to_slot`` of a ``by: recover`` one. ``settled`` only after restart,
-    health, HEAD, ``check_running`` and schema pass. Failing before the link's
-    dir fsync leaves ``switching``, after it ``switched`` (tests/test_apply.py::
-    test_resumed_revert_syncs_a_link_that_already_points_at_the_destination,
+    health, HEAD, ``check_running`` and schema pass. Failing before ``switched``
+    is written (it needs the dir fsync) leaves ``switching``, after, ``switched``
+    (tests/test_apply.py::test_resumed_revert_syncs_a_link_that_already_points_at_the_destination,
     test_recover_revert_failure_after_the_change_keeps_switched).
     """
     with _Lock(host):
