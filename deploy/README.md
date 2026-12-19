@@ -76,7 +76,7 @@ with `error` / `detail` and exit 1); every decision stays with the runner.
 
 | Command | What it does |
 |---|---|
-| `check_config` | Both units: `FragmentPath` is `/etc/systemd/system/<unit>` and its bytes equal the live slot's `deploy/systemd/<unit>`; `DropInPaths`, `UnsetEnvironment`, `PassEnvironment` empty; no `VERIMEND_*` in `Environment`; `EnvironmentFiles`, `ExecStart`, `WorkingDirectory`, `User` the fixed values. The env file uses a restricted grammar (no backslash anywhere; every line blank, a comment starting at column 0, or a plain `KEY=VALUE` with no quote, no `export` and no leading whitespace) and has exactly one `VERIMEND_DB_PATH=/var/lib/spirrow-verimend/verimend.sqlite3`, and the lock derived from it is `/var/lib/spirrow-verimend/verimend.lock`. Needs no running process. |
+| `check_config` | Both units: `FragmentPath` is `/etc/systemd/system/<unit>` and its bytes equal the live slot's `deploy/systemd/<unit>`; `DropInPaths`, `UnsetEnvironment`, `PassEnvironment` empty; no `VERIMEND_*` in `Environment`; `EnvironmentFiles`, `ExecStart`, `WorkingDirectory`, `User` the fixed values. The env file uses a restricted grammar (ASCII only, LF the only line break, no control character but TAB, so CR / CRLF / VT / FF are refused; no backslash anywhere; every line blank, a comment starting at column 0, or a plain `KEY=VALUE` with no quote, no `export` and no leading whitespace) and has exactly one `VERIMEND_DB_PATH=/var/lib/spirrow-verimend/verimend.sqlite3`, and the lock derived from it is `/var/lib/spirrow-verimend/verimend.lock`. Needs no running process. |
 | `check_running --phase settled\|switched` | The record is in that phase; its `to_slot`, the symlink and the API's MainPID cwd are the same slot, that slot's `.git/HEAD` is `to_sha`, and the API's `VERIMEND_DB_PATH` is the fixed path. The runner passes `--phase settled` at its step 4 (before the snapshot) and `--phase switched` at step 12 (after the restart). |
 | `snapshot` | SQLite `.backup` of the DB, run as `verimend` through `runuser`. |
 | `stage --deploy\|--rollback <sha>` | Only from a `settled` record the symlink agrees with. Removes the stage mark, deletes and re-clones the standby slot, checks `<sha>` (`--deploy`: `origin/main`'s HEAD; `--rollback`: an ancestor of it), checks out detached, builds, copies the venv, writes the mark. |
@@ -98,11 +98,11 @@ is not empty. The runner allows a switch only when `check_ok`,
 (`by`: `runner`, `recover` or `init`), written root 0644 to a tmp file and
 renamed. What `to_slot` / `to_sha` mean depends on the phase:
 
-| phase | `to_slot` and `to_sha` |
-|---|---|
-| `switching` | the slot about to be switched to; the symlink may or may not point there yet |
-| `switched` | where the symlink points; the API on it is not verified yet |
-| `settled` | the verified slot and sha the API runs |
+| phase | `to_slot` and `to_sha` | written |
+|---|---|---|
+| `switching` | the slot about to be switched to; the symlink may or may not point there yet | by `switch` and a fresh `recover --revert`, before the symlink is touched |
+| `switched` | where the symlink points; the API on it is not verified yet | by `switch` and `recover`, only after the symlink's directory is fsynced |
+| `settled` | the verified slot and sha the API runs | by `settle`, `init`, and `recover` after its checks pass |
 
 `stage` and the runner's first `check_running` accept only `settled`. Anything
 else means a deploy stopped part-way: the next deploy is refused until a
@@ -156,8 +156,9 @@ systemd-run --wait --collect --unit=verimend-build-<random>.service --slice=syst
     directory, or end on `INTERP`.
   Any refusal or error removes the new `.venv` and writes no stage mark.
 
-### Install the applier (and on every change to it)
+### Install the applier
 
+Do this on the first install and on every change to `deploy/apply.py`.
 `INTERP` (`deploy/apply.py`) is the interpreter the build uses. Set it to this
 host's real interpreter file: a regular file, not a symlink, whose every
 ancestor is a real directory; all of them root-owned and not writable by group
@@ -187,7 +188,10 @@ deploy wrote. The runner calls it as
   satisfies both. A procedure for it is designed in its own thread when one
   is needed.
 
-### Moving to two slots, then `init` (once, by a person)
+### Moving to two slots
+
+Once, by a person, ending with `init`.
+
 
 1. Stop nothing yet. Clone the live code into slot `a` as root:
    `sudo git clone https://github.com/SpirrowGames/spirrow-verimend.git /var/lib/spirrow-verimend-releases/a`,
@@ -201,21 +205,29 @@ deploy wrote. The runner calls it as
    `check_config` passes, the symlink points to a slot whose `.git/HEAD` is a
    detached sha, the API runs in that slot with the fixed DB path, `/health`
    answers, and `applied == known`. Then it writes the first `settled` record
-   (`by: init`, `from_*` and `request_id` null).
+   (`by: init`, `from_*` and `request_id` null). `init` does not build
+   anything and does not look at the venv: a passing `init` says nothing about
+   whether a real build passes the link rules.
 
    **`init` cannot tell a first move from a lost record.** If `switch.json`
    disappears in operation, that is a fault to investigate; do not run `init`
    to recreate it.
-4. Before the target is registered in Magickit: run
-   `apply stage --deploy <origin/main's HEAD>` and then `apply inspect` once by
-   hand. They touch only the standby slot (the DB is read as `verimend`, nothing
-   switches) and show that the real uv build, the copy, the link rules and the
-   source-tree check pass on this host. If they do not, fix the cause before
-   registering. Also confirm the deploy runner's user can read
-   `/opt/spirrow-verimend/.git/HEAD` in both slots.
+4. Recommended, not required: run `apply stage --deploy <origin/main's HEAD>`
+   and then `apply inspect` once by hand. They touch only the standby slot (the
+   DB is read as `verimend`; the symlink and `switch.json` are not changed), and
+   this `stage` is the first real check that the uv build, the venv copy, the
+   link rules and the source-tree check pass on this host. Until a real `stage`
+   succeeds, that is unverified. If it fails, read `error` before deciding
+   anything: only `venv_link_refused` means the venv's links need work.
+   `not_main_head` (`origin/main` moved), `build_failed` (e.g. a dependency or
+   the network in `uv sync`), `source_tree_changed` (the build wrote into the
+   source tree) and the others are separate causes. Also confirm the deploy
+   runner's user can read `/opt/spirrow-verimend/.git/HEAD` in both slots.
 5. Remove `/opt/spirrow-verimend.old` once satisfied.
 
-### Recover (by a person, under the run lock)
+### Recover
+
+By a person, under the run lock.
 
 When a deploy stops part-way the record is `switching` or `switched` and every
 later deploy is refused. Recovering changes the live service: it is a
@@ -223,9 +235,26 @@ production operation a person performs, under the same approval as a deploy
 (ADR-2026-10-22-24). Both modes run `check_config` before changing anything;
 after the change they restart the API and write `settled` only when `/health`,
 the slot's HEAD, `check_running` and the schema (`applied` unchanged and
-`== known`) all pass. A failure before the change leaves the record and the
-symlink untouched; a failure after it leaves `switched` pointing at the target,
-and the next deploy stays refused until a recover succeeds.
+`== known`) all pass. Where a failure leaves the record depends on the mode
+and on which record write it comes before:
+
+- Both modes: a failure in the checks before any change (the lock,
+  `check_config`, the preconditions below) leaves the record and the symlink
+  as they were, whatever the phase.
+- `--to-live` writes no new `switching` record. Started from `switching`, a
+  failure before `switched` is written leaves `switching`; writing `switched`
+  needs the symlink's directory fsynced first. Started from `switched`, a
+  failure in the restart or the checks after it leaves `switched`.
+- A fresh `--revert` (from a `by: runner` record, `switching` or `switched`)
+  first writes a new `switching` record (`by: recover`, aimed at the old slot),
+  before it touches the symlink. A failure before `switched` is written leaves
+  that `switching` record, so a `switched` record can go back to `switching`
+  this way.
+- A resumed `--revert` (from a `by: recover` record) has the same boundary at
+  the `switched` write. When the symlink already points at the target it is
+  not moved, but its directory is still fsynced.
+- On every path, a failure after `switched` is written leaves `switched`.
+  The next deploy stays refused until a recover succeeds.
 
 - `apply recover --to-live` -- keep what the symlink points at. Only when the
   symlink points at `to_slot` and its HEAD is `to_sha`; a `switching` record
