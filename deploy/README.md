@@ -110,8 +110,9 @@ person runs `recover`.
 
 ### The build
 
-`stage` builds as the system user `verimend-build` (no group, no home, no
-access to the DB or the env file), in a transient unit:
+`stage` builds as the system user `verimend-build` (its own primary group
+only, no supplementary group such as `verimend` or `verimend-lock`, no home,
+no access to the DB or the env file), in a transient unit:
 
 ```sh
 systemd-run --wait --collect --unit=verimend-build-<random>.service --slice=system.slice \
@@ -166,15 +167,26 @@ or others. Check with `namei -l <path>`; on Debian/Ubuntu `/usr/bin/python3` is
 a symlink, so name its target (e.g. `/usr/bin/python3.12`). `stage` checks
 this before every build. Also confirm `UV` (`/usr/local/bin/uv`).
 
+The applier is copied from its own root-owned checkout,
+`/root/spirrow-verimend-applier`, never from a release slot (`/opt/spirrow-verimend`
+or `/var/lib/spirrow-verimend-releases/*`): a deploy writes those. `<SHA>` is a
+commit on `main` whose `deploy/apply.py` a person has reviewed (for example the
+merge commit of the PR that last changed it); check it on GitHub before using it.
+
 ```sh
+SRC=/root/spirrow-verimend-applier
+sudo test -d "$SRC" || sudo git clone https://github.com/SpirrowGames/spirrow-verimend.git "$SRC"
+sudo git -C "$SRC" fetch origin
+sudo git -C "$SRC" checkout --detach <SHA>
+sudo git -C "$SRC" merge-base --is-ancestor <SHA> origin/main && echo on-main   # must print on-main
+sudo git -C "$SRC" status --porcelain                                         # must print nothing
 sudo useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin verimend-build
 sudo install -d -m 0755 -o root -g root /var/cache/spirrow-verimend-build
 sudo install -d -m 0755 -o root -g root /usr/local/libexec/spirrow-verimend /var/lib/spirrow-verimend-releases
-sudo install -m 0755 -o root -g root deploy/apply.py /usr/local/libexec/spirrow-verimend/apply
+sudo install -m 0755 -o root -g root "$SRC/deploy/apply.py" /usr/local/libexec/spirrow-verimend/apply
 ```
 
-Install it from a reviewed checkout of `main`, never from a release slot a
-deploy wrote. The runner calls it as
+(`useradd` is needed only the first time.) The runner calls it as
 `sudo -n /usr/bin/python3 -I /usr/local/libexec/spirrow-verimend/apply <command>`.
 
 ### What the runner cannot deploy
@@ -190,16 +202,28 @@ deploy wrote. The runner calls it as
 
 ### Moving to two slots
 
-Once, by a person, ending with `init`.
+Once, by a person, ending with `init`, in a maintenance window: from step 2
+until `init` has passed, no run may start and none may be running. `init` takes
+the run lock only for itself, so it does not cover the replacement in step 2.
 
-
-1. Stop nothing yet. Clone the live code into slot `a` as root:
+1. Clone the live code into slot `a` as root (nothing stops yet):
    `sudo git clone https://github.com/SpirrowGames/spirrow-verimend.git /var/lib/spirrow-verimend-releases/a`,
    `sudo git -C /var/lib/spirrow-verimend-releases/a checkout --detach <the sha /opt/spirrow-verimend runs>`,
    `cd /var/lib/spirrow-verimend-releases/a && sudo uv sync --no-dev` (the same trust as today's install).
-2. Replace `/opt/spirrow-verimend` with the symlink:
-   `sudo mv /opt/spirrow-verimend /opt/spirrow-verimend.old && sudo ln -s /var/lib/spirrow-verimend-releases/a /opt/spirrow-verimend`,
-   then `sudo systemctl restart spirrow-verimend-api.service`.
+2. Quiesce runs, then replace `/opt/spirrow-verimend` with the symlink:
+   - Note whether the timer is active (`systemctl is-active spirrow-verimend.timer`)
+     and stop it: `sudo systemctl stop spirrow-verimend.timer`. Start no run by
+     hand until step 3 has passed.
+   - Wait until `systemctl is-active spirrow-verimend.service` prints
+     `inactive` or `failed` (a run in progress ends on its own; do not kill it).
+   - `/opt/spirrow-verimend.old` must not exist: `sudo test ! -e /opt/spirrow-verimend.old`.
+     If it does, an earlier move is unfinished; resolve that first.
+   - `sudo mv /opt/spirrow-verimend /opt/spirrow-verimend.old && sudo ln -s /var/lib/spirrow-verimend-releases/a /opt/spirrow-verimend`,
+     then `sudo systemctl restart spirrow-verimend-api.service`.
+   - If `mv` succeeded but `ln` failed, `/opt/spirrow-verimend` is gone and
+     there is no `switch.json` yet, so `recover` cannot help. Put the old tree
+     back with `sudo mv /opt/spirrow-verimend.old /opt/spirrow-verimend`, restart
+     the API, fix the cause, and start step 2 again.
 3. `sudo /usr/bin/python3 -I /usr/local/libexec/spirrow-verimend/apply init`.
    Under the run lock, it refuses unless there is no `switch.json` yet,
    `check_config` passes, the symlink points to a slot whose `.git/HEAD` is a
@@ -212,6 +236,9 @@ Once, by a person, ending with `init`.
    **`init` cannot tell a first move from a lost record.** If `switch.json`
    disappears in operation, that is a fault to investigate; do not run `init`
    to recreate it.
+
+   Once `init` has passed, start the timer again if it was active before step 2:
+   `sudo systemctl start spirrow-verimend.timer`.
 4. Recommended, not required: run `apply stage --deploy <origin/main's HEAD>`
    and then `apply inspect` once by hand. They touch only the standby slot (the
    DB is read as `verimend`; the symlink and `switch.json` are not changed), and
@@ -305,8 +332,8 @@ sudo systemctl enable --now spirrow-verimend-api.service
 # Do NOT enable spirrow-verimend.timer here (see below).
 ```
 
-Then install the applier and run `init` ("Two release slots and the applier"
-above). A host installed before the two slots moves with "Moving to two
+Then install the applier from its own checkout ("Install the applier" above;
+not from `/opt/spirrow-verimend`, where this block leaves you) and run `init`. A host installed before the two slots moves with "Moving to two
 slots".
 
 On a host that already has `/var/lib/spirrow-verimend` (installed with the
