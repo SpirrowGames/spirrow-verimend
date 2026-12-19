@@ -214,8 +214,17 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    - Record the timer's state before the move, once:
      `sudo test -e /root/verimend-timer-before-move || systemctl is-active spirrow-verimend.timer | sudo tee /root/verimend-timer-before-move`.
      The `test -e` keeps the first record on a retry, when the timer is already
-     stopped. Then stop it: `sudo systemctl stop spirrow-verimend.timer`. Start
-     no run by hand until step 3 has passed.
+     stopped.
+   - Check the record before stopping anything, on every attempt:
+     `case "$(sudo cat /root/verimend-timer-before-move)" in active|inactive) echo record-ok;; esac`
+     must print `record-ok` (the file holds exactly `active` or `inactive`).
+     If it does not (empty because `systemctl` failed, or another state such as
+     `failed`), stop here. The timer has not been stopped by this procedure yet,
+     because that happens only after a valid record, so its state is still the
+     original one: fix the cause, `sudo rm /root/verimend-timer-before-move`, and
+     record again.
+   - Only then stop it: `sudo systemctl stop spirrow-verimend.timer`. Start no
+     run by hand until step 3 has passed.
    - Wait until `systemctl is-active spirrow-verimend.service` prints
      `inactive` or `failed` (a run in progress ends on its own; do not kill it).
    - `/opt/spirrow-verimend.old` must not exist: `sudo test ! -e /opt/spirrow-verimend.old`.
