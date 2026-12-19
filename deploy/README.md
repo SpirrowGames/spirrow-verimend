@@ -247,7 +247,7 @@ A `settled` record is refused by both modes: there is nothing to recover.
   on. Routes: `/health` (service_health polls it), `/runs/latest`, `/runs/{id}`.
   It is read-only (opens the DB `mode=ro`) and has no route that starts a run.
 - `spirrow-verimend.service` -- oneshot `verimend run --precision-gate`,
-  `TimeoutStartSec=3h`. Exit 3 (another run holds the lock) counts as success
+  `TimeoutStartSec=7h` (see "Run duration" below). Exit 3 (another run holds the lock) counts as success
   of the unit. The precision gate is described below.
 - `spirrow-verimend.timer` -- nightly at 02:30. **Installed, not enabled.**
 
@@ -333,8 +333,13 @@ before that is `unrecorded` and is never judged by today's settings.
 It also returns two notices, never episodes:
 
 - `stuck`: `running` runs whose liveness is `unknown` now and that started more
-  than `VERIMEND_STATUS_STUCK_AFTER_H` (6) hours ago, with `hours_since_start`.
-  How long a run has been `unknown` is not recorded.
+  than `VERIMEND_STATUS_STUCK_AFTER_H` (8) hours ago, with `hours_since_start`.
+  How long a run has been `unknown` is not recorded. `unknown` does not mean
+  dead: a live run is `unknown` too when its `/proc` entries cannot be read
+  (tests/test_liveness.py::test_row4_unreadable_boot_id_is_unknown,
+  ::test_row7_stat_read_error_other_than_enoent_is_unknown), and every run on a
+  non-Linux host is
+  (::test_row3_not_linux_is_unknown_before_any_proc_read).
 - `stale`: the newest start of any run, and whether it is older than
   `VERIMEND_STATUS_STALE_AFTER_H`. Unset (the default) disables it. While it is
   disabled, a failure before a crawl_run exists (migration, settings, targets)
@@ -374,9 +379,35 @@ go): confirm the *effective* configuration of the Lexora instance
 confirmed, do not start the unit. If a paid route is reachable, the cost
 exemption of 2026-12-14 does not apply: report it to a person.
 
-Not measured yet: the gate's duration and its total with a run. Measure them
-on the first gated run, and keep `TimeoutStartSec` at least twice the total and
-`VERIMEND_STATUS_STUCK_AFTER_H` well above it.
+## Run duration
+
+Measured once, on 2026-12-18 (UTC), with a hand-started
+`verimend run --precision-gate` at commit `2afebd5`:
+
+- host: {{HOST_LOOP}} (Windows), not the production Linux host;
+- targets: both of `config/targets.yaml` (spirrow-magickit, spirrow-voxelworld);
+- `VERIMEND_MEND_PUBLISH=dry_run`, `VERIMEND_DECIDE_MODE=off`, Lexora light
+  tier with `VERIMEND_GATE_EXPECTED_MODEL=Qwen3.8-27B`;
+- the gate: at most 5 min 18 s (launch 10:19:09 to the first collect request
+  10:24:27), `pass` at 0.908;
+- the whole run: 251 min (10:19:09 to 14:30:24), `succeeded`, 123 documents,
+  12472 claims. Earlier ungated runs took 67-110 min.
+
+`TimeoutStartSec` = `ceil(1.5 * max(whole run, 110 min + gate) / 60 min)` hours
+= `ceil(1.5 * 251 / 60)` = 7h. The 1.5 is a margin for operation; how long a run
+takes on the production host is checked on its first gated run.
+
+`VERIMEND_STATUS_STUCK_AFTER_H` lists records whose liveness is `unknown`; it
+does not look for long live runs. Below a `TimeoutStartSec` of 6h it stays 6;
+from 6h it is `TimeoutStartSec` + 1h, so 8. "STUCK after the unit's timeout" is
+a target, not a guarantee: systemd may take time to stop a run, and a run
+typed by hand has no timeout.
+
+Upgrading: an `EnvironmentFile` copied from an earlier `verimend.env.example`
+carries `VERIMEND_STATUS_STUCK_AFTER_H=6`, and that explicit line overrides the
+new default of 8. With the 7h `TimeoutStartSec` it would list a live run whose
+liveness is `unknown` before the unit's timeout. When you install the new unit,
+change that line to 8 (or delete it to take the default).
 
 ## Human decisions this deploy does not make
 
