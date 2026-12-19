@@ -944,18 +944,11 @@ def resolve_in_venv(root: str, link_rel: str, interp: str) -> str:
 def copy_venv(src: str, dst: str, venv_abs: str, interp: str, root_uid: int,
               hook: Callable[[str], None] = lambda step: None,
               order: Callable[[list], list] | None = None) -> None:
-    """Copy ``src`` (the build's venv) into a new ``dst`` that only root wrote.
+    """Copy the build's venv ``src`` into a new, root-written ``dst``.
 
-    1. Directories (0755) and regular files (mode ``& 0o755``: no setuid,
-       setgid or group/other write) are created new; file content is read
-       through an ``O_NOFOLLOW`` descriptor. FIFOs, sockets and devices are
-       refused. Symlinks are collected.
-    2. Every collected link is classified lexically (``classify_link``) and
-       created; creation does not depend on the order.
-    3. Every link in ``dst`` is verified by ``resolve_in_venv``.
-
-    Any error propagates; ``dst`` is then removed and the caller writes no
-    stage mark.
+    Dirs 0755, files ``mode & 0o755`` read via ``O_NOFOLLOW``; other types
+    refused. Links are classified (``classify_link``), created in any order,
+    then checked (``resolve_in_venv``). On error ``dst`` is removed.
     """
     links: list[tuple[str, str]] = []
     os.mkdir(dst, 0o755)
@@ -1190,17 +1183,14 @@ def _verify_after_restart(host: Host, rec: dict, applied_before: list[str]) -> N
 
 
 def recover(host: Host, mode: str) -> dict:
-    """Finish or undo a switch left in ``switching`` / ``switched`` (README "Recover").
+    """Finish or undo a ``switching`` / ``switched`` switch (README "Recover").
 
-    ``--to-live``: the symlink already points at ``to_slot`` and its HEAD is
-    ``to_sha``; a ``switching`` record becomes ``switched`` with every other
-    field kept. ``--revert``: go to ``from_slot`` of a ``by: runner`` record
-    (the from/to pairs swapped, ``request_id: null``, ``by: recover``), or
-    continue to ``to_slot`` of a ``by: recover`` record without rewriting it.
-    Both check the configuration before changing anything, and write
-    ``settled`` only after restart, health, HEAD, ``check_running`` and the
-    schema all pass. A failure before the link's directory fsync leaves
-    ``switching``, one after it ``switched`` (tests/test_apply.py::
+    ``--to-live``: link at ``to_slot``, HEAD ``to_sha``; ``switching`` becomes
+    ``switched``. ``--revert``: to ``from_slot`` of a ``by: runner`` record
+    (pairs swapped, ``request_id: null``, ``by: recover``) or on to
+    ``to_slot`` of a ``by: recover`` one. ``settled`` only after restart,
+    health, HEAD, ``check_running`` and schema pass. Failing before the link's
+    dir fsync leaves ``switching``, after it ``switched`` (tests/test_apply.py::
     test_resumed_revert_syncs_a_link_that_already_points_at_the_destination,
     test_recover_revert_failure_after_the_change_keeps_switched).
     """
