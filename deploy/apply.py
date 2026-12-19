@@ -21,19 +21,10 @@ Layout (constants below; README "Layout"):
 - ``/var/lib/spirrow-verimend-releases/switch.json`` -- the switch record
 - ``/var/lib/spirrow-verimend-releases/staged.json`` -- the stage-complete mark
 
-The switch record is ``{phase, from_slot, from_sha, to_slot, to_sha,
-request_id, by}``; what ``to_slot`` / ``to_sha`` mean depends on the phase:
-
-=============  ==============================================================
-phase          ``to_slot`` and ``to_sha``
-=============  ==============================================================
-``switching``  the slot about to be switched to; the symlink may or may not
-               point there yet
-``switched``   where the symlink points; the API on it is not verified yet
-``settled``    the verified slot and sha the API runs
-=============  ==============================================================
-
-``by`` is ``runner`` (``switch``), ``recover`` or ``init``.
+Record ``{phase, from_slot, from_sha, to_slot, to_sha, request_id, by}``;
+``to_slot``/``to_sha`` by phase: ``switching`` the target (the symlink may not
+point there yet); ``switched`` where the symlink points, API unverified;
+``settled`` the verified slot/sha the API runs. ``by``: runner|recover|init.
 """
 
 from __future__ import annotations
@@ -603,10 +594,7 @@ def known_migrations(slot_dir: str) -> tuple[bool, list[str], list[str]]:
     return not errors, versions, errors
 
 
-# Runs as verimend; reads at most MAX_ROWS + 1 rows of MAX_LEN + 1 characters.
-# SQLITE_LIMIT_LENGTH stops SQLite itself from loading a larger stored value
-# (tests/test_apply.py::test_applied_migrations_helper_bounds_what_it_reads[huge-value]);
-# instr(char(0)) catches the NUL that length()/substr() stop at ([nul-suffix]).
+# Runs as verimend. Pinned by tests/test_apply.py::test_applied_migrations_helper_bounds_what_it_reads.
 _APPLIED_CODE = """
 import json, sqlite3, sys
 db, max_rows, max_len, max_sql = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
@@ -1211,11 +1199,10 @@ def recover(host: Host, mode: str) -> dict:
     continue to ``to_slot`` of a ``by: recover`` record without rewriting it.
     Both check the configuration before changing anything, and write
     ``settled`` only after restart, health, HEAD, ``check_running`` and the
-    schema all pass. A failure before the link is durable (its directory
-    fsync) leaves ``switching``
-    (tests/test_apply.py::test_resumed_revert_syncs_a_link_that_already_points_at_the_destination);
-    a failure after ``switched`` is written leaves ``switched``
-    (tests/test_apply.py::test_recover_revert_failure_after_the_change_keeps_switched).
+    schema all pass. A failure before the link's directory fsync leaves
+    ``switching``, one after it ``switched`` (tests/test_apply.py::
+    test_resumed_revert_syncs_a_link_that_already_points_at_the_destination,
+    test_recover_revert_failure_after_the_change_keeps_switched).
     """
     with _Lock(host):
         rec = read_record(host)
