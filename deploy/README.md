@@ -262,7 +262,9 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    `S=$(sudo cat "$F") && case "$S" in active) sudo systemctl start spirrow-verimend.timer && echo restored;; inactive) echo restored;; esac`.
    It must print `restored`. If it prints nothing, apply the 2b rules (a failed
    read: keep `$F`, fix it, run the command again; a bad content: find the
-   original state another way) and never treat it as `inactive`.
+   original state another way) and never treat it as `inactive`. If the read
+   was fine and `$F` says `active` but `systemctl start` failed, keep `$F`,
+   find out why the start failed, and run the command again.
 4. Recommended, not required: run `apply stage --deploy <origin/main's HEAD>`
    and then `apply inspect` once by hand. They touch only the standby slot (the
    DB is read as `verimend`; the symlink and `switch.json` are not changed), and
