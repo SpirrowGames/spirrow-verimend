@@ -865,15 +865,10 @@ def _valid_name(name: str) -> bool:
 
 
 def classify_link(value: str, link_rel: str, venv_abs: str, interp: str) -> str:
-    """The value to recreate the link at ``link_rel`` (relative to the venv) with.
+    """The value to recreate the venv link ``link_rel`` with (lexical only).
 
-    Lexical only; nothing is resolved:
-
-    - an absolute value equal to ``interp`` -> ``interp``;
-    - an absolute value ``<venv_abs>/<dir of the link>/<one name>`` -> ``<name>``;
-    - a relative value with no ``..``, ``.`` or empty component (so no
-      leading, trailing or doubled ``/``) -> unchanged;
-    - anything else -> Refused.
+    ``interp`` -> ``interp``; ``<venv_abs>/<link's dir>/<name>`` -> ``<name>``;
+    relative with no ``..``, ``.`` or empty component -> unchanged; else Refused.
     """
     if value.startswith("/"):
         if value == interp:
