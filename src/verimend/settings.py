@@ -79,7 +79,9 @@ class Settings(BaseSettings):
     # M4 (c2), GET /attention (verimend.ops.attention). A ``running`` run whose
     # liveness is ``unknown`` now and that started more than this many hours ago
     # is listed in ``stuck`` (hours since start, not hours unknown: msg-506).
-    status_stuck_after_h: float = 6.0
+    # 8 = the oneshot unit's TimeoutStartSec (7h) + 1h (msg-830), a target
+    # ordering, not a guarantee (deploy/README.md, "Run duration").
+    status_stuck_after_h: float = 8.0
     # No last start of any run within this many hours is ``stale.exceeded``.
     # Unset (the default) disables it: the timer stays off until design 8 is met,
     # and until then only systemd / journald sees a failure before a crawl_run exists.
