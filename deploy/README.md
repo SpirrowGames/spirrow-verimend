@@ -257,9 +257,12 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    disappears in operation, that is a fault to investigate; do not run `init`
    to recreate it.
 
-   Once `init` has passed, check `$F` as in 2b (the same rules on a failed
-   read or a bad content), then start the timer again if it was active before
-   the move: `[ "$(sudo cat "$F")" = active ] && sudo systemctl start spirrow-verimend.timer`.
+   Once `init` has passed, restore the timer from `$F` with one command, which
+   reads it once and acts on that same value:
+   `S=$(sudo cat "$F") && case "$S" in active) sudo systemctl start spirrow-verimend.timer && echo restored;; inactive) echo restored;; esac`.
+   It must print `restored`. If it prints nothing, apply the 2b rules (a failed
+   read: keep `$F`, fix it, run the command again; a bad content: find the
+   original state another way) and never treat it as `inactive`.
 4. Recommended, not required: run `apply stage --deploy <origin/main's HEAD>`
    and then `apply inspect` once by hand. They touch only the standby slot (the
    DB is read as `verimend`; the symlink and `switch.json` are not changed), and
