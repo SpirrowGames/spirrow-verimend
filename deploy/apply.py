@@ -890,13 +890,11 @@ def classify_link(value: str, link_rel: str, venv_abs: str, interp: str) -> str:
 
 
 def resolve_in_venv(root: str, link_rel: str, interp: str) -> str:
-    """Follow the link at ``link_rel`` one component at a time, inside ``root``.
+    """Walk the link ``link_rel`` component by component inside ``root``.
 
-    Returns the relative path reached, or ``interp`` when the walk ends on the
-    one allowed absolute link. Refused when the walk leaves ``root`` at any
-    point, meets any other absolute link, a missing entry, more than
-    ``MAX_HOPS`` links, or ends on something that is not a file or directory.
-    Neither ``realpath`` nor lexical normalisation is used.
+    Returns the relative path reached, or ``interp``. Refused on leaving
+    ``root``, another absolute link, a missing entry, over ``MAX_HOPS`` links,
+    or an end that is neither file nor directory. No ``realpath``.
     """
     parts: list[str] = [p for p in link_rel.split("/")[:-1] if p]
     queue = os.readlink(os.path.join(root, link_rel)).split("/")
