@@ -180,7 +180,7 @@ sudo git -C "$SRC" fetch origin
 sudo git -C "$SRC" checkout --detach <SHA>
 sudo git -C "$SRC" merge-base --is-ancestor <SHA> origin/main && echo on-main   # must print on-main
 sudo git -C "$SRC" status --porcelain                                         # must print nothing
-sudo useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin verimend-build
+sudo useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin verimend-build
 sudo install -d -m 0755 -o root -g root /var/cache/spirrow-verimend-build
 sudo install -d -m 0755 -o root -g root /usr/local/libexec/spirrow-verimend /var/lib/spirrow-verimend-releases
 sudo install -m 0755 -o root -g root "$SRC/deploy/apply.py" /usr/local/libexec/spirrow-verimend/apply
@@ -211,9 +211,11 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    `sudo git -C /var/lib/spirrow-verimend-releases/a checkout --detach <the sha /opt/spirrow-verimend runs>`,
    `cd /var/lib/spirrow-verimend-releases/a && sudo uv sync --no-dev` (the same trust as today's install).
 2. Quiesce runs, then replace `/opt/spirrow-verimend` with the symlink:
-   - Note whether the timer is active (`systemctl is-active spirrow-verimend.timer`)
-     and stop it: `sudo systemctl stop spirrow-verimend.timer`. Start no run by
-     hand until step 3 has passed.
+   - Record the timer's state before the move, once:
+     `sudo test -e /root/verimend-timer-before-move || systemctl is-active spirrow-verimend.timer | sudo tee /root/verimend-timer-before-move`.
+     The `test -e` keeps the first record on a retry, when the timer is already
+     stopped. Then stop it: `sudo systemctl stop spirrow-verimend.timer`. Start
+     no run by hand until step 3 has passed.
    - Wait until `systemctl is-active spirrow-verimend.service` prints
      `inactive` or `failed` (a run in progress ends on its own; do not kill it).
    - `/opt/spirrow-verimend.old` must not exist: `sudo test ! -e /opt/spirrow-verimend.old`.
@@ -223,7 +225,8 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    - If `mv` succeeded but `ln` failed, `/opt/spirrow-verimend` is gone and
      there is no `switch.json` yet, so `recover` cannot help. Put the old tree
      back with `sudo mv /opt/spirrow-verimend.old /opt/spirrow-verimend`, restart
-     the API, fix the cause, and start step 2 again.
+     the API, fix the cause, and start step 2 again (the timer stays stopped,
+     and the record of its state before the move is kept).
 3. `sudo /usr/bin/python3 -I /usr/local/libexec/spirrow-verimend/apply init`.
    Under the run lock, it refuses unless there is no `switch.json` yet,
    `check_config` passes, the symlink points to a slot whose `.git/HEAD` is a
@@ -237,8 +240,8 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    disappears in operation, that is a fault to investigate; do not run `init`
    to recreate it.
 
-   Once `init` has passed, start the timer again if it was active before step 2:
-   `sudo systemctl start spirrow-verimend.timer`.
+   Once `init` has passed, start the timer again if it was active before the
+   move: `sudo grep -qx active /root/verimend-timer-before-move && sudo systemctl start spirrow-verimend.timer`.
 4. Recommended, not required: run `apply stage --deploy <origin/main's HEAD>`
    and then `apply inspect` once by hand. They touch only the standby slot (the
    DB is read as `verimend`; the symlink and `switch.json` are not changed), and
@@ -250,7 +253,7 @@ the run lock only for itself, so it does not cover the replacement in step 2.
    the network in `uv sync`), `source_tree_changed` (the build wrote into the
    source tree) and the others are separate causes. Also confirm the deploy
    runner's user can read `/opt/spirrow-verimend/.git/HEAD` in both slots.
-5. Remove `/opt/spirrow-verimend.old` once satisfied.
+5. Remove `/opt/spirrow-verimend.old` and `/root/verimend-timer-before-move` once satisfied.
 
 ### Recover
 
