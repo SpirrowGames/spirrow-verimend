@@ -213,7 +213,11 @@ Upgrading: an `EnvironmentFile` copied from an earlier `verimend.env.example`
 carries `VERIMEND_STATUS_STUCK_AFTER_H=6`, and that explicit line overrides the
 new default of 8. With the 7h `TimeoutStartSec` it would list a live run whose
 liveness is `unknown` before the unit's timeout. When you install the new unit,
-change that line to 8 (or delete it to take the default).
+change that line to 8 (or delete it to take the default). Either way, the
+running `spirrow-verimend-api.service` (the `verimend serve` that answers
+`/attention`) keeps the environment it started with, so restart it after
+editing the `EnvironmentFile`:
+`sudo systemctl restart spirrow-verimend-api.service`.
 
 ## Human decisions this deploy does not make
 
