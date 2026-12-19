@@ -604,20 +604,26 @@ def known_migrations(slot_dir: str) -> tuple[bool, list[str], list[str]]:
 
 
 # Runs as verimend; reads at most MAX_ROWS + 1 rows of MAX_LEN + 1 characters.
+# SQLITE_LIMIT_LENGTH stops SQLite itself from loading a larger stored value
+# (tests/test_apply.py::test_applied_migrations_helper_bounds_what_it_reads[huge-value]);
+# instr(char(0)) catches the NUL that length()/substr() stop at ([nul-suffix]).
 _APPLIED_CODE = """
 import json, sqlite3, sys
-db, max_rows, max_len = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+db, max_rows, max_len, max_sql = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, max_sql)
 out, err = [], None
 try:
     cur = conn.execute(
-        "SELECT typeof(version) = 'text' AND length(version) <= ?, substr(version, 1, ?) "
-        "FROM schema_migration LIMIT ?", (max_len, max_len + 1, max_rows + 1))
+        "SELECT typeof(version) = 'text' AND instr(version, char(0)) = 0 AND length(version) <= ?, "
+        "substr(version, 1, ?) FROM schema_migration LIMIT ?", (max_len, max_len + 1, max_rows + 1))
     for ok, value in cur:
         if not ok:
-            err = "a version is not a text of at most %d characters" % max_len
+            err = "a version is not a NUL-free text of at most %d characters" % max_len
             break
         out.append(value)
+except sqlite3.Error as exc:
+    err = "sqlite: %s" % str(exc)[:100]
 finally:
     conn.close()
 if err is None and len(out) > max_rows:
@@ -628,6 +634,7 @@ _VERSION_RE = re.compile(r"^\d{4}_[a-z0-9_]+$")
 _APPLIED_MAX_ROWS = 4096
 _APPLIED_MAX_LEN = 128
 _APPLIED_MAX_BYTES = 1 << 20
+_APPLIED_SQL_LIMIT = 1 << 20  # SQLITE_LIMIT_LENGTH for the helper
 
 
 def applied_migrations(host: Host) -> tuple[bool, list[str], list[str]]:
@@ -637,7 +644,8 @@ def applied_migrations(host: Host) -> tuple[bool, list[str], list[str]]:
     them: a fixed query runs as ``verimend``; root validates its bounded answer.
     """
     cp = host.run(["runuser", "-u", RUN_USER, "--", host.interp, "-I", "-c", _APPLIED_CODE, host.db_path,
-                   str(_APPLIED_MAX_ROWS), str(_APPLIED_MAX_LEN)], limit=_APPLIED_MAX_BYTES)
+                   str(_APPLIED_MAX_ROWS), str(_APPLIED_MAX_LEN), str(_APPLIED_SQL_LIMIT)],
+                  limit=_APPLIED_MAX_BYTES)
     if cp.returncode != 0:
         return False, [], [f"db: query exit {cp.returncode} {cp.stderr.strip()[-300:]}".rstrip()]
     try:
@@ -1203,7 +1211,11 @@ def recover(host: Host, mode: str) -> dict:
     continue to ``to_slot`` of a ``by: recover`` record without rewriting it.
     Both check the configuration before changing anything, and write
     ``settled`` only after restart, health, HEAD, ``check_running`` and the
-    schema all pass; a failure after a change leaves ``switched``.
+    schema all pass. A failure before the link is durable (its directory
+    fsync) leaves ``switching``
+    (tests/test_apply.py::test_resumed_revert_syncs_a_link_that_already_points_at_the_destination);
+    a failure after ``switched`` is written leaves ``switched``
+    (tests/test_apply.py::test_recover_revert_failure_after_the_change_keeps_switched).
     """
     with _Lock(host):
         rec = read_record(host)

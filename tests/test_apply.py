@@ -1355,7 +1355,7 @@ def test_applied_migrations_runs_as_the_run_user_and_root_never_opens_the_db(fh:
     assert r["check_ok"] and r["applied"] == [v for v, _ in migrate._available()]
     call = next(c for c in fh.calls if c[0] == "runuser")
     assert call[:6] == ["runuser", "-u", "verimend", "--", fh.host.interp, "-I"]
-    assert call[-3] == fh.host.db_path
+    assert call[-4] == fh.host.db_path
 
 
 @pytest.mark.parametrize(
@@ -1559,7 +1559,7 @@ def test_bounded_run_kills_a_child_that_prints_too_much() -> None:
     assert cp.returncode == 125
 
 
-@pytest.mark.parametrize("case", ["many-rows", "long-value", "blob"])
+@pytest.mark.parametrize("case", ["many-rows", "long-value", "blob", "nul-suffix", "huge-value"])
 def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str, monkeypatch) -> None:
     monkeypatch.setattr(ap, "_APPLIED_MAX_ROWS", 5)
     with migrate.connection(fh.db) as conn:
@@ -1570,10 +1570,18 @@ def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str,
         elif case == "long-value":
             conn.execute("INSERT INTO schema_migration (version, applied_at) VALUES (?, ?)",
                          ("9999_" + "x" * 5000, "2026-01-01T00:00:00Z"))
+        elif case == "nul-suffix":  # length()/substr() stop at the NUL: "0001_x\0y" would read as "0001_x"
+            v = conn.execute("SELECT version FROM schema_migration ORDER BY version LIMIT 1").fetchone()[0]
+            conn.execute("UPDATE schema_migration SET version = ? WHERE version = ?", (v + "\x00unexpected", v))
+        elif case == "huge-value":  # over SQLITE_LIMIT_LENGTH: SQLite refuses to load it
+            conn.execute("INSERT INTO schema_migration (version, applied_at) VALUES (?, ?)",
+                         ("9999_" + "x" * (ap._APPLIED_SQL_LIMIT + 1), "2026-01-01T00:00:00Z"))
         else:
             conn.execute("INSERT INTO schema_migration (version, applied_at) VALUES (?, ?)",
                          (b"\x00" * 10, "2026-01-01T00:00:00Z"))
     ok, versions, errors = ap.applied_migrations(fh.host)
     assert not ok and versions == [] and errors
+    if case == "huge-value":
+        assert "too big" in errors[0]
     call = next(c for c in fh.calls if c[0] == "runuser")
-    assert call[-2:] == ["5", str(ap._APPLIED_MAX_LEN)]
+    assert call[-3:] == ["5", str(ap._APPLIED_MAX_LEN), str(ap._APPLIED_SQL_LIMIT)]
