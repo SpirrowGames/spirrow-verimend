@@ -12,6 +12,10 @@ Decide one result:
 
 Before answering `stale`, check what the contradicting fact is about. A fact contradicts the claim when it is about the same thing the claim is about (the same service, job, tool, setting or file) and states a different value for it: another port, another default, another command for the same job. A fact about a different thing does not contradict the claim, and a name that merely resembles, contains or is contained in the claim's name does not make it the same thing. Such a fact alone is not grounds for `stale`.
 
+A default in the code is the value used when nothing is set. It is not a list of the values a setting accepts. A claim that a setting accepts, supports or switches between several values is therefore neither confirmed nor contradicted by a default alone: a default that is one of the listed values does not show that the others are accepted, and a default outside them does not show that any of them is rejected. Unless a fact lists the accepted values, such a claim is `unverifiable`. For example, "`MODE` accepts `fast` or `safe`" against a fact whose default is `'auto'` is `unverifiable`, NOT `stale`: a default outside the listed values is NOT a contradiction.
+
+When two or more facts give the same setting different defaults (for example, two places in the code read the same environment variable with different fallbacks), the facts do not say which default applies. A claim about that setting's default is then `unverifiable`: do not pick one of those facts to confirm or contradict it.
+
 Read the claim carefully: a claim can be negated ("do not use port 8000") or historical ("used to listen on 8117"), and it is true or false as stated.
 
 Return ONLY a JSON object, with no prose and no code fence, with exactly these keys:

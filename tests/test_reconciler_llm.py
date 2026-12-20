@@ -713,6 +713,20 @@ def test_the_judge_prompt_requires_a_stale_fact_to_be_about_the_claims_subject()
     assert "Such a fact alone is not grounds for `stale`." in prompt
 
 
+def test_the_judge_prompt_treats_a_default_as_no_evidence_about_accepted_values_or_a_contested_default() -> None:
+    # Thread T-verimend-env-checker-value-blind msg-955 step 4: judge misses in
+    # dev-ecvb1-15b294a (dev-03 v4 and v6, trap-03 c1). Gold is not relabelled;
+    # the dev cases measure the behaviour, this pins the wording.
+    from verimend.reconciler.llm import load_prompt
+
+    prompt = load_prompt()
+    assert "It is not a list of the values a setting accepts." in prompt
+    assert "a default outside them does not show that any of them is rejected" in prompt
+    assert "a default that is one of the listed values does not show that the others are accepted" in prompt
+    assert "the facts do not say which default applies" in prompt
+    assert "a default outside the listed values is NOT a contradiction" in prompt
+
+
 # A `setting` subject (a settings field name as the document writes it) is tied only
 # through a settings_field fact whose `field` is exactly that name
 # (thread T-verimend-extractor-path-env-typing msg-779/781).
