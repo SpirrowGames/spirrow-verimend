@@ -726,9 +726,8 @@ def test_the_judge_prompt_treats_a_default_as_no_evidence_about_accepted_values_
     assert "with only a default, the claim is `unverifiable`" in prompt
     assert "even if it does not list them all" in prompt
     assert "judge the claim against the facts about that place only" in prompt
-    assert "a fact showing a different default anywhere contradicts it: that is `stale`" in prompt
-    assert "Only when the claim names no place and claims no such generality" in prompt
-    assert "the claim is then `unverifiable`" in prompt
+    assert "If more than one of the differing defaults could be the one the claim means" in prompt
+    assert "a claim about that setting's default is then `unverifiable`" in prompt
 
 
 # A `setting` subject (a settings field name as the document writes it) is tied only
