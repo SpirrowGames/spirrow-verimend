@@ -720,12 +720,15 @@ def test_the_judge_prompt_treats_a_default_as_no_evidence_about_accepted_values_
     from verimend.reconciler.llm import load_prompt
 
     prompt = load_prompt()
-    # The operative verdict clauses only (PR #55 gate round 1, advisory 3).
+    # The operative verdict clauses only (PR #55 gate round 1, advisory 3). The
+    # behaviour at each boundary is measured live in eval/runs/judge-boundary-*.json
+    # (PR #55 gate round 2); this test pins only that the clauses are present.
     assert "with only a default, the claim is `unverifiable`" in prompt
     assert "even if it does not list them all" in prompt
     assert "judge the claim against the facts about that place only" in prompt
-    assert "If more than one of the differing defaults still applies to the claim" in prompt
-    assert "a claim about that setting's default is then `unverifiable`" in prompt
+    assert "a fact showing a different default anywhere contradicts it: that is `stale`" in prompt
+    assert "Only when the claim names no place and claims no such generality" in prompt
+    assert "the claim is then `unverifiable`" in prompt
 
 
 # A `setting` subject (a settings field name as the document writes it) is tied only
