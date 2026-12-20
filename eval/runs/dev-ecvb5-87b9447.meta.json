@@ -1,0 +1,33 @@
+{
+  "file": "dev-ecvb5-87b9447.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "111f26610538219cb8ed68fadf29115f7c5c610961726bb305947b0770fae20a",
+  "sha256_gz": "f397d12afb01e238f74daf72b069c840b7463db27c6379d97394b0d4ec7f0582",
+  "commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+  "commit_note": "the correction commit actually evaluated: feature/env-checker-value-blind-devdiff at the PR #55 gate round 3 fix (universal-default sentence dropped), run from an isolated detached worktree at that exact SHA with PYTHONPATH set to the worktree's src. Nothing uncommitted. This file is added by a later artifact-only commit, which changes no code or prompt.",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-ecvb5-87b9447.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (198 answers over 3 runs, every one naming Qwen3.8-27B; check passed). Routing taken as met by Takahito's ruling of 2026-12-20 (msg-958). Per-call cost was not observed: the cost ledger is not readable from the implementer slot",
+  "load_note": "The boundary probes and the loaded stale-06 replay ran against the same Lexora while this run was in progress. judge-replay-stale06-c1.json shows that load can flip a borderline judgement, so this run did not have the quiet condition of the earlier dev runs. Its per-claim verdicts equal dev-ecvb3-0f76981's, as the quiet replay predicts.",
+  "finished_at": "2026-12-20T17:14:48Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 26",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 72,
+    "fp": 0,
+    "fn": 27,
+    "precision": "72/72",
+    "recall": "72/99"
+  },
+  "final_stale_per_run": {
+    "tp": 24,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3; the 9 fn are the same claims as dev-ecvb3-0f76981's and dev-eptr6-2bf5d45's"
+  },
+  "deterministic_pooled": "stale tp 39 fp 0 fn 0; agree 324/324",
+  "use": "Thread T-verimend-env-checker-value-blind, scope item 3: run of the PR #55 head prompt after gate round 3. Supersedes dev-ecvb4-4486553 as the measurement of the prompt this PR ships. Against dev-ecvb3-0f76981 every claim has the same verdict on both layers in every run. The only difference is the evidence of trap-04-negated-historical c3, which stays unverifiable and cites port:8000 alone, as in dev-ecvb4-4486553. stale-06-commands c1 is stale again with entry:python -m magickit.main, and stale-08-architecture c2 is unverifiable (an fn) as in every run before dev-ecvb4. dev-03-env-values v1-v6 and trap-03-env-mismatch c1 equal gold. Gold is not relabelled."
+}

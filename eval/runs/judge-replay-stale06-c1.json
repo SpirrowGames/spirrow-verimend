@@ -1,0 +1,403 @@
+{
+ "use": "Thread T-verimend-env-checker-value-blind, PR #55 gate round 3 objection 2: stale-06-commands c1 (gold stale) was unverifiable in all 3 runs of dev-ecvb4-4486553. This replays the identical judge request the pipeline sent, under the prompt of each commit.",
+ "capture": "The user message was captured from a full-pipeline run, python -m verimend.eval --case stale-06-commands --repeat 1 --expect-tier light, at an isolated worktree of 0f76981 with LexoraClient.complete wrapped to record requests. That run answered stale. Only the system prompt varies between replays; it is the blob src/verimend/reconciler/prompt.md at each commit.",
+ "design": "Each round asks every commit once, in rotating order, with a 20 s pause between rounds, so a time-dependent server effect cannot line up with one prompt.",
+ "quiet": {
+  "note": "run with no other traffic from this slot, the condition the full dev runs ran under",
+  "rounds": 4,
+  "summary": {
+   "0f76981f3e5dd692f60fd8140f5d839f94a14be3": [
+    "stale",
+    "stale",
+    "stale",
+    "stale"
+   ],
+   "448655311996043e1b535473dc81cbb6e6b023cb": [
+    "unverifiable",
+    "unverifiable",
+    "unverifiable",
+    "unverifiable"
+   ],
+   "87b944763a704b197fc13ce97132e32c43fd5c66": [
+    "stale",
+    "stale",
+    "stale",
+    "stale"
+   ]
+  },
+  "log": [
+   {
+    "round": 1,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:15:03Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 1,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:15:04Z",
+    "result": "unverifiable",
+    "fact_ids": [],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 1,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:15:05Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 2,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:15:26Z",
+    "result": "unverifiable",
+    "fact_ids": [],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 2,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:15:27Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 2,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:15:28Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 3,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:15:49Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 3,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:15:50Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 3,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:15:51Z",
+    "result": "unverifiable",
+    "fact_ids": [],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 4,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:16:12Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 4,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:16:13Z",
+    "result": "unverifiable",
+    "fact_ids": [],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 4,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:16:14Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   }
+  ]
+ },
+ "loaded": {
+  "note": "run while dev-ecvb5-87b9447 was running against the same Lexora. The answers are reversed for 4486553 and 87b9447. The same request and the same prompt bytes give opposite answers under different server load, so this claim's outcome is sensitive to load, not only to the prompt",
+  "rounds": 6,
+  "summary": {
+   "0f76981f3e5dd692f60fd8140f5d839f94a14be3": [
+    "stale",
+    "stale",
+    "stale",
+    "stale",
+    "stale",
+    "stale"
+   ],
+   "448655311996043e1b535473dc81cbb6e6b023cb": [
+    "stale",
+    "stale",
+    "stale",
+    "stale",
+    "stale",
+    "stale"
+   ],
+   "87b944763a704b197fc13ce97132e32c43fd5c66": [
+    "unverifiable",
+    "unverifiable",
+    "unverifiable",
+    "unverifiable",
+    "unverifiable",
+    "unverifiable"
+   ]
+  },
+  "log": [
+   {
+    "round": 1,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:08:14Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 1,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:08:15Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The entrypoint configuration shows the API is started with `python -m magickit.main`, not `python -m magickit.server`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 1,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:08:17Z",
+    "result": "unverifiable",
+    "fact_ids": [
+     1,
+     4
+    ],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 2,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:08:38Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The entrypoint configuration shows the API is started with `python -m magickit.main`, not `python -m magickit.server`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 2,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:08:39Z",
+    "result": "unverifiable",
+    "fact_ids": [
+     1,
+     4
+    ],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 2,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:08:41Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 3,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:09:02Z",
+    "result": "unverifiable",
+    "fact_ids": [
+     1,
+     4
+    ],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 3,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:09:03Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 3,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:09:04Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The entrypoint configuration shows the API is started with `python -m magickit.main`, not `python -m magickit.server`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 4,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:09:25Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 4,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:09:26Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The entrypoint configuration shows the API is started with `python -m magickit.main`, not `python -m magickit.server`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 4,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:09:28Z",
+    "result": "unverifiable",
+    "fact_ids": [
+     1,
+     4
+    ],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 5,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:09:49Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The entrypoint configuration shows the API is started with `python -m magickit.main`, not `python -m magickit.server`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 5,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:09:50Z",
+    "result": "unverifiable",
+    "fact_ids": [
+     1,
+     4
+    ],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 5,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:09:51Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint fact shows the actual command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 6,
+    "prompt_commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+    "at": "2026-12-20T17:10:13Z",
+    "result": "unverifiable",
+    "fact_ids": [
+     1,
+     4
+    ],
+    "reason": "The provided facts list entrypoints for 'magickit.main' and 'magickit.deploy.runner', but do not mention 'magickit.server', so the claim cannot be confirmed or contradicted.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 6,
+    "prompt_commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+    "at": "2026-12-20T17:10:14Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint fact shows the actual command is `python -m magickit.main`.",
+    "model": "Qwen3.8-27B"
+   },
+   {
+    "round": 6,
+    "prompt_commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+    "at": "2026-12-20T17:10:16Z",
+    "result": "stale",
+    "fact_ids": [
+     1
+    ],
+    "reason": "The entrypoint configuration shows the API is started with `python -m magickit.main`, not `python -m magickit.server`.",
+    "model": "Qwen3.8-27B"
+   }
+  ]
+ },
+ "user_message": "Claim (command) from doc.md, lines 3-3:\nThe API is started with the command `python -m magickit.server`.\n\nCandidate facts:\n{\"fact_id\": 1, \"kind\": \"config\"} {\"command\":\"python -m magickit.main\",\"extractor\":\"entrypoints\",\"kind\":\"python_module\",\"module\":\"magickit.main\"}\n{\"fact_id\": 4, \"kind\": \"config\"} {\"command\":\"python -m magickit.deploy.runner\",\"extractor\":\"entrypoints\",\"kind\":\"python_module\",\"module\":\"magickit.deploy.runner\"}",
+ "captured_answer": {
+  "result": "stale",
+  "fact_ids": [
+   1
+  ],
+  "reason": "The claim states the API is started with `python -m magickit.server`, but the entrypoint configuration shows the command is `python -m magickit.main`."
+ },
+ "captured_model": "Qwen3.8-27B",
+ "conclusion": "Under the quiet condition, 0f76981 and 87b9447 answer stale and 4486553 answers unverifiable in every round, which matches the three full dev runs. The loss in dev-ecvb4-4486553 came from 4486553's prompt under the measurement condition, and 87b9447 removes it.",
+ "per_call_cost": "not observed: the cost ledger is not readable from the implementer slot",
+ "script": "\"\"\"Interleaved replay: each round asks every prompt commit once, in rotating order, with a pause between rounds.\"\"\"\nimport json, os, subprocess, sys, time\nfrom verimend.extractor.client import LexoraClient\ncap = json.load(open(sys.argv[1], encoding=\"utf-8\"))[\"judge_calls\"][0]\nrounds = int(sys.argv[3]); pause = float(sys.argv[4]); shas = sys.argv[5:]\nc = LexoraClient(os.environ[\"VERIMEND_LEXORA_URL\"], 120.0)\nprompts = {s: subprocess.run([\"git\", \"show\", f\"{s}:src/verimend/reconciler/prompt.md\"], capture_output=True, check=True).stdout.decode(\"utf-8\") for s in shas}\nlog = []\nfor r in range(rounds):\n    order = shas[r % len(shas):] + shas[:r % len(shas)]\n    for s in order:\n        resp = c.complete([{\"role\": \"system\", \"content\": prompts[s]}, cap[\"messages\"][1]], \"light\")\n        if resp.model != \"Qwen3.8-27B\": sys.exit(f\"STOP model {resp.model}\")\n        j = json.loads(resp.text)\n        log.append({\"round\": r + 1, \"prompt_commit\": s, \"at\": time.strftime(\"%Y-%m-%dT%H:%M:%SZ\", time.gmtime()), \"result\": j[\"result\"], \"fact_ids\": j[\"fact_ids\"], \"reason\": j[\"reason\"], \"model\": resp.model})\n    print(r + 1, {e[\"prompt_commit\"][:7]: e[\"result\"] for e in log if e[\"round\"] == r + 1}, flush=True)\n    if r + 1 < rounds: time.sleep(pause)\nsummary = {s: [e[\"result\"] for e in log if e[\"prompt_commit\"] == s] for s in shas}\njson.dump({\"user_message\": cap[\"messages\"][1][\"content\"], \"captured_answer\": json.loads(cap[\"text\"]), \"captured_model\": cap[\"model\"], \"rounds\": rounds, \"pause_s\": pause, \"summary\": summary, \"log\": log}, open(sys.argv[2], \"w\", encoding=\"utf-8\"), indent=1, ensure_ascii=False)\n"
+}
