@@ -720,11 +720,12 @@ def test_the_judge_prompt_treats_a_default_as_no_evidence_about_accepted_values_
     from verimend.reconciler.llm import load_prompt
 
     prompt = load_prompt()
-    assert "It is not a list of the values a setting accepts." in prompt
-    assert "a default outside them does not show that any of them is rejected" in prompt
-    assert "a default that is one of the listed values does not show that the others are accepted" in prompt
-    assert "the facts do not say which default applies" in prompt
-    assert "a default outside the listed values is NOT a contradiction" in prompt
+    # The operative verdict clauses only (PR #55 gate round 1, advisory 3).
+    assert "with only a default, the claim is `unverifiable`" in prompt
+    assert "even if it does not list them all" in prompt
+    assert "judge the claim against the facts about that place only" in prompt
+    assert "If more than one of the differing defaults still applies to the claim" in prompt
+    assert "a claim about that setting's default is then `unverifiable`" in prompt
 
 
 # A `setting` subject (a settings field name as the document writes it) is tied only
