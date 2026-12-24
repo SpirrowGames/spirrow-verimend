@@ -127,28 +127,29 @@ def _port_keys(service: str) -> frozenset[str]:
     return frozenset({f"{service}_port", f"{snake}_port", f"{snake.upper()}_PORT"})
 
 
-def _code_part(context: str, comment: str) -> str | None:
-    """``context`` with a trailing comment (``comment`` after whitespace) removed;
-    None for a comment line."""
+def _code_part(context: str) -> str | None:
+    """``context`` with a trailing `` #`` comment removed; None for a comment line.
+
+    ``//`` is never a trailing comment here: it is an argument on a shell line and an
+    operator in Python (``7462 // 2``), and a context carries no source language, so a
+    line with ``//`` after the value keeps it and matches neither form
+    (tests/test_reconciler_checkers.py::test_port_unbound_contexts_are_undecided)."""
     code = context.strip()
     if code.startswith(("#", "//", ";")):
         return None
-    return re.split(comment, code, maxsplit=1)[0].strip() or None
+    return re.split(r"\s#", code, maxsplit=1)[0].strip() or None
 
 
 def _declares_port_for(context: object, service: str, port: int) -> bool:
     if not isinstance(context, str):
         return False
-    # Configuration lines: ``#`` and ``//`` both start a trailing comment.
-    code = _code_part(context, r"\s(?:#|//)")
-    k = _FORM_K.fullmatch(code) if code else None
+    code = _code_part(context)
+    if code is None:
+        return False
+    k = _FORM_K.fullmatch(code)
     if k is not None and int(k.group("port")) == port:
         return k.group("key") in _port_keys(service)
-    # Shell lines: only ``#`` does; ``//`` is an ordinary argument, so the line keeps it
-    # and no longer matches Form F
-    # (tests/test_reconciler_checkers.py::test_port_unbound_contexts_are_undecided).
-    code = _code_part(context, r"\s#")
-    f = _FORM_F.fullmatch(code) if code else None
+    f = _FORM_F.fullmatch(code)
     if f is not None and int(f.group("port")) == port:
         return f.group("exe") == service
     return False

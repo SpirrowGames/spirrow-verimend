@@ -147,6 +147,9 @@ def test_port_declared_for_the_service_is_verified(context: str):
         # ``//`` is an ordinary shell argument, not a comment: the line has more arguments.
         ("magickit-mcp", 8114, "exec magickit-mcp --port 8114 // --port 8000"),
         ("magickit-mcp", 8114, "exec magickit-mcp --port 8114 //server/share"),
+        # ``//`` after a key value is not a comment either: in Python it is floor division.
+        ("relay-admin", 7462, "relay_admin_port = 7462 // 2"),
+        ("magickit-mcp", 8114, "MAGICKIT_MCP_PORT=8114  // the MCP server"),
     ],
 )
 def test_port_unbound_contexts_are_undecided(service: str, port: int, context: str):
