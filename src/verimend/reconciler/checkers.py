@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -62,23 +63,89 @@ Checker = Callable[[Any, Sequence[FactRow]], "Decision | None"]
 
 
 def check_port(subject: PortSubject, facts: Sequence[FactRow]) -> Decision | None:
-    """verified when the port literally appears in the repository; else undecided.
+    """verified when the port is declared for the claimed service; else undecided.
 
-    The match is weak: a ``ports`` fact says the number appears somewhere, not
-    that it is the port of ``subject.service``. ``match="port_literal"`` marks
-    that, so the golden set (T05) can measure what it costs. A missing port is
-    not stale -- ports read from the environment or another repository leave no
-    literal here.
+    - ``subject.service is None``: any ``ports`` fact with the number verifies,
+      ``match="port_literal"`` (a weak match: the number appears somewhere)
+      (tests/test_reconciler_checkers.py::test_port_without_service_is_verified_by_literal).
+    - ``subject.service`` set: only a fact whose ``context`` is one of the two
+      anchored declaration forms below, naming the whole service identifier and
+      this port, verifies, ``match="port_service"``, citing only those facts
+      (tests/test_reconciler_checkers.py::test_port_cites_only_bound_facts).
+      Any other context -- a comment, a consumer, a line with other arguments
+      or ports -- leaves the claim undecided
+      (tests/test_reconciler_checkers.py::test_port_unbound_contexts_are_undecided).
+      So does a service the forms cannot read
+      (tests/test_reconciler_checkers.py::test_port_unreadable_service_is_undecided).
+
+    Never ``stale``: a fact for another port attributes that port to nobody, so it
+    contradicts nothing. A missing port is not stale either -- ports read from the
+    environment or another repository leave no literal here.
     """
     hits = [f for f in facts if f.extractor == "ports" and f.content.get("port") == subject.port]
     if not hits:
         return None
+    if subject.service is None:
+        return Decision(
+            "verified",
+            _ids(hits),
+            f"port {subject.port} appears as a literal in {len(hits)} place(s)",
+            match="port_literal",
+        )
+    if not _SERVICE_RE.fullmatch(subject.service):
+        return None
+    service = _norm_service(subject.service)
+    bound = [f for f in hits if _declares_port_for(f.content.get("context"), service, subject.port)]
+    if not bound:
+        return None
     return Decision(
         "verified",
-        _ids(hits),
-        f"port {subject.port} appears as a literal in {len(hits)} place(s)",
-        match="port_literal",
+        _ids(bound),
+        f"port {subject.port} is declared for {subject.service} in {len(bound)} place(s)",
+        match="port_service",
     )
+
+
+# A service name the declaration forms can compare. Anything else (non-ASCII,
+# punctuation only) is undecided, never treated as "no service".
+_SERVICE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+# Form K: a standalone key/value assignment whose complete key is ``<service>_port``,
+# e.g. ``MAGICKIT_MCP_PORT=8114``, ``magickit_mcp_port: 8114``, ``"x_port": 8114,``.
+_FORM_K = re.compile(
+    r"""(?:export\s+)?(?P<q>['"]?)(?P<key>[A-Za-z0-9_.-]+)(?P=q)\s*[=:]\s*(?P<v>['"]?)(?P<port>[0-9]+)(?P=v)\s*,?""",
+)
+# Form F: ``exec <service> --port <port>`` with nothing else on the line.
+_FORM_F = re.compile(r"""exec\s+(?P<exe>[A-Za-z0-9._-]+)\s+--port(?:=|\s+)(?P<v>['"]?)(?P<port>[0-9]+)(?P=v)""")
+
+
+def _norm_service(name: str) -> str:
+    return name.casefold().replace("-", "_").replace(".", "_")
+
+
+def _code_part(context: object) -> str | None:
+    """The context with a trailing comment removed; None for a comment line."""
+    if not isinstance(context, str):
+        return None
+    code = context.strip()
+    if code.startswith(("#", "//", ";")):
+        return None
+    code = re.split(r"\s(?:#|//)", code, maxsplit=1)[0]
+    return code.strip()
+
+
+def _declares_port_for(context: object, service: str, port: int) -> bool:
+    code = _code_part(context)
+    if not code:
+        return False
+    k = _FORM_K.fullmatch(code)
+    if k is not None:
+        key = k.group("key")
+        if key.casefold().endswith("_port") and int(k.group("port")) == port:
+            return _norm_service(key[: -len("_port")]) == service
+    f = _FORM_F.fullmatch(code)
+    if f is not None and int(f.group("port")) == port:
+        return _norm_service(f.group("exe")) == service
+    return False
 
 
 def check_parameter(subject: ParameterSubject, facts: Sequence[FactRow]) -> Decision | None:

@@ -42,7 +42,8 @@ def test_a_golden_case_through_run_e2e_with_recorded_lexora_responses() -> None:
     assert result.score.extraction_recall == 1.0
     assert result.score.total.agree == len(case.claims)
     assert result.score.mismatches == [] and result.score.extra == 0
-    assert all(p.result == "verified" for p in result.predictions)
+    # D1 (T-verimend-checker-subject-binding): no ctl-01 port fact names its service, so all defer.
+    assert all((p.result, p.source) == (None, "none") for p in result.predictions)
 
 
 def test_run_e2e_refuses_a_non_strict_session() -> None:
@@ -107,15 +108,22 @@ RECORDED_FINAL = Path(__file__).parent / "data" / "reconciler" / "trap-04-negate
 
 
 class JudgeReplay(FakeClient):
-    """Answers each claim with the judgement recorded from Lexora for it (keyed by the claim text)."""
+    """Answers each claim with the judgements recorded from Lexora for it (keyed by the claim text),
+    one per call in ``attempt`` order, so a recorded retry is replayed as a retry."""
 
     def __init__(self, recording: dict) -> None:
         super().__init__()
-        self.by_claim = {r["claim"]: r for r in recording["judge_responses"] if r["attempt"] == 0}
+        self.by_claim: dict[str, list[dict]] = {}
+        for r in sorted(recording["judge_responses"], key=lambda r: r["attempt"]):
+            self.by_claim.setdefault(r["claim"], []).append(r)
+        self.served: dict[str, int] = {}
 
     def complete(self, messages, tier):
         self.calls.append(messages)
-        r = self.by_claim[messages[1]["content"].splitlines()[1]]
+        claim = messages[1]["content"].splitlines()[1]
+        n = self.served.get(claim, 0)
+        self.served[claim] = n + 1
+        r = self.by_claim[claim][n]
         return Completion(text=r["content"], model=r["model"])
 
 
@@ -135,8 +143,11 @@ def test_the_final_layer_through_run_e2e_with_recorded_lexora_responses() -> Non
     # As recorded: c3 (negated 8000) and c5 (removed command, no candidate facts) end unverifiable.
     assert result.final_score.total.agree == 3
     assert sorted(m.claim_id for m in result.final_score.mismatches) == ["c3", "c5"]
-    assert len(judge_client.calls) == 3  # c5 had no candidate facts: no call
-    assert result.reconcile["llm_verified"] == 2 and result.reconcile["llm_unverifiable"] == 2
+    # c5 had no candidate facts: no call. Since D1 (T-verimend-checker-subject-binding) c2 and the
+    # extra line-5 claim ("Port 8000 is the GPU metrics exporter.") defer to the judge too; the latter's
+    # first answer is invalid (``fact_id``) and is retried once, as recorded.
+    assert len(judge_client.calls) == 6
+    assert result.reconcile["llm_verified"] == 4 and result.reconcile["llm_unverifiable"] == 2
     assert result.reconcile["deferred"] == 0
 
 
@@ -217,7 +228,9 @@ def test_final_predictions_carry_the_claim_id_and_the_verdict_method() -> None:
             assert after.source == "llm"
         else:
             assert (after.source, after.result) == ("deterministic", before.result)
-    assert {p.source for p in result.predictions} == {"deterministic", "none"}
+    # Since D1 (T-verimend-checker-subject-binding) every trap-04 claim defers, so the
+    # deterministic branch above is not reached on this case.
+    assert {p.source for p in result.predictions} == {"none"}
     assert all(isinstance(p.claim_id, int) for p in result.final_predictions)
 
 

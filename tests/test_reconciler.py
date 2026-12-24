@@ -199,7 +199,7 @@ def test_port_verified_by_literal(conn) -> None:
     a = _fact(conn, run, _port(8118))
     b = _fact(conn, run, _port(8118, via="url"))
     _fact(conn, run, _port(8004))
-    claim = _claim(conn, run, "port", _current(port=8118, service="verimend"))
+    claim = _claim(conn, run, "port", _current(port=8118, service=None))
 
     reconcile(conn, run)
 
