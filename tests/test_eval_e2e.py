@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections import deque
 from pathlib import Path
 
 import pytest
@@ -42,7 +43,8 @@ def test_a_golden_case_through_run_e2e_with_recorded_lexora_responses() -> None:
     assert result.score.extraction_recall == 1.0
     assert result.score.total.agree == len(case.claims)
     assert result.score.mismatches == [] and result.score.extra == 0
-    assert all(p.result == "verified" for p in result.predictions)
+    # D1 (T-verimend-checker-subject-binding): no ctl-01 port fact names its service, so all defer.
+    assert all((p.result, p.source) == (None, "none") for p in result.predictions)
 
 
 def test_run_e2e_refuses_a_non_strict_session() -> None:
@@ -107,15 +109,18 @@ RECORDED_FINAL = Path(__file__).parent / "data" / "reconciler" / "trap-04-negate
 
 
 class JudgeReplay(FakeClient):
-    """Answers each claim with the judgement recorded from Lexora for it (keyed by the claim text)."""
+    """Answers each claim with the judgements recorded from Lexora for it (keyed by the claim text),
+    one per call in ``attempt`` order, so a recorded retry is replayed as a retry."""
 
     def __init__(self, recording: dict) -> None:
         super().__init__()
-        self.by_claim = {r["claim"]: r for r in recording["judge_responses"] if r["attempt"] == 0}
+        self.by_claim: dict[str, deque[dict]] = {}
+        for r in sorted(recording["judge_responses"], key=lambda r: r["attempt"]):
+            self.by_claim.setdefault(r["claim"], deque()).append(r)
 
     def complete(self, messages, tier):
         self.calls.append(messages)
-        r = self.by_claim[messages[1]["content"].splitlines()[1]]
+        r = self.by_claim[messages[1]["content"].splitlines()[1]].popleft()
         return Completion(text=r["content"], model=r["model"])
 
 
@@ -135,8 +140,11 @@ def test_the_final_layer_through_run_e2e_with_recorded_lexora_responses() -> Non
     # As recorded: c3 (negated 8000) and c5 (removed command, no candidate facts) end unverifiable.
     assert result.final_score.total.agree == 3
     assert sorted(m.claim_id for m in result.final_score.mismatches) == ["c3", "c5"]
-    assert len(judge_client.calls) == 3  # c5 had no candidate facts: no call
-    assert result.reconcile["llm_verified"] == 2 and result.reconcile["llm_unverifiable"] == 2
+    # c5 had no candidate facts: no call. Since D1 (T-verimend-checker-subject-binding) c2 and the
+    # extra line-5 claim ("Port 8000 is the GPU metrics exporter.") defer to the judge too; the latter's
+    # first answer is invalid (``fact_id``) and is retried once, as recorded.
+    assert len(judge_client.calls) == 6
+    assert result.reconcile["llm_verified"] == 4 and result.reconcile["llm_unverifiable"] == 2
     assert result.reconcile["deferred"] == 0
 
 
@@ -205,9 +213,38 @@ def test_eval_cli_on_an_empty_golden_set_says_so_and_exits_non_zero(tmp_path, ca
 # ------------------------------------------- claim id and verdict method
 
 
-def test_final_predictions_carry_the_claim_id_and_the_verdict_method() -> None:
-    recording = json.loads(RECORDED_FINAL.read_text(encoding="utf-8"))
-    case = load_case(GOLDEN_DIR / recording["case"])
+def _trap04_with_a_declared_mcp_port(tmp_path: Path) -> Path:
+    """trap-04 with the 8114 fact rewritten as ``MAGICKIT_MCP_PORT=8114``. With
+    :func:`_c2_names_magickit_mcp`, c2 is decided by ``check_port`` (Form K) while the other
+    claims still go to the judge: both verdict paths."""
+    case_dir = tmp_path / "trap-04-negated-historical"
+    shutil.copytree(GOLDEN_DIR / "trap-04-negated-historical", case_dir)
+    facts = json.loads((case_dir / "facts.json").read_text(encoding="utf-8"))
+    (fact,) = [f for f in facts if f["key"] == "port:8114@config/magickit_config.yaml"]
+    fact["content"]["context"] = "MAGICKIT_MCP_PORT=8114"
+    (case_dir / "facts.json").write_text(json.dumps(facts), encoding="utf-8")
+    gold = json.loads((case_dir / "gold.json").read_text(encoding="utf-8"))
+    (c2,) = [c for c in gold["claims"] if c["id"] == "c2"]
+    c2["deterministic"] = "verified"
+    (case_dir / "gold.json").write_text(json.dumps(gold), encoding="utf-8")
+    return case_dir
+
+
+def _c2_names_magickit_mcp(recording: dict) -> dict:
+    """The recorded extraction with c2's service ("MCP server", which no declaration form can
+    read) replaced by ``magickit-mcp``."""
+    for r in recording["responses"]:
+        claims = json.loads(r["content"])
+        for c in claims:
+            if c["text"] == "The MCP server now listens on port 8114.":
+                c["subject"]["service"] = "magickit-mcp"
+        r["content"] = json.dumps(claims)
+    return recording
+
+
+def test_final_predictions_carry_the_claim_id_and_the_verdict_method(tmp_path) -> None:
+    recording = _c2_names_magickit_mcp(json.loads(RECORDED_FINAL.read_text(encoding="utf-8")))
+    case = load_case(_trap04_with_a_declared_mcp_port(tmp_path))
     s, _ = session(Replay(recording), strict=True)
     result = run_e2e(case, s, _judge(JudgeReplay(recording)))
     assert [p.claim_id for p in result.final_predictions] == [p.claim_id for p in result.predictions]
@@ -216,8 +253,9 @@ def test_final_predictions_carry_the_claim_id_and_the_verdict_method() -> None:
         if before.source == "none":
             assert after.source == "llm"
         else:
-            assert (after.source, after.result) == ("deterministic", before.result)
+            assert (after.claim_id, after.source, after.result) == (before.claim_id, "deterministic", before.result)
     assert {p.source for p in result.predictions} == {"deterministic", "none"}
+    assert [p.result for p in result.final_predictions if p.source == "deterministic"] == ["verified"]
     assert all(isinstance(p.claim_id, int) for p in result.final_predictions)
 
 
