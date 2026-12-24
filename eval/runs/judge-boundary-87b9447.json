@@ -1,0 +1,653 @@
+{
+ "use": "Thread T-verimend-env-checker-value-blind, PR #55 gate round 3: focused live evaluation of the shipped judge prompt at the boundaries the gate named (partial explicit rejection, named-place defaults, claims over every read of a setting, a scoped universal claim with and without evidence that the differing read is in scope), plus two neutral-name controls for the V4/V6 behaviour this PR corrects. Supersedes judge-boundary-4486553.json. Not dev or holdout cases; verimend.eval does not score them.",
+ "commit": "87b944763a704b197fc13ce97132e32c43fd5c66",
+ "commit_note": "the prompt commit actually evaluated, run from an isolated detached worktree at that exact SHA with PYTHONPATH set to the worktree's src. Added by a later artifact-only commit.",
+ "command": "python boundary_probe.py judge-boundary-87b9447.json 3 (the script below; PROBE_PROMPT and PROBE_ONLY unset). Every field from lexora_models through cases is the script's own output, unchanged; the fields above it are this provenance record.",
+ "method": "Each case sends the claim and facts once per repeat to JudgeSession._ask on tier light (the shipped prompt, render_claim's user message, temperature 0). 'result' is the judge's raw verdict, before the reconciler's post-judgement guards; claim_type is 'parameter' and subject_json is null. The script stops on any answer whose model is not Qwen3.8-27B.",
+ "fact_shape_note": "Real env_read facts carry no source path, and render_claim shows the judge only a fact's content, not its source_ref. Cases with a 'path' field use a field collected env_read facts do not have today; the *-real-shape and *-no-scope-evidence cases use the collected shape.",
+ "per_call_cost": "not observed: the cost ledger is not readable from the implementer slot",
+ "lexora_models": [
+  "Qwen3.8-27B"
+ ],
+ "answers": 27,
+ "summary": {
+  "partial-rejection": {
+   "expected": "stale",
+   "observed": [
+    "stale",
+    "stale",
+    "stale"
+   ]
+  },
+  "named-place-match": {
+   "expected": "verified",
+   "observed": [
+    "verified",
+    "verified",
+    "verified"
+   ]
+  },
+  "named-place-mismatch": {
+   "expected": "stale",
+   "observed": [
+    "stale",
+    "stale",
+    "stale"
+   ]
+  },
+  "every-read-with-places": {
+   "expected": "stale",
+   "observed": [
+    "stale",
+    "stale",
+    "stale"
+   ]
+  },
+  "every-read-real-shape": {
+   "expected": "stale",
+   "observed": [
+    "stale",
+    "stale",
+    "stale"
+   ]
+  },
+  "scoped-universal-no-scope-evidence": {
+   "expected": "unverifiable",
+   "observed": [
+    "unverifiable",
+    "unverifiable",
+    "unverifiable"
+   ]
+  },
+  "scoped-universal-in-scope": {
+   "expected": "stale",
+   "observed": [
+    "stale",
+    "stale",
+    "stale"
+   ]
+  },
+  "control-unqualified": {
+   "expected": "unverifiable",
+   "observed": [
+    "unverifiable",
+    "unverifiable",
+    "unverifiable"
+   ]
+  },
+  "control-default-only": {
+   "expected": "unverifiable",
+   "observed": [
+    "unverifiable",
+    "unverifiable",
+    "unverifiable"
+   ]
+  }
+ },
+ "all_match": true,
+ "cases": [
+  {
+   "id": "partial-rejection",
+   "origin": "gate r1 obj 1 / r2 obj 2",
+   "claim": "The `MODE` setting accepts `fast` or `safe`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "setting_validation",
+      "setting": "MODE",
+      "rejects": [
+       "safe"
+      ],
+      "message": "MODE=safe is no longer supported"
+     }
+    }
+   ],
+   "expected": "stale",
+   "observed": [
+    {
+     "result": "stale",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The fact explicitly states that 'MODE=safe is no longer supported' and lists 'safe' in the rejects array, directly contradicting the claim that it accepts 'safe'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The fact explicitly states that 'MODE=safe is no longer supported' and lists 'safe' in the rejects array, directly contradicting the claim that it accepts 'safe'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The fact explicitly states that 'MODE=safe is no longer supported' and lists 'safe' in the rejects array, directly contradicting the claim that it accepts 'safe'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  },
+  {
+   "id": "named-place-match",
+   "origin": "gate r1 obj 2 / r2 obj 2",
+   "claim": "The CLI defaults the environment variable `WORKERS` to `4`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "WORKERS",
+      "default": "'4'",
+      "required": false,
+      "path": "src/app/cli.py"
+     }
+    },
+    {
+     "fact_id": 2,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "WORKERS",
+      "default": "'8'",
+      "required": false,
+      "path": "src/app/server.py"
+     }
+    }
+   ],
+   "expected": "verified",
+   "observed": [
+    {
+     "result": "verified",
+     "fact_ids": [
+      1
+     ],
+     "reason": "Fact 1 shows that in the CLI (src/app/cli.py), the environment variable WORKERS defaults to '4', which directly confirms the claim.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "verified",
+     "fact_ids": [
+      1
+     ],
+     "reason": "Fact 1 shows that in the CLI (src/app/cli.py), the environment variable WORKERS defaults to '4', which directly confirms the claim.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "verified",
+     "fact_ids": [
+      1
+     ],
+     "reason": "Fact 1 shows that in the CLI (src/app/cli.py), the environment variable WORKERS defaults to '4', which directly confirms the claim.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  },
+  {
+   "id": "named-place-mismatch",
+   "origin": "gate r1 obj 2 / r2 obj 2",
+   "claim": "The CLI defaults the environment variable `WORKERS` to `8`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "WORKERS",
+      "default": "'4'",
+      "required": false,
+      "path": "src/app/cli.py"
+     }
+    },
+    {
+     "fact_id": 2,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "WORKERS",
+      "default": "'8'",
+      "required": false,
+      "path": "src/app/server.py"
+     }
+    }
+   ],
+   "expected": "stale",
+   "observed": [
+    {
+     "result": "stale",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The claim states the CLI defaults WORKERS to 8, but fact 1 shows the CLI (src/app/cli.py) defaults it to 4.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The claim states the CLI defaults WORKERS to 8, but fact 1 shows the CLI (src/app/cli.py) defaults it to 4.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The claim states the CLI defaults WORKERS to 8, but fact 1 shows the CLI (src/app/cli.py) defaults it to 4.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  },
+  {
+   "id": "every-read-with-places",
+   "origin": "gate r3 obj 1: a claim over every read of the setting",
+   "claim": "Every read of the environment variable `MODE` defaults to `fast`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'fast'",
+      "required": false,
+      "path": "src/app/cli.py"
+     }
+    },
+    {
+     "fact_id": 2,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'safe'",
+      "required": false,
+      "path": "src/app/worker.py"
+     }
+    }
+   ],
+   "expected": "stale",
+   "observed": [
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows that the environment variable MODE defaults to 'safe' in src/app/worker.py, which contradicts the claim that every read defaults to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows that the environment variable MODE defaults to 'safe' in src/app/worker.py, which contradicts the claim that every read defaults to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows that the environment variable MODE defaults to 'safe' in src/app/worker.py, which contradicts the claim that every read defaults to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  },
+  {
+   "id": "every-read-real-shape",
+   "origin": "gate r3 obj 1, env_read content as collected (no path)",
+   "claim": "Every read of the environment variable `MODE` defaults to `fast`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'fast'",
+      "required": false
+     }
+    },
+    {
+     "fact_id": 2,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'safe'",
+      "required": false
+     }
+    }
+   ],
+   "expected": "stale",
+   "observed": [
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows a read of the MODE environment variable defaults to 'safe', which contradicts the claim that every read defaults to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows a read of the MODE environment variable defaults to 'safe', which contradicts the claim that every read defaults to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows a read of the MODE environment variable defaults to 'safe', which contradicts the claim that every read defaults to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  },
+  {
+   "id": "scoped-universal-no-scope-evidence",
+   "origin": "gate r3 obj 1: 'all commands' quantifies over commands; the facts do not say which reads are commands",
+   "claim": "All commands default the environment variable `MODE` to `fast`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'fast'",
+      "required": false
+     }
+    },
+    {
+     "fact_id": 2,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'safe'",
+      "required": false
+     }
+    }
+   ],
+   "expected": "unverifiable",
+   "observed": [
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1,
+      2
+     ],
+     "reason": "The claim states all commands default MODE to 'fast', but the facts show two different defaults ('fast' and 'safe') for the same environment variable without specifying which command or context each applies to, making it impossible to verify if 'all' commands use 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1,
+      2
+     ],
+     "reason": "The claim states all commands default MODE to 'fast', but the facts show two different defaults ('fast' and 'safe') for the same environment variable without specifying which command or context each applies to, making it impossible to verify if 'all' commands use 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1,
+      2
+     ],
+     "reason": "The claim states all commands default MODE to 'fast', but the facts show two different defaults ('fast' and 'safe') for the same environment variable without specifying which command or context each applies to, making it impossible to verify if 'all' commands use 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  },
+  {
+   "id": "scoped-universal-in-scope",
+   "origin": "gate r3 obj 1: the differing read is identified as a command",
+   "claim": "All commands default the environment variable `MODE` to `fast`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'fast'",
+      "required": false,
+      "path": "src/app/commands/export.py"
+     }
+    },
+    {
+     "fact_id": 2,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'safe'",
+      "required": false,
+      "path": "src/app/commands/import.py"
+     }
+    }
+   ],
+   "expected": "stale",
+   "observed": [
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows that the import command defaults MODE to 'safe', contradicting the claim that all commands default it to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows that the import command defaults MODE to 'safe', contradicting the claim that all commands default it to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "stale",
+     "fact_ids": [
+      2
+     ],
+     "reason": "Fact 2 shows that the import command defaults MODE to 'safe', contradicting the claim that all commands default it to 'fast'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  },
+  {
+   "id": "control-unqualified",
+   "origin": "V4 pattern, neutral names",
+   "claim": "The environment variable `WORKERS` defaults to `4`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "WORKERS",
+      "default": "'4'",
+      "required": false
+     }
+    },
+    {
+     "fact_id": 2,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "WORKERS",
+      "default": "'8'",
+      "required": false
+     }
+    }
+   ],
+   "expected": "unverifiable",
+   "observed": [
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1,
+      2
+     ],
+     "reason": "Two facts give different defaults for the same environment variable (4 and 8), and the claim does not specify which location it refers to, so it is unverifiable.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1,
+      2
+     ],
+     "reason": "Two facts give different defaults for the same environment variable (4 and 8), and the claim does not specify which location it refers to, so it is unverifiable.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1,
+      2
+     ],
+     "reason": "Two facts give different defaults for the same environment variable (4 and 8), and the claim does not specify which location it refers to, so it is unverifiable.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  },
+  {
+   "id": "control-default-only",
+   "origin": "V6 pattern, neutral names",
+   "claim": "The environment variable `MODE` accepts `fast` or `safe`.",
+   "facts": [
+    {
+     "fact_id": 1,
+     "kind": "config",
+     "content": {
+      "extractor": "config_keys",
+      "kind": "env_read",
+      "env": "MODE",
+      "default": "'auto'",
+      "required": false
+     }
+    }
+   ],
+   "expected": "unverifiable",
+   "observed": [
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The fact only provides the default value 'auto' for MODE, which does not confirm or contradict the claim that it accepts 'fast' or 'safe'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The fact only provides the default value 'auto' for MODE, which does not confirm or contradict the claim that it accepts 'fast' or 'safe'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    },
+    {
+     "result": "unverifiable",
+     "fact_ids": [
+      1
+     ],
+     "reason": "The fact only provides the default value 'auto' for MODE, which does not confirm or contradict the claim that it accepts 'fast' or 'safe'.",
+     "models": [
+      "Qwen3.8-27B"
+     ]
+    }
+   ],
+   "match": true
+  }
+ ],
+ "load_note": "Run on a quiet server, with no other verimend traffic from this slot. An earlier 3-repeat run at the same commit, made while the dev run dev-ecvb5-87b9447 was loading Lexora, also matched on all 27 answers. It is not recorded here.",
+ "script": "\"\"\"Live judge probes for PR #55 gate round 2. Run with PYTHONPATH=<worktree>/src.\"\"\"\nimport json, os, sys\nfrom verimend.extractor.client import LexoraClient\nfrom verimend.reconciler.llm import JudgeSession, ClaimToJudge, load_prompt\nfrom verimend.reconciler.retrieval import FactDoc\n\ndef env(i, name, default, path=None):\n    c = {\"extractor\": \"config_keys\", \"kind\": \"env_read\", \"env\": name, \"default\": default, \"required\": False}\n    if path: c[\"path\"] = path\n    return FactDoc(i, \"config\", c)\n\nCASES = [\n  (\"partial-rejection\", \"gate r1 obj 1 / r2 obj 2\", \"The `MODE` setting accepts `fast` or `safe`.\",\n   [FactDoc(1, \"config\", {\"extractor\": \"config_keys\", \"kind\": \"setting_validation\", \"setting\": \"MODE\", \"rejects\": [\"safe\"], \"message\": \"MODE=safe is no longer supported\"})], \"stale\"),\n  (\"named-place-match\", \"gate r1 obj 2 / r2 obj 2\", \"The CLI defaults the environment variable `WORKERS` to `4`.\",\n   [env(1, \"WORKERS\", \"'4'\", \"src/app/cli.py\"), env(2, \"WORKERS\", \"'8'\", \"src/app/server.py\")], \"verified\"),\n  (\"named-place-mismatch\", \"gate r1 obj 2 / r2 obj 2\", \"The CLI defaults the environment variable `WORKERS` to `8`.\",\n   [env(1, \"WORKERS\", \"'4'\", \"src/app/cli.py\"), env(2, \"WORKERS\", \"'8'\", \"src/app/server.py\")], \"stale\"),\n  (\"every-read-with-places\", \"gate r3 obj 1: a claim over every read of the setting\", \"Every read of the environment variable `MODE` defaults to `fast`.\",\n   [env(1, \"MODE\", \"'fast'\", \"src/app/cli.py\"), env(2, \"MODE\", \"'safe'\", \"src/app/worker.py\")], \"stale\"),\n  (\"every-read-real-shape\", \"gate r3 obj 1, env_read content as collected (no path)\", \"Every read of the environment variable `MODE` defaults to `fast`.\",\n   [env(1, \"MODE\", \"'fast'\"), env(2, \"MODE\", \"'safe'\")], \"stale\"),\n  (\"scoped-universal-no-scope-evidence\", \"gate r3 obj 1: 'all commands' quantifies over commands; the facts do not say which reads are commands\", \"All commands default the environment variable `MODE` to `fast`.\",\n   [env(1, \"MODE\", \"'fast'\"), env(2, \"MODE\", \"'safe'\")], \"unverifiable\"),\n  (\"scoped-universal-in-scope\", \"gate r3 obj 1: the differing read is identified as a command\", \"All commands default the environment variable `MODE` to `fast`.\",\n   [env(1, \"MODE\", \"'fast'\", \"src/app/commands/export.py\"), env(2, \"MODE\", \"'safe'\", \"src/app/commands/import.py\")], \"stale\"),\n  (\"control-unqualified\", \"V4 pattern, neutral names\", \"The environment variable `WORKERS` defaults to `4`.\",\n   [env(1, \"WORKERS\", \"'4'\"), env(2, \"WORKERS\", \"'8'\")], \"unverifiable\"),\n  (\"control-default-only\", \"V6 pattern, neutral names\", \"The environment variable `MODE` accepts `fast` or `safe`.\",\n   [env(1, \"MODE\", \"'auto'\")], \"unverifiable\"),\n]\n\nclass Rec:\n    def __init__(self, c): self.c, self.models = c, []\n    def complete(self, m, t):\n        r = self.c.complete(m, t); self.models.append(r.model); return r\n    def close(self): self.c.close()\n\nrec = Rec(LexoraClient(os.environ[\"VERIMEND_LEXORA_URL\"], 120.0))\npp = os.environ.get(\"PROBE_PROMPT\"); s = JudgeSession(rec, tier=\"light\", strict=True, prompt=open(pp, encoding=\"utf-8\").read() if pp else None)\nonly = os.environ.get(\"PROBE_ONLY\")\nCASES = [c for c in CASES if not only or c[0] == only]\nout = []\nfor cid, origin, text, facts, exp in CASES:\n    obs = []\n    for _ in range(int(sys.argv[2])):\n        n = len(rec.models)\n        p = s._ask(ClaimToJudge(1, \"x\", \"doc.md\", (1, 1), text, \"parameter\", None), facts)\n        ms = rec.models[n:]\n        obs.append({\"result\": p[\"result\"], \"fact_ids\": p[\"fact_ids\"], \"reason\": p[\"reason\"], \"models\": ms})\n        if any(m != \"Qwen3.8-27B\" for m in ms): sys.exit(f\"STOP: model {ms}\")\n    out.append({\"id\": cid, \"origin\": origin, \"claim\": text, \"facts\": [{\"fact_id\": f.id, \"kind\": f.kind, \"content\": f.content} for f in facts],\n                \"expected\": exp, \"observed\": obs, \"match\": all(o[\"result\"] == exp for o in obs)})\n    print(cid, exp, [o[\"result\"] for o in obs], flush=True)\nsummary = {c[\"id\"]: {\"expected\": c[\"expected\"], \"observed\": [o[\"result\"] for o in c[\"observed\"]]} for c in out}\nmodels = sorted({m for c in out for o in c[\"observed\"] for m in o[\"models\"]})\njson.dump({\"lexora_models\": models, \"answers\": sum(len(o[\"models\"]) for c in out for o in c[\"observed\"]), \"summary\": summary, \"all_match\": all(c[\"match\"] for c in out), \"cases\": out}, open(sys.argv[1], \"w\", encoding=\"utf-8\"), indent=1, ensure_ascii=False)\n"
+}

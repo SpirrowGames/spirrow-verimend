@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -62,23 +63,96 @@ Checker = Callable[[Any, Sequence[FactRow]], "Decision | None"]
 
 
 def check_port(subject: PortSubject, facts: Sequence[FactRow]) -> Decision | None:
-    """verified when the port literally appears in the repository; else undecided.
+    """verified when the port is declared for the claimed service; else undecided.
 
-    The match is weak: a ``ports`` fact says the number appears somewhere, not
-    that it is the port of ``subject.service``. ``match="port_literal"`` marks
-    that, so the golden set (T05) can measure what it costs. A missing port is
-    not stale -- ports read from the environment or another repository leave no
-    literal here.
+    - ``subject.service is None``: any ``ports`` fact with the number verifies,
+      ``match="port_literal"`` (a weak match: the number appears somewhere)
+      (tests/test_reconciler_checkers.py::test_port_without_service_is_verified_by_literal).
+    - ``subject.service`` set: only a fact whose ``context`` is one of the two
+      anchored declaration forms below, naming the whole service identifier and
+      this port, verifies, ``match="port_service"``, citing only those facts
+      (tests/test_reconciler_checkers.py::test_port_cites_only_bound_facts).
+      Any other context -- a comment, a consumer, a line with other arguments
+      or ports -- leaves the claim undecided
+      (tests/test_reconciler_checkers.py::test_port_unbound_contexts_are_undecided).
+      So does a service the forms cannot read
+      (tests/test_reconciler_checkers.py::test_port_unreadable_service_is_undecided).
+
+    Never ``stale``: a fact for another port attributes that port to nobody, so it
+    contradicts nothing. A missing port is not stale either -- ports read from the
+    environment or another repository leave no literal here.
     """
     hits = [f for f in facts if f.extractor == "ports" and f.content.get("port") == subject.port]
     if not hits:
         return None
+    if subject.service is None:
+        return Decision(
+            "verified",
+            _ids(hits),
+            f"port {subject.port} appears as a literal in {len(hits)} place(s)",
+            match="port_literal",
+        )
+    if not _SERVICE_RE.fullmatch(subject.service):
+        return None
+    bound = [f for f in hits if _declares_port_for(f.content.get("context"), subject.service, subject.port)]
+    if not bound:
+        return None
     return Decision(
         "verified",
-        _ids(hits),
-        f"port {subject.port} appears as a literal in {len(hits)} place(s)",
-        match="port_literal",
+        _ids(bound),
+        f"port {subject.port} is declared for {subject.service} in {len(bound)} place(s)",
+        match="port_service",
     )
+
+
+# A service name the declaration forms can compare. Anything else (non-ASCII,
+# punctuation only) is undecided, never treated as "no service".
+_SERVICE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+# Form K: a standalone key/value assignment whose complete key is ``<service>_port``,
+# e.g. ``MAGICKIT_MCP_PORT=8114``, ``magickit_mcp_port: 8114``, ``"x_port": 8114,``.
+_FORM_K = re.compile(
+    r"""(?:export\s+)?(?P<q>['"]?)(?P<key>[A-Za-z0-9_.-]+)(?P=q)\s*[=:]\s*(?P<v>['"]?)(?P<port>[0-9]+)(?P=v)\s*,?""",
+)
+# Form F: ``exec <service> --port <port>`` with nothing else on the line.
+_FORM_F = re.compile(r"""exec\s+(?P<exe>[A-Za-z0-9._-]+)\s+--port(?:=|\s+)(?P<v>['"]?)(?P<port>[0-9]+)(?P=v)""")
+
+
+def _port_keys(service: str) -> frozenset[str]:
+    """The complete keys that declare ``service``'s port: the name as written, its
+    snake_case spelling (``-`` -> ``_``, the configuration-key convention) and that
+    spelling upper-cased (the environment-variable convention). Nothing else -- no
+    case folding of the name, and ``.`` is not an alias of ``-``
+    (tests/test_reconciler_checkers.py::test_port_name_collisions_are_undecided)."""
+    snake = service.replace("-", "_")
+    return frozenset({f"{service}_port", f"{snake}_port", f"{snake.upper()}_PORT"})
+
+
+def _code_part(context: str) -> str | None:
+    """``context`` with a trailing `` #`` comment removed; None for a comment line.
+
+    ``//`` is never a trailing comment here: it is an argument on a shell line and an
+    operator in Python (``7462 // 2``), and a context carries no source language, so a
+    line with ``//`` after the value keeps it and matches neither form
+    (tests/test_reconciler_checkers.py::test_port_unbound_contexts_are_undecided)."""
+    code = context.strip()
+    if code.startswith(("#", "//", ";")):
+        return None
+    return re.split(r"\s#", code, maxsplit=1)[0].strip() or None
+
+
+def _declares_port_for(context: object, service: str, port: int) -> bool:
+    if not isinstance(context, str):
+        return False
+    code = _code_part(context)
+    if code is None:
+        return False
+    k = _FORM_K.fullmatch(code)
+    if k is not None and int(k.group("port")) == port:
+        return k.group("key") in _port_keys(service)
+    f = _FORM_F.fullmatch(code)
+    if f is not None and int(f.group("port")) == port:
+        return f.group("exe") == service
+    return False
 
 
 def check_parameter(subject: ParameterSubject, facts: Sequence[FactRow]) -> Decision | None:

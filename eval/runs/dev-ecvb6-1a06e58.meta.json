@@ -1,0 +1,33 @@
+{
+  "file": "dev-ecvb6-1a06e58.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "6f27992ab571a61b5476afffd6fab3169dcaf582ecfdbe021650e2f7b8080eab",
+  "sha256_gz": "a71d123ec99c2ff510153c162d2f521985689fc8d1c20969fac5ae85ff1fd130",
+  "commit": "1a06e584efa36f894afcc0b478a6edf5cd6d9767",
+  "commit_note": "the PR #55 head actually evaluated: the round-4 prompt fix 77f0809 with origin/develop d37257f merged in (D1 subject binding and the trap-04 gold relabel). Run from an isolated detached worktree at that exact SHA with PYTHONPATH set to the worktree's src. Nothing uncommitted. Added by a later artifact-only commit.",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-ecvb6-1a06e58.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (237 answers over 3 runs, every one naming Qwen3.8-27B; check passed). Per-call cost was not observed: the cost ledger is not readable from the implementer slot",
+  "load_note": "Ran 2026-12-24 from about 22:18Z to 22:27Z with no other verimend traffic from this slot; the boundary probes judge-boundary-77f0809.json finished before it started.",
+  "split": "dev",
+  "cases": "dev, 26",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 72,
+    "fp": 3,
+    "fn": 27,
+    "precision": "72/75",
+    "recall": "72/99"
+  },
+  "final_stale_per_run": {
+    "tp": 24,
+    "fp": 1,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3. The 1 fp is stale-01-api-ports c2 (wrong_evidence), which develop's own run dev-d1fix-20b4a8e also has in every run"
+  },
+  "deterministic": "agrees with gold on 324 of 324, stale tp 39 fp 0 fn 0 pooled",
+  "against_develop": "Compared claim by claim with dev-d1fix-20b4a8e (develop's run; src and eval/golden identical to d37257f): only dev-03-env-values v4, v6 (final stale -> unverifiable) and trap-03-env-mismatch c1 (final verified -> unverifiable) change, in all 3 runs; each now equals gold. The deterministic layer is identical.",
+  "against_previous_head": "Against dev-ecvb5-87b9447 the differences are develop's D1 changes (port checks on ctl-01, stale-01 c2/c3, stale-12 c2/c3, trap-04 c2 no longer deterministic; stale-01 c2 final verified -> stale), not this PR's prompt.",
+  "not_covered": "the holdout set was not run"
+}

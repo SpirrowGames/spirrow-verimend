@@ -1,0 +1,32 @@
+{
+  "file": "dev-ecvb4-4486553.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "0ef420f4346b2b7454eb8aebaf0edd64b9c6b2c95c80f1f1b86ebe9bb1200544",
+  "sha256_gz": "76a7b5ca4dd26b33ad98b6e9f00cfc9037bc7d9a181c8a89a0655789123acf27",
+  "commit": "448655311996043e1b535473dc81cbb6e6b023cb",
+  "commit_note": "the correction commit actually evaluated: feature/env-checker-value-blind-devdiff at the PR #55 gate round 2 fix (explicit universal default claims stay stale), run from an isolated detached worktree at that exact SHA with PYTHONPATH set to the worktree's src. Nothing uncommitted. This file is added by a later artifact-only commit, which changes no code or prompt.",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-ecvb4-4486553.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (198 answers over 3 runs, every one naming Qwen3.8-27B; check passed). Routing taken as met by Takahito's ruling of 2026-12-20 (msg-958). Per-call cost was not observed: the cost ledger is not readable from the implementer slot",
+  "finished_at": "2026-12-20T16:56:07Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 26",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 72,
+    "fp": 0,
+    "fn": 27,
+    "precision": "72/72",
+    "recall": "72/99"
+  },
+  "final_stale_per_run": {
+    "tp": 24,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3. Against dev-ecvb3-0f76981 one tp moved: stale-06-commands c1 (gold stale) is now unverifiable with no fact ids, and stale-08-architecture c2 (gold stale, an fn in every earlier run) is now stale. The other 8 fn are dev-eptr6-2bf5d45's"
+  },
+  "deterministic_pooled": "stale tp 39 fp 0 fn 0; agree 324/324",
+  "use": "Thread T-verimend-env-checker-value-blind, scope item 3: run of the PR #55 head prompt after gate round 2. Supersedes dev-ecvb3-0f76981 as the measurement of the prompt this PR ships. Against dev-ecvb3-0f76981, the deterministic layer is identical on every claim in every run. On the final layer three claims differ, the same way in all 3 runs: stale-06-commands c1 stale -> unverifiable, stale-08-architecture c2 unverifiable -> stale, and trap-04-negated-historical c3 stays unverifiable with one evidence fact fewer. None of them is a msg-955 focus claim. dev-03-env-values v1-v6 and trap-03-env-mismatch c1 are unchanged and equal to gold. stale-06-commands c1 is a command claim the new sentence does not address. A direct re-ask with an approximation of the pipeline's input (retrieval over the case facts) gives unverifiable under the 0f76981 prompt too, so this claim sits on the light judge's boundary. Gold is not relabelled. The gate's boundary counterexamples are measured separately in judge-boundary-4486553.json."
+}

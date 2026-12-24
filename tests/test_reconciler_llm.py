@@ -713,6 +713,24 @@ def test_the_judge_prompt_requires_a_stale_fact_to_be_about_the_claims_subject()
     assert "Such a fact alone is not grounds for `stale`." in prompt
 
 
+def test_the_judge_prompt_treats_a_default_as_no_evidence_about_accepted_values_or_a_contested_default() -> None:
+    # Thread T-verimend-env-checker-value-blind msg-955 step 4: judge misses in
+    # dev-ecvb1-15b294a (dev-03 v4 and v6, trap-03 c1). Gold is not relabelled;
+    # the dev cases measure the behaviour, this pins the wording.
+    from verimend.reconciler.llm import load_prompt
+
+    prompt = load_prompt()
+    # The operative verdict clauses only (PR #55 gate round 1, advisory 3). The
+    # behaviour at each boundary is measured live in eval/runs/judge-boundary-*.json
+    # (PR #55 gate round 2); this test pins only that the clauses are present.
+    assert "With only a default, the claim is `unverifiable`." in prompt
+    assert "is rejected contradicts such a claim, even if it does not list the others" in prompt
+    assert "A fact that shows only some of the listed values are accepted does not confirm it." in prompt
+    assert "judge the claim against the facts about that place only" in prompt
+    assert "If more than one of the differing defaults could be the one the claim means" in prompt
+    assert "a claim about that setting's default is then `unverifiable`" in prompt
+
+
 # A `setting` subject (a settings field name as the document writes it) is tied only
 # through a settings_field fact whose `field` is exactly that name
 # (thread T-verimend-extractor-path-env-typing msg-779/781).

@@ -1,0 +1,32 @@
+{
+  "file": "dev-ecvb1-15b294a.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "f5d2ab06928d6e5f6075de08acb18479a6ee30b9f37ebd9a6cf3e8d0641360f0",
+  "sha256_gz": "3870bbdcaa415068585b1d2ae20fe451d6a07625c76e1e74dc808f7df48f0f43",
+  "commit": "15b294a851497b6367761dc597a17aa7bafcb403",
+  "commit_note": "main at the merge of PR #49, run from an isolated detached worktree at that exact SHA with PYTHONPATH set to the worktree's src (the slot's editable install would otherwise have imported the slot's checkout); T-verimend-env-checker-value-blind msg-955 step 2. Nothing uncommitted.",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-ecvb1-15b294a.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (195 answers over 3 runs, every one naming Qwen3.8-27B; check passed). Routing step 1 of msg-955 was taken as met by Takahito's ruling of 2026-12-20 (the msg-820 reading plus no spirrow-lexora deploy since 20b2d68). A one-case probe (dev-03-env-values, 1 run, 7 answers, all Qwen3.8-27B) ran first and is not saved here. The cost ledger is not readable from the implementer slot, so per-call cost was not observed by this run",
+  "finished_at": "2026-12-20T12:52:23Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 26 (the 24 of dev-eptr6-2bf5d45 plus dev-02-env-names and dev-03-env-values from PR #49)",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 72,
+    "fp": 6,
+    "fn": 27,
+    "precision": "72/78",
+    "recall": "72/99"
+  },
+  "final_stale_per_run": {
+    "tp": 24,
+    "fp": 2,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "deterministic_pooled": "stale tp 39 fp 0 fn 0; agree 324/324",
+  "use": "Thread T-verimend-env-checker-value-blind, scope item 3: first measurement of PR #49 at exactly 15b294a, kept unchanged as evidence (msg-955 step 4). Baseline dev-eptr6-2bf5d45 rescored with the 15b294a labels on its own 24 cases gives the same per-claim final stale table (69 tp, 0 fp pooled): no tp lost or gained there. Deterministic layer on those 24 cases: agree 97/98 for the baseline under current labels (trap-03 c1 was relabelled verified -> deferred by #49) vs 98/98 here. New claims: dev-02-env-names n1-n4 verified/verified in all runs; dev-03-env-values v1-v6 subjects equal the msg-860 table in all 3 runs, deterministic equals gold in all 3 runs. Misses (all judge misses: subject and deterministic match, final differs), identical in all 3 runs: dev-03-env-values v4 final stale (gold unverifiable; evidence env:TALLOW_WORKERS@cli), v6 final stale (gold unverifiable; evidence env:TALLOW_LOG_FORMAT), trap-03-env-mismatch c1 final verified (gold unverifiable). Downgrades: 2 per run, both on trap-01. The original PINE_EXPORT_DIR sentence is not a dev case; it exists only in tests/test_reconciler_env_dispatch.py."
+}

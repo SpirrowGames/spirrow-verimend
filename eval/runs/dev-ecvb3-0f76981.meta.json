@@ -1,0 +1,32 @@
+{
+  "file": "dev-ecvb3-0f76981.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "caac60fef51e6d2a7ff7f544dc7d5de97f2a088b8ffe698cca660237799c8bee",
+  "sha256_gz": "54e7e05963769057dcd240578ff3c2b191658e4015cd4e5f243d25ada8a9df88",
+  "commit": "0f76981f3e5dd692f60fd8140f5d839f94a14be3",
+  "commit_note": "the correction commit actually evaluated: feature/env-checker-value-blind-devdiff at the PR #55 gate round 1 fix (both default rules narrowed), run from an isolated detached worktree at that exact SHA with PYTHONPATH set to the worktree's src. Nothing uncommitted. This file is added by a later artifact-only commit, which changes no code or prompt.",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-ecvb3-0f76981.json",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (201 answers over 3 runs, every one naming Qwen3.8-27B; check passed). Routing taken as met by Takahito's ruling of 2026-12-20 (msg-958). Per-call cost was not observed: the cost ledger is not readable from the implementer slot",
+  "finished_at": "2026-12-20T13:22:36Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 26",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 72,
+    "fp": 0,
+    "fn": 27,
+    "precision": "72/72",
+    "recall": "72/99"
+  },
+  "final_stale_per_run": {
+    "tp": 24,
+    "fp": 0,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3; the 9 fn are the same claims as dev-eptr6-2bf5d45's"
+  },
+  "deterministic_pooled": "stale tp 39 fp 0 fn 0; agree 324/324",
+  "use": "Thread T-verimend-env-checker-value-blind, scope item 3: run of the PR #55 head prompt after gate round 1 narrowed both default rules. Supersedes dev-ecvb2-81a3019 as the measurement of the prompt this PR ships. Per-claim results equal dev-ecvb2-81a3019's on every claim, both layers, every run. Against dev-ecvb1-15b294a only dev-03-env-values v4, v6 (final stale -> unverifiable) and trap-03-env-mismatch c1 (final verified -> unverifiable) changed, each now equal to gold. Downgrades: 2 per run, both on trap-01. The gate's two counterexamples (explicit rejection without full enumeration; differing defaults whose place the claim names) are not dev cases, so this run does not measure them."
+}

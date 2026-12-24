@@ -1,7 +1,7 @@
 {
   "case": "trap-04-negated-historical",
   "tier": "light",
-  "recorded_from": "Lexora light tier, 2026-10-23",
+  "recorded_from": "Lexora light tier, 2026-10-23; the last 3 judge_responses re-recorded 2026-12-24 (T-verimend-checker-subject-binding D1)",
   "responses": [
     {
       "lines": [
@@ -31,6 +31,24 @@
       "attempt": 0,
       "model": "Qwen3.8-27B",
       "content": "{\n  \"result\": \"verified\",\n  \"fact_ids\": [4],\n  \"reason\": \"The tool schema for chatroom_post_message lists all accepted parameters and does not include thread_title, confirming it is no longer accepted.\"\n}"
+    },
+    {
+      "claim": "The MCP server now listens on port 8114.",
+      "attempt": 0,
+      "model": "Qwen3.8-27B",
+      "content": "{\"result\":\"verified\",\"fact_ids\":[2],\"reason\":\"The fact shows the port is set to 8114, confirming the claim that the MCP server listens on port 8114.\"}"
+    },
+    {
+      "claim": "Port 8000 is the GPU metrics exporter.",
+      "attempt": 0,
+      "model": "Qwen3.8-27B",
+      "content": "{\n  \"result\": \"verified\",\n  \"fact_id\": [\n    3\n  ],\n  \"reason\": \"Fact 3 shows a configuration key `gpu_metrics_url` pointing to `http://localhost:8000/metrics`, confirming that port 8000 is used for the GPU metrics exporter.\"\n}"
+    },
+    {
+      "claim": "Port 8000 is the GPU metrics exporter.",
+      "attempt": 1,
+      "model": "Qwen3.8-27B",
+      "content": "{\n  \"result\": \"verified\",\n  \"fact_ids\": [\n    3\n  ],\n  \"reason\": \"Fact 3 shows a configuration key `gpu_metrics_url` pointing to `http://localhost:8000/metrics`, confirming that port 8000 is used for the GPU metrics exporter.\"\n}"
     }
   ]
 }
