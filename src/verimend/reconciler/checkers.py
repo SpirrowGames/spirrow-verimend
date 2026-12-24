@@ -94,8 +94,7 @@ def check_port(subject: PortSubject, facts: Sequence[FactRow]) -> Decision | Non
         )
     if not _SERVICE_RE.fullmatch(subject.service):
         return None
-    service = _norm_service(subject.service)
-    bound = [f for f in hits if _declares_port_for(f.content.get("context"), service, subject.port)]
+    bound = [f for f in hits if _declares_port_for(f.content.get("context"), subject.service, subject.port)]
     if not bound:
         return None
     return Decision(
@@ -118,33 +117,40 @@ _FORM_K = re.compile(
 _FORM_F = re.compile(r"""exec\s+(?P<exe>[A-Za-z0-9._-]+)\s+--port(?:=|\s+)(?P<v>['"]?)(?P<port>[0-9]+)(?P=v)""")
 
 
-def _norm_service(name: str) -> str:
-    return name.casefold().replace("-", "_").replace(".", "_")
+def _port_keys(service: str) -> frozenset[str]:
+    """The complete keys that declare ``service``'s port: the name as written, its
+    snake_case spelling (``-`` -> ``_``, the configuration-key convention) and that
+    spelling upper-cased (the environment-variable convention). Nothing else -- no
+    case folding of the name, and ``.`` is not an alias of ``-``
+    (tests/test_reconciler_checkers.py::test_port_name_collisions_are_undecided)."""
+    snake = service.replace("-", "_")
+    return frozenset({f"{service}_port", f"{snake}_port", f"{snake.upper()}_PORT"})
 
 
-def _code_part(context: object) -> str | None:
-    """The context with a trailing comment removed; None for a comment line."""
-    if not isinstance(context, str):
-        return None
+def _code_part(context: str, comment: str) -> str | None:
+    """``context`` with a trailing comment (``comment`` after whitespace) removed;
+    None for a comment line."""
     code = context.strip()
     if code.startswith(("#", "//", ";")):
         return None
-    code = re.split(r"\s(?:#|//)", code, maxsplit=1)[0]
-    return code.strip()
+    return re.split(comment, code, maxsplit=1)[0].strip() or None
 
 
 def _declares_port_for(context: object, service: str, port: int) -> bool:
-    code = _code_part(context)
-    if not code:
+    if not isinstance(context, str):
         return False
-    k = _FORM_K.fullmatch(code)
-    if k is not None:
-        key = k.group("key")
-        if key.casefold().endswith("_port") and int(k.group("port")) == port:
-            return _norm_service(key[: -len("_port")]) == service
-    f = _FORM_F.fullmatch(code)
+    # Configuration lines: ``#`` and ``//`` both start a trailing comment.
+    code = _code_part(context, r"\s(?:#|//)")
+    k = _FORM_K.fullmatch(code) if code else None
+    if k is not None and int(k.group("port")) == port:
+        return k.group("key") in _port_keys(service)
+    # Shell lines: only ``#`` does; ``//`` is an ordinary argument, so the line keeps it
+    # and no longer matches Form F
+    # (tests/test_reconciler_checkers.py::test_port_unbound_contexts_are_undecided).
+    code = _code_part(context, r"\s#")
+    f = _FORM_F.fullmatch(code) if code else None
     if f is not None and int(f.group("port")) == port:
-        return _norm_service(f.group("exe")) == service
+        return f.group("exe") == service
     return False
 
 

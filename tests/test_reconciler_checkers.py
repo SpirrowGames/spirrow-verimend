@@ -1,16 +1,17 @@
 """Checker-level tests for subject binding (thread T-verimend-checker-subject-binding, D1).
 
-``check_port`` matches a claimed port against any ``ports`` fact carrying the
-same number, so a claim that port 8000 belongs to ``magickit-mcp`` is verified
-by a literal 8000 that belongs to the GPU metrics exporter (the pattern of dev
-``stale-01-api-ports`` c2). The reproduction below records that defect under a
-strict ``xfail`` in #36; the D1 fix removed the ``xfail``, and it is now an
-ordinary regression test. A claim naming a service is verified only by an
-anchored declaration form (``<SERVICE>_PORT=<port>`` or ``exec <service> --port
-<port>``) naming the whole service identifier; every other context is ``None``.
+Before D1, ``check_port`` matched a claimed port against any ``ports`` fact
+carrying the same number, so a claim that port 8000 belonged to ``magickit-mcp``
+was verified by a literal 8000 that belonged to the GPU metrics exporter (the
+pattern of dev ``stale-01-api-ports`` c2). #36 recorded that defect under a
+strict ``xfail``; D1 removed the ``xfail``, and the reproduction is now an
+ordinary regression test.
 
-The controls are ordinary tests. They pass now and must still pass after the
-fix: a matching subject is still ``verified``.
+The contract: a claim naming a service is verified only by an anchored
+declaration form (``<service>_port=<port>`` with a complete key, or
+``exec <service> --port <port>`` with the exact executable name) on the whole
+line; every other context is ``None``. The controls show that a matching
+subject is still ``verified``.
 
 The wrong-subject *command* case is not here. ``CommandSubject`` has no field
 that names a unit or package, so no command claim can name the wrong subject
@@ -143,12 +144,55 @@ def test_port_declared_for_the_service_is_verified(context: str):
         ("magickit-mcp", 8114, "OTHER_PORT=9000  # MAGICKIT_MCP_PORT=8114"),
         # A declaration of the service, but of another value.
         ("magickit-mcp", 8114, "MAGICKIT_MCP_PORT=81140"),
+        # ``//`` is an ordinary shell argument, not a comment: the line has more arguments.
+        ("magickit-mcp", 8114, "exec magickit-mcp --port 8114 // --port 8000"),
+        ("magickit-mcp", 8114, "exec magickit-mcp --port 8114 //server/share"),
     ],
 )
 def test_port_unbound_contexts_are_undecided(service: str, port: int, context: str):
     subject = PortSubject(polarity="current", port=port, service=service)
 
     assert check_port(subject, (_pfact(5, port, context),)) is None
+
+
+@pytest.mark.parametrize(
+    ("service", "context"),
+    [
+        # An executable name is compared exactly: no case folding, no ``.``/``-`` aliasing.
+        ("relay-admin", "exec relay.admin --port 7462"),
+        ("relay-admin", "exec Relay-Admin --port 7462"),
+        ("relay-admin", "exec relay_admin --port 7462"),
+        # A key is the name, its snake_case spelling, or that spelling upper-cased -- nothing else.
+        ("relay-admin", "relay.admin_port: 7462"),
+        ("relay-admin", "Relay_Admin_PORT=7462"),
+        ("relay-admin", "RELAY_ADMIN_port=7462"),
+        ("relay.admin", "relay_admin_port: 7462"),
+        ("relay.admin", "RELAY_ADMIN_PORT=7462"),
+    ],
+)
+def test_port_name_collisions_are_undecided(service: str, context: str):
+    subject = PortSubject(polarity="current", port=7462, service=service)
+
+    assert check_port(subject, (_pfact(5, 7462, context),)) is None
+
+
+@pytest.mark.parametrize(
+    ("service", "context"),
+    [
+        ("relay-admin", "exec relay-admin --port 7462"),
+        ("relay-admin", "relay_admin_port: 7462"),
+        ("relay-admin", "RELAY_ADMIN_PORT=7462"),
+        ("relay-admin", "relay-admin_port: 7462"),
+        ("relay.admin", "exec relay.admin --port 7462"),
+        ("relay.admin", "relay.admin_port: 7462"),
+    ],
+)
+def test_port_supported_name_spellings_are_verified(service: str, context: str):
+    subject = PortSubject(polarity="current", port=7462, service=service)
+
+    d = check_port(subject, (_pfact(5, 7462, context),))
+
+    assert d is not None and (d.result, d.match) == ("verified", "port_service")
 
 
 @pytest.mark.parametrize("service", ["監視", "--", "..."])

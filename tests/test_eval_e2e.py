@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections import deque
 from pathlib import Path
 
 import pytest
@@ -113,17 +114,13 @@ class JudgeReplay(FakeClient):
 
     def __init__(self, recording: dict) -> None:
         super().__init__()
-        self.by_claim: dict[str, list[dict]] = {}
+        self.by_claim: dict[str, deque[dict]] = {}
         for r in sorted(recording["judge_responses"], key=lambda r: r["attempt"]):
-            self.by_claim.setdefault(r["claim"], []).append(r)
-        self.served: dict[str, int] = {}
+            self.by_claim.setdefault(r["claim"], deque()).append(r)
 
     def complete(self, messages, tier):
         self.calls.append(messages)
-        claim = messages[1]["content"].splitlines()[1]
-        n = self.served.get(claim, 0)
-        self.served[claim] = n + 1
-        r = self.by_claim[claim][n]
+        r = self.by_claim[messages[1]["content"].splitlines()[1]].popleft()
         return Completion(text=r["content"], model=r["model"])
 
 
@@ -216,9 +213,38 @@ def test_eval_cli_on_an_empty_golden_set_says_so_and_exits_non_zero(tmp_path, ca
 # ------------------------------------------- claim id and verdict method
 
 
-def test_final_predictions_carry_the_claim_id_and_the_verdict_method() -> None:
-    recording = json.loads(RECORDED_FINAL.read_text(encoding="utf-8"))
-    case = load_case(GOLDEN_DIR / recording["case"])
+def _trap04_with_a_declared_mcp_port(tmp_path: Path) -> Path:
+    """trap-04 with the 8114 fact rewritten as ``MAGICKIT_MCP_PORT=8114``. With
+    :func:`_c2_names_magickit_mcp`, c2 is decided by ``check_port`` (Form K) while the other
+    claims still go to the judge: both verdict paths."""
+    case_dir = tmp_path / "trap-04-negated-historical"
+    shutil.copytree(GOLDEN_DIR / "trap-04-negated-historical", case_dir)
+    facts = json.loads((case_dir / "facts.json").read_text(encoding="utf-8"))
+    (fact,) = [f for f in facts if f["key"] == "port:8114@config/magickit_config.yaml"]
+    fact["content"]["context"] = "MAGICKIT_MCP_PORT=8114"
+    (case_dir / "facts.json").write_text(json.dumps(facts), encoding="utf-8")
+    gold = json.loads((case_dir / "gold.json").read_text(encoding="utf-8"))
+    (c2,) = [c for c in gold["claims"] if c["id"] == "c2"]
+    c2["deterministic"] = "verified"
+    (case_dir / "gold.json").write_text(json.dumps(gold), encoding="utf-8")
+    return case_dir
+
+
+def _c2_names_magickit_mcp(recording: dict) -> dict:
+    """The recorded extraction with c2's service ("MCP server", which no declaration form can
+    read) replaced by ``magickit-mcp``."""
+    for r in recording["responses"]:
+        claims = json.loads(r["content"])
+        for c in claims:
+            if c["text"] == "The MCP server now listens on port 8114.":
+                c["subject"]["service"] = "magickit-mcp"
+        r["content"] = json.dumps(claims)
+    return recording
+
+
+def test_final_predictions_carry_the_claim_id_and_the_verdict_method(tmp_path) -> None:
+    recording = _c2_names_magickit_mcp(json.loads(RECORDED_FINAL.read_text(encoding="utf-8")))
+    case = load_case(_trap04_with_a_declared_mcp_port(tmp_path))
     s, _ = session(Replay(recording), strict=True)
     result = run_e2e(case, s, _judge(JudgeReplay(recording)))
     assert [p.claim_id for p in result.final_predictions] == [p.claim_id for p in result.predictions]
@@ -227,10 +253,9 @@ def test_final_predictions_carry_the_claim_id_and_the_verdict_method() -> None:
         if before.source == "none":
             assert after.source == "llm"
         else:
-            assert (after.source, after.result) == ("deterministic", before.result)
-    # Since D1 (T-verimend-checker-subject-binding) every trap-04 claim defers, so the
-    # deterministic branch above is not reached on this case.
-    assert {p.source for p in result.predictions} == {"none"}
+            assert (after.claim_id, after.source, after.result) == (before.claim_id, "deterministic", before.result)
+    assert {p.source for p in result.predictions} == {"deterministic", "none"}
+    assert [p.result for p in result.final_predictions if p.source == "deterministic"] == ["verified"]
     assert all(isinstance(p.claim_id, int) for p in result.final_predictions)
 
 
