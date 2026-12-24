@@ -1,0 +1,33 @@
+{
+  "file": "holdout5-d1parent-357bca9.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "5b1c04f4ca514171fb2c67d784b5e39a5b651c63ecd2ac53c3e155a9778a87cf",
+  "sha256_gz": "511d41bcb2747fee5e2ca5dfe39511aa9f21137c5239f2db0a06ed4c3c1110d5",
+  "commit": "357bca92acc9e1083557caab64176584c8d7811d",
+  "commit_note": "D1 parent; run from a detached worktree at this commit (code and eval/golden both at this commit), unchanged working tree",
+  "golden_revision": "357bca92acc9e1083557caab64176584c8d7811d",
+  "command": "python -m verimend.eval --split holdout --case holdout5-01-worker-units --case holdout5-02-service-ports --case holdout5-03-member-arguments --case holdout5-04-project-behavior --case holdout5-05-storage-paths --case holdout5-06-shipment-arguments --case holdout5-07-near-tools --case holdout5-08-near-behavior --repeat 3 --expect-tier light --json holdout5-357bca9.json",
+  "inference_route": "the existing self-hosted Lexora service (VERIMEND_LEXORA_URL), light tier; no other route",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (every answer of every run; check passed)",
+  "finished_at": "2026-12-24T04:33:28Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "holdout",
+  "cases": "holdout5, 8",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 51,
+    "fp": 12,
+    "fn": 9,
+    "precision": "51/63",
+    "recall": "51/60"
+  },
+  "final_stale_per_run": {
+    "tp": 17,
+    "fp": 4,
+    "fn": 3,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Fourth run (msg-1016): holdout5 at the D1 parent, to check whether the holdout5-05 parameter fps reproduce without D1. Compare with holdout5-d1fix-20b4a8e (same dataset) and holdout5-df8e10a (historical)."
+}

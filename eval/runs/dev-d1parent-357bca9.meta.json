@@ -1,0 +1,33 @@
+{
+  "file": "dev-d1parent-357bca9.json.gz",
+  "compression": "gzip (level 9, mtime 0, no file name) of the JSON the run wrote; the JSON bytes are unchanged",
+  "sha256_json": "83e25fbe26a765d6241e1d3cd8dc785e2e0851fb680c08e7df0768bb99fa65fb",
+  "sha256_gz": "1cbfc135d036efdd20815b8fdb168de475c49cfc2e6caa6bc9d447cebb463b9a",
+  "commit": "357bca92acc9e1083557caab64176584c8d7811d",
+  "commit_note": "D1 parent; run from a detached worktree at this commit (code and eval/golden both at this commit), unchanged working tree",
+  "golden_revision": "357bca92acc9e1083557caab64176584c8d7811d",
+  "command": "python -m verimend.eval --split dev --repeat 3 --expect-tier light --json dev-357bca9.json",
+  "inference_route": "the existing self-hosted Lexora service (VERIMEND_LEXORA_URL), light tier; no other route",
+  "lexora_tier": "light",
+  "lexora_model": "Qwen3.8-27B",
+  "lexora_model_note": "from the file's own lexora observation (every answer of every run; check passed)",
+  "finished_at": "2026-12-24T04:27:11Z",
+  "finished_at_note": "modification time of the JSON file when the run wrote it",
+  "split": "dev",
+  "cases": "dev, 23",
+  "runs": 3,
+  "final_stale_pooled": {
+    "tp": 72,
+    "fp": 6,
+    "fn": 27,
+    "precision": "72/78",
+    "recall": "72/99"
+  },
+  "final_stale_per_run": {
+    "tp": 24,
+    "fp": 2,
+    "fn": 9,
+    "note": "identical in runs 1, 2 and 3"
+  },
+  "use": "Paired dev run, parent side (msg-996 section 3.5, msg-1009 item 2). Ran concurrently with dev-d1fix-20b4a8e."
+}
