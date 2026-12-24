@@ -29,5 +29,5 @@
     "fn": 9,
     "note": "identical in runs 1, 2 and 3"
   },
-  "use": "Paired dev run, parent side (msg-996 section 3.5, msg-1009 item 2). Ran concurrently with dev-d1fix-20b4a8e."
+  "use": "Paired dev run, parent side (msg-996 section 3.5, msg-1009 item 2). Ran concurrently with dev-d1fix-20b4a8e. Golden set vs 20b4a8e: same case inputs and same `final` labels; `git diff 357bca9 20b4a8e -- eval/golden` changes only the `deterministic` field (verified -> deferred) of the 15 D1-relabelled port claims; the final-layer scores recorded here read `final`, not `deterministic` (src/verimend/eval/golden.py:457)."
 }

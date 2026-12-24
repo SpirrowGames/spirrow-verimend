@@ -29,5 +29,5 @@
     "fn": 3,
     "note": "identical in runs 1, 2 and 3"
   },
-  "use": "Fourth run (msg-1016): holdout5 at the D1 parent, to check whether the holdout5-05 parameter fps reproduce without D1. Compare with holdout5-d1fix-20b4a8e (same dataset) and holdout5-df8e10a (historical)."
+  "use": "Fourth run (msg-1016): holdout5 at the D1 parent, to check whether the holdout5-05 parameter fps reproduce without D1. Compare with holdout5-d1fix-20b4a8e (same case inputs and final labels) and holdout5-df8e10a (historical). Golden set vs 20b4a8e: same case inputs and same `final` labels; `git diff 357bca9 20b4a8e -- eval/golden` changes only the `deterministic` field (verified -> deferred) of the 15 D1-relabelled port claims; the final-layer scores recorded here read `final`, not `deterministic` (src/verimend/eval/golden.py:457)."
 }
