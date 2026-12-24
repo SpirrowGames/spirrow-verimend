@@ -22,6 +22,18 @@ Other text files (units, shell, YAML, TOML, INI, env, Dockerfile, compose):
     ``flag``       ``--port PORT`` / ``--port=PORT``
     ``key_value``  ``PORT=...`` / ``port: ...`` / ``mcp_port = ...``
 
+YAML owner path (``key_path``): a fact from a ``*.yaml`` / ``*.yml`` file carries
+``key_path = ["services", <name>, "url"]`` only when all of these hold, and
+otherwise has no ``key_path`` field at all (nothing is guessed):
+
+* the file composes as YAML and no mapping in it repeats a key;
+* the fact's line holds exactly one scalar value node (mapping keys are not
+  counted) and that node sits on one line;
+* that node is at exactly ``services`` -> ``<name>`` -> ``url`` from a
+  document root;
+* the value is a URL whose authority carries an explicit port, and that port
+  is this fact's port (a second URL inside the query is not the endpoint).
+
 Only 1024-65535 is considered: below that are well-known system ports, which
 are not what a Spirrow service's documentation gets wrong. Markdown is never
 read -- documentation is what gets checked, not what it gets checked against.
@@ -32,6 +44,9 @@ from __future__ import annotations
 import ast
 import re
 from collections.abc import Iterator
+from urllib.parse import urlsplit
+
+import yaml
 
 from verimend.collector.extractors._astutil import literal_str, terminal_name
 from verimend.collector.facts import Fact
@@ -80,10 +95,17 @@ def extract(tree: RepoTree) -> Iterator[Fact]:
             hits = _text_hits(tree.lines(path))
         else:
             continue
-        yield from _facts(tree, path, hits)
+        owners = _yaml_owner_lines(tree.text(path) or "") if path.endswith((".yaml", ".yml")) else {}
+        yield from _facts(tree, path, hits, owners)
 
 
-def _facts(tree: RepoTree, path: str, hits: list[tuple[int, int, str]]) -> Iterator[Fact]:
+def _facts(
+    tree: RepoTree,
+    path: str,
+    hits: list[tuple[int, int, str]],
+    owners: dict[int, tuple[list[str], int]] | None = None,
+) -> Iterator[Fact]:
+    owners = owners or {}
     lines = tree.lines(path)
     seen: set[tuple[int, int]] = set()
     for line, port, via in sorted(hits):
@@ -91,17 +113,76 @@ def _facts(tree: RepoTree, path: str, hits: list[tuple[int, int, str]]) -> Itera
             continue
         seen.add((line, port))
         context = lines[line - 1].strip() if 0 < line <= len(lines) else ""
-        yield Fact(
-            source_kind="file",
-            path=path,
-            line=line,
-            content={
-                "extractor": "ports",
-                "port": port,
-                "via": via,
-                "context": context[:MAX_CONTEXT],
-            },
-        )
+        content: dict = {
+            "extractor": "ports",
+            "port": port,
+            "via": via,
+            "context": context[:MAX_CONTEXT],
+        }
+        owner = owners.get(line)
+        if owner is not None and owner[1] == port:
+            content["key_path"] = list(owner[0])
+        yield Fact(source_kind="file", path=path, line=line, content=content)
+
+
+def _yaml_owner_lines(text: str) -> dict[int, tuple[list[str], int]]:
+    """1-based line -> (``["services", name, "url"]``, authority port).
+
+    Only lines that hold exactly one single-line scalar value node, that node
+    being a ``services.<name>.url`` URL with an explicit authority port. Any
+    parse failure or repeated mapping key empties the whole file's answer.
+    """
+    try:
+        documents = list(yaml.compose_all(text, Loader=yaml.SafeLoader))
+    except yaml.YAMLError:
+        return {}
+    values_per_line: dict[int, int] = {}
+    candidates: dict[int, tuple[list[str], int]] = {}
+
+    def value(node: yaml.Node, path: list[str] | None) -> bool:
+        """Walk ``node`` (a value position); False on a repeated key."""
+        if isinstance(node, yaml.ScalarNode):
+            first, last = node.start_mark.line, node.end_mark.line
+            for row in range(first, last + 1):
+                values_per_line[row] = values_per_line.get(row, 0) + 1
+            if first == last and path is not None and len(path) == 3 and path[0] == "services" and path[2] == "url":
+                port = _authority_port(node.value)
+                if port is not None:
+                    candidates[first + 1] = (list(path), port)
+            return True
+        if isinstance(node, yaml.SequenceNode):
+            return all(value(item, None) for item in node.value)
+        if isinstance(node, yaml.MappingNode):
+            keys: set[object] = set()
+            for key_node, value_node in node.value:
+                key = key_node.value if isinstance(key_node, yaml.ScalarNode) else id(key_node)
+                if key in keys:
+                    return False
+                keys.add(key)
+                child = path + [key] if path is not None and isinstance(key, str) else None
+                if not value(value_node, child):
+                    return False
+            return True
+        return True
+
+    for document in documents:
+        if document is not None and not value(document, []):
+            return {}
+    return {line: owner for line, owner in candidates.items() if values_per_line.get(line - 1) == 1}
+
+
+def _authority_port(raw: str) -> int | None:
+    """The explicit port of the URL's authority, or None."""
+    if not isinstance(raw, str) or raw != raw.strip() or "://" not in raw:
+        return None
+    try:
+        parts = urlsplit(raw)
+        port = parts.port
+    except ValueError:
+        return None
+    if not parts.scheme or not parts.hostname or port is None:
+        return None
+    return port if MIN_PORT <= port <= MAX_PORT else None
 
 
 def _text_hits(lines: list[str]) -> list[tuple[int, int, str]]:
