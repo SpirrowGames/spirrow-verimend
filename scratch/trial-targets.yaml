@@ -1,0 +1,20 @@
+version: 1
+targets:
+  - repo: SpirrowGames/spirrow-magickit
+    doc_globs:
+      - README.md
+      - README.ja.md
+      - CLAUDE.md
+      - docs/runbooks/system-alert-self-close-confinement.md
+      - docs/mcp-tools.md
+      - docs/runbooks/principal-offboarding.md
+      - docs/tierc-rules.md
+      - docs/deploy-runner.md
+      - docs/deploy-hardening.md
+      - docs/host-tasks.md
+    extractors:
+      mcp_schema: true
+      config_keys: true
+      entrypoints: true
+      ports: true
+      service_health: true
