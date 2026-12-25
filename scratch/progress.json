@@ -898,6 +898,23 @@
    "sha256": "bd851c58f6ae7e07588fc6546d1b334b7a22ce37a03530efd7cd4606c9cadf4d",
    "status": "success"
   },
+  "docs/deploy-runner.md#0": {
+   "attempts": 1,
+   "doc": "docs/deploy-runner.md",
+   "index": 0,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "5cf0ee62f00f01e7e6dc23b55fd692e08151b018fa70fbda0e8351e4a1a86e20",
+   "status": "success"
+  },
+  "docs/deploy-runner.md#1": {
+   "attempts": 0,
+   "doc": "docs/deploy-runner.md",
+   "index": 1,
+   "sha256": "355791fce947744ed3c6cb76472851963a2599e444365d62129c1deb67f4ad36",
+   "status": "pending"
+  },
   "docs/mcp-tools.md#0": {
    "attempts": 1,
    "doc": "docs/mcp-tools.md",
@@ -1329,11 +1346,64 @@
    "status": "success"
   },
   "docs/tierc-rules.md#1": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "docs/tierc-rules.md",
    "index": 1,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "88ba98a227eadbefd3f736ba751e382d3440a638cd249198e660761edce816fe",
-   "status": "pending"
+   "status": "success"
+  },
+  "docs/tierc-rules.md#2": {
+   "attempts": 1,
+   "doc": "docs/tierc-rules.md",
+   "index": 2,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "5e0feb3a9ed7ecb1b906f41013882371cfbcfc1d008de151f75c774612ca3a0b",
+   "status": "success"
+  },
+  "docs/tierc-rules.md#3": {
+   "attempts": 1,
+   "doc": "docs/tierc-rules.md",
+   "index": 3,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "9419f4bcf6f938400987a079e9f248f5444431c9dac0a58af9a1bf286e42950d",
+   "status": "success"
+  },
+  "docs/tierc-rules.md#4": {
+   "attempts": 1,
+   "doc": "docs/tierc-rules.md",
+   "index": 4,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "ca327616af55929ce1d5aa6fa95a06f7427ad65a2ffa754eadd2441326cd1a65",
+   "status": "success"
+  },
+  "docs/tierc-rules.md#5": {
+   "attempts": 1,
+   "doc": "docs/tierc-rules.md",
+   "index": 5,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "9f609c7255576cd07a4338a5e57fe7ac7d7a623bc771f9007a840eb8587844b9",
+   "status": "success"
+  },
+  "docs/tierc-rules.md#6": {
+   "attempts": 1,
+   "doc": "docs/tierc-rules.md",
+   "index": 6,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "724e116d4a3964ebe5ae7796a893c12be27fae3019f6e306ab3daf9a5b62d7d3",
+   "status": "success"
   }
  },
  "old": {
