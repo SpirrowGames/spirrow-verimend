@@ -577,6 +577,13 @@
    "sha256": "6238393f27eff6de8d9a2075af9c86df012a9e908fe22d33fdb57a82eb84e49b",
    "status": "success"
   },
+  "docs/mcp-tools.md#10": {
+   "attempts": 0,
+   "doc": "docs/mcp-tools.md",
+   "index": 10,
+   "sha256": "94a4e29b4dc024957a99f93ab7b2799dc8990d33b0b2027ba4f6ee56f86b6d83",
+   "status": "pending"
+  },
   "docs/mcp-tools.md#2": {
    "attempts": 1,
    "doc": "docs/mcp-tools.md",
@@ -588,12 +595,14 @@
    "status": "success"
   },
   "docs/mcp-tools.md#3": {
-   "attempts": 1,
+   "attempts": 2,
    "doc": "docs/mcp-tools.md",
-   "failure": "fail_llm",
    "index": 3,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "d19f1c08e441ad1f769892f614fa6e4789d1b756cd540a96ee2c4ec34b5ef370",
-   "status": "failed"
+   "status": "success"
   },
   "docs/mcp-tools.md#4": {
    "attempts": 1,
@@ -606,14 +615,64 @@
    "status": "success"
   },
   "docs/mcp-tools.md#5": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "docs/mcp-tools.md",
    "index": 5,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "a75fff94bb93c0c40f5930cfa1e00cd1823863bdc226d770de5cf9f80dbe5c93",
-   "status": "pending"
+   "status": "success"
+  },
+  "docs/mcp-tools.md#6": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "index": 6,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "76fce2b02c0f1020c9a5c9941203c8c0e99b0089df8c538329d431daac9f9007",
+   "status": "success"
+  },
+  "docs/mcp-tools.md#7": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "index": 7,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "4569cd036e2b82821b6ecc166abc0d9420b937baea46ac1ec58c5d89b08a44d1",
+   "status": "success"
+  },
+  "docs/mcp-tools.md#8": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "index": 8,
+   "n_dropped": 0,
+   "n_fix": 2,
+   "n_list_only": 0,
+   "sha256": "e04c0fcba1e9fedbd58894df9f2c737e2533692d551240a5f65078f841b28809",
+   "status": "success"
+  },
+  "docs/mcp-tools.md#9": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "index": 9,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "bf4fdac72b81620da2f8dc10291c13a95e612033f284b16d97f68218125522c6",
+   "status": "success"
   }
  },
  "old": {
+  "CLAUDE.md": {
+   "commit": "1de068f98da453164ec818ff819639b363096b0d",
+   "n_fix": 1,
+   "n_stale": 1,
+   "run_id": 1,
+   "status": "partial"
+  },
   "README.ja.md": {
    "commit": "1de068f98da453164ec818ff819639b363096b0d",
    "run_id": 1,
