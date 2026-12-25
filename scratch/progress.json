@@ -1006,6 +1006,16 @@
    "sha256": "c1879542c243a5dd2d25315da5660791622b2e134fcd3dc4512eb5c71fdfb497",
    "status": "success"
   },
+  "docs/deploy-runner.md#19": {
+   "attempts": 1,
+   "doc": "docs/deploy-runner.md",
+   "index": 19,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "5363dcb10674c52d32e079385fb5599776b88f967497f4668aec553eb4d836f3",
+   "status": "success"
+  },
   "docs/deploy-runner.md#2": {
    "attempts": 1,
    "doc": "docs/deploy-runner.md",
@@ -1015,6 +1025,13 @@
    "n_list_only": 0,
    "sha256": "5a3df3f6d7f4a3013b7ffa2c49c7c40bbf3f416b81e83bf81c2b6e94d3d7344d",
    "status": "success"
+  },
+  "docs/deploy-runner.md#20": {
+   "attempts": 0,
+   "doc": "docs/deploy-runner.md",
+   "index": 20,
+   "sha256": "642d96391ea1a63831fe100079b52b9c74c0b7099b8d5f1fc5d74505cf27261d",
+   "status": "pending"
   },
   "docs/deploy-runner.md#3": {
    "attempts": 1,
