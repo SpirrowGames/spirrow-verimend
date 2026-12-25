@@ -1,699 +1,785 @@
 {
- "new": {
-  "README.ja.md#0": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 0,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "e0e16f5c094de318275d73add2d312323115308685ff2944a99b0f9ef57a7a43",
-   "status": "success"
-  },
-  "README.ja.md#1": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 1,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "efe7fc29f308dffaf0a2c85793afc397dc3b463d9de8bf2475de422bb576b451",
-   "status": "success"
-  },
-  "README.ja.md#10": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 10,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "2654d7f57b94418f7a86fab706811e3b3ac42c3c0c1d9a830ddd43a9cc4892bc",
-   "status": "success"
-  },
-  "README.ja.md#11": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 11,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "5dacf8b305e45e189e2984b3b6d949e4ac5caa0745c6972a5b5690430ca1f6aa",
-   "status": "success"
-  },
-  "README.ja.md#12": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 12,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "a774a258da5a12b7e9b274d0aa125b1a6380feeea35f0699fa9f81f2d3d62b47",
-   "status": "success"
-  },
-  "README.ja.md#13": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 13,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "1c9dfa35aa90cbe8535f4083a7815a0f881bda01926373ce2c04d8f35210d818",
-   "status": "success"
-  },
-  "README.ja.md#14": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 14,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "806f9c653368dfc495d9a0e906c4d8a1fe5cf8b42d60203689b036d778b0c1cc",
-   "status": "success"
-  },
-  "README.ja.md#15": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 15,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "4425574246d5d7d75d529ab519daf6868abcc2b7234428d7a65c522ad147fd06",
-   "status": "success"
-  },
-  "README.ja.md#16": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 16,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "a2a059f56b3c021dbf563576b64d6903afab12d2afb0f208e37edf2884478729",
-   "status": "success"
-  },
-  "README.ja.md#17": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 17,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "e63237e3a2f884991afb6a2d5eb1db1bfca552f12506f26a9a57db749d4ccf25",
-   "status": "success"
-  },
-  "README.ja.md#18": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 18,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "589c3f971962f5a3219bc65504dd704d9de811e46b330f129eb033376e44998f",
-   "status": "success"
-  },
-  "README.ja.md#19": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 19,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "4a47f09acfd129b0c8aaf029cca94fb089f35587616bd681d61de517c85597ca",
-   "status": "success"
-  },
-  "README.ja.md#2": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 2,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "e93dec86ba165211f5356b91299d2bf11e131e702db20ae1ed3531345890f614",
-   "status": "success"
-  },
-  "README.ja.md#20": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 20,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "1307a05437775c15eafd085785ae16c395f6b381efa97940fce994bdd9be83a0",
-   "status": "success"
-  },
-  "README.ja.md#21": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 21,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "b6f0d1d7bd7c13c11dcb741bd733a87f520282da91a5a278d7154623c3a08b6d",
-   "status": "success"
-  },
-  "README.ja.md#22": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 22,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "dfc4f7889c4bfc58b4e27b62608efea0a1a92c8ecf58c1d694231c7c974f92c3",
-   "status": "success"
-  },
-  "README.ja.md#23": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 23,
-   "n_dropped": 0,
-   "n_fix": 4,
-   "n_list_only": 0,
-   "sha256": "00a8f7fdd9f5407a8c7985c9972517ac26c8d01229e902b2ae5618bc2d0aa8f2",
-   "status": "success"
-  },
-  "README.ja.md#24": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 24,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "ee219b9a91fb83ec5733bac4de5f9e6b4126b865076f395f1a6c51ea940e51e2",
-   "status": "success"
-  },
-  "README.ja.md#25": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 25,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "21560ec66e30232988287727a5cef86fa6e96dfa4c203f1fd7756e54f665c9da",
-   "status": "success"
-  },
-  "README.ja.md#26": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 26,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "dbfdf3fcc267a0312a01ed690943b1b7405501e05e81f6b249344780825fb0e8",
-   "status": "success"
-  },
-  "README.ja.md#27": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 27,
-   "n_dropped": 0,
-   "n_fix": 3,
-   "n_list_only": 0,
-   "sha256": "d7b6d3c4ccf1f105b594b1c45055f3e77a35b85fb5bb21d20c5fe6908b6a60fc",
-   "status": "success"
-  },
-  "README.ja.md#28": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 28,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "6c800fc74452a6e6cbf15fe9197709518a750d9a613e297594f6ad126abcab25",
-   "status": "success"
-  },
-  "README.ja.md#29": {
-   "attempts": 0,
-   "doc": "README.ja.md",
-   "index": 29,
-   "sha256": "0576ba8f10ae25235d1f9f1b95e554dff3ffc02e52200579f47e9f16a7b555fa",
-   "status": "pending"
-  },
-  "README.ja.md#3": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 3,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "8cc5c76ce7e2138443d4b3698d929bfaa2949cb0a44244d4a52e9ad88ef83ed4",
-   "status": "success"
-  },
-  "README.ja.md#4": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 4,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "6a1c491bcb7283a44a7675cd6067d631bbbde158fa8c1fb6fe50d67445a8e40c",
-   "status": "success"
-  },
-  "README.ja.md#5": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 5,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "95c705bff71811edfaa336681b98cef866bc60fa74837064ec4adacb2c9b06cd",
-   "status": "success"
-  },
-  "README.ja.md#6": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 6,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "2b96a542ef33df8cc7f5d72b53a6f1c4ec87957280e1b7db290dd9555bba55fe",
-   "status": "success"
-  },
-  "README.ja.md#7": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 7,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "1fb372b384abc745e7a29527e586eb6932ec527e80d94ac84bc3918c8e070499",
-   "status": "success"
-  },
-  "README.ja.md#8": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 8,
-   "n_dropped": 0,
-   "n_fix": 2,
-   "n_list_only": 0,
-   "sha256": "461ff46a12103b1c4a263c8ecfcb7aeb7e5a91a326111c0ac4cc8b93acc77f68",
-   "status": "success"
-  },
-  "README.ja.md#9": {
-   "attempts": 1,
-   "doc": "README.ja.md",
-   "index": 9,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "285618529150e9d0f1ced6fa7cc4f9826c1ff24ef22426d05aa2d7617359b51a",
-   "status": "success"
-  },
-  "README.md#0": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 0,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "73faceb8de3698dc3591e6b9c2dc44e4d193bbfd839c3e422c680f481e0bc759",
-   "status": "success"
-  },
-  "README.md#1": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 1,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "6636d28326bd1a42ccb9848c71da2824d007e59cb850f37d729dedc0d416c1cc",
-   "status": "success"
-  },
-  "README.md#10": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 10,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "80f2087bc04eedbcd7ec145c3b38ea13ac3a3f267a6538dc5a01e4efa7b8454d",
-   "status": "success"
-  },
-  "README.md#11": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 11,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "05c8dffbeccafac7454ac8b708cb835a6871fcd028034cf6bbff9bd26b4ee174",
-   "status": "success"
-  },
-  "README.md#12": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 12,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "e496608e88489bd77ddf9e0fe7b6372d925fa1a083e19ef9c2f5ad240384f640",
-   "status": "success"
-  },
-  "README.md#13": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 13,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "e39b146465201c299016e30cf8517f8da86f2ca916d7021e1d5ac204981874df",
-   "status": "success"
-  },
-  "README.md#14": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 14,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "afee022de60a958bcc0e14377d61e31f3b4dc22d84b388bb4e543ac6b5b4581f",
-   "status": "success"
-  },
-  "README.md#15": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 15,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "667bdc4c1cbe459f5ad6f0d1acec6559c12a152272396349914456137fd7ff3f",
-   "status": "success"
-  },
-  "README.md#16": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 16,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "337ddd00a4dad82ad355903e05803c8ecd1abddfc023592482546807d6c332cc",
-   "status": "success"
-  },
-  "README.md#17": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 17,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "ab94e9084b373c12dd4e2a5c6ddadc2c766b1bd54489771c49ad8d7feab930b5",
-   "status": "success"
-  },
-  "README.md#18": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 18,
-   "n_dropped": 0,
-   "n_fix": 4,
-   "n_list_only": 0,
-   "sha256": "dcd0f3b5e0499df818a19296a080b190861204b941a88cfc82a6b1850d35e60c",
-   "status": "success"
-  },
-  "README.md#19": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 19,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "6ad34236fe7e42ca3ea35fae9dd0b059750f075c9e640775fb882c5d1ad44468",
-   "status": "success"
-  },
-  "README.md#2": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 2,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "2671dbe191a3d887c55ea885a750e2f9135112e95a45418ed70a7ed0a592f8aa",
-   "status": "success"
-  },
-  "README.md#20": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 20,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "90e3ab1327df5c6a813e426afdf8c3cc55ee8fb269f8ad543db482f868f88704",
-   "status": "success"
-  },
-  "README.md#21": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 21,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "7912e1bb5f0c37286ad07abe6fee9a6a107685817ec36ae81eb4706df5ead4ba",
-   "status": "success"
-  },
-  "README.md#22": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 22,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "e6089a6d11720e7252abfc8d4d18d9f84ac7decc6114e4e60e62149a6df43166",
-   "status": "success"
-  },
-  "README.md#23": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 23,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "dcb20d97884e0baed62044e88364abf10ed457f1b1dac67475412612cba59e10",
-   "status": "success"
-  },
-  "README.md#24": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 24,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "77be93d4ebbf6a2afef812e3162e3e060e32c10d162a91091f97ba7ce33dadf3",
-   "status": "success"
-  },
-  "README.md#25": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 25,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "ac13651d916bbab327551235f38074c9fabfeadb4da26e6226b420dd2fbca36e",
-   "status": "success"
-  },
-  "README.md#3": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 3,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "629a4900e292c4554a4059b9dd18f965c81c2f1e12fc48e8682ae3263029cbb7",
-   "status": "success"
-  },
-  "README.md#4": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 4,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "6910a2056c0cbab4d9d55908cc82d524a2b61bef3c2bb2c04f7498c633886199",
-   "status": "success"
-  },
-  "README.md#5": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 5,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "00a1358e08a6c6fc3011c434664c01d1acc69c0ee7066e5fe03fb2a8b91f2753",
-   "status": "success"
-  },
-  "README.md#6": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 6,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "2563fc214e4ea6263f9448c2440bae7c9572876a91eb524e10a9601ec27a96c8",
-   "status": "success"
-  },
-  "README.md#7": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 7,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "40b2dc001325e60cdee6213d25f97b48e7170951d9305000bbb991c8f617e4da",
-   "status": "success"
-  },
-  "README.md#8": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 8,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "89fed74d98b0b9d1d0209e7bf3bc53c3726b532d5f1d9bf303e906bf21ada9f2",
-   "status": "success"
-  },
-  "README.md#9": {
-   "attempts": 1,
-   "doc": "README.md",
-   "index": 9,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "bd851c58f6ae7e07588fc6546d1b334b7a22ce37a03530efd7cd4606c9cadf4d",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#0": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 0,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "16c2ebaa055e35ad727b41c6ea1714786932a4575d3fd9f0956e57c5051d6bc9",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#1": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 1,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "6238393f27eff6de8d9a2075af9c86df012a9e908fe22d33fdb57a82eb84e49b",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#10": {
-   "attempts": 0,
-   "doc": "docs/mcp-tools.md",
-   "index": 10,
-   "sha256": "94a4e29b4dc024957a99f93ab7b2799dc8990d33b0b2027ba4f6ee56f86b6d83",
-   "status": "pending"
-  },
-  "docs/mcp-tools.md#2": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 2,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "672c92360be9a1cae58f458a98e75a7f319bec95c5e77067e4db8ff9210b96bf",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#3": {
-   "attempts": 2,
-   "doc": "docs/mcp-tools.md",
-   "index": 3,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "d19f1c08e441ad1f769892f614fa6e4789d1b756cd540a96ee2c4ec34b5ef370",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#4": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 4,
-   "n_dropped": 0,
-   "n_fix": 2,
-   "n_list_only": 0,
-   "sha256": "2d8f4049f9bcfb35ae3501a88caf9beb241fbb01341f9752994d8f44085e235f",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#5": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 5,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "a75fff94bb93c0c40f5930cfa1e00cd1823863bdc226d770de5cf9f80dbe5c93",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#6": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 6,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "76fce2b02c0f1020c9a5c9941203c8c0e99b0089df8c538329d431daac9f9007",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#7": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 7,
-   "n_dropped": 0,
-   "n_fix": 1,
-   "n_list_only": 0,
-   "sha256": "4569cd036e2b82821b6ecc166abc0d9420b937baea46ac1ec58c5d89b08a44d1",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#8": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 8,
-   "n_dropped": 0,
-   "n_fix": 2,
-   "n_list_only": 0,
-   "sha256": "e04c0fcba1e9fedbd58894df9f2c737e2533692d551240a5f65078f841b28809",
-   "status": "success"
-  },
-  "docs/mcp-tools.md#9": {
-   "attempts": 1,
-   "doc": "docs/mcp-tools.md",
-   "index": 9,
-   "n_dropped": 0,
-   "n_fix": 0,
-   "n_list_only": 0,
-   "sha256": "bf4fdac72b81620da2f8dc10291c13a95e612033f284b16d97f68218125522c6",
-   "status": "success"
-  }
- },
- "old": {
-  "CLAUDE.md": {
-   "commit": "1de068f98da453164ec818ff819639b363096b0d",
-   "n_fix": 1,
-   "n_stale": 1,
-   "run_id": 1,
-   "status": "partial"
-  },
-  "README.ja.md": {
-   "commit": "1de068f98da453164ec818ff819639b363096b0d",
-   "run_id": 1,
-   "stale": 5,
-   "status": "done(partial: service_health missing)",
-   "with_patch": 5
-  },
-  "README.md": {
-   "commit": "1de068f98da453164ec818ff819639b363096b0d",
-   "run_id": 1,
-   "stale": 3,
-   "status": "partial (service_health missing), complete",
-   "with_patch": 3
-  },
-  "docs/mcp-tools.md": {
-   "commit": "1de068f98da453164ec818ff819639b363096b0d",
-   "run_id": 1,
-   "stale": 10,
-   "status": "done(partial: service_health missing)",
-   "with_patch": 10
-  }
- },
- "trial_sha": "1de068f98da453164ec818ff819639b363096b0d"
+  "new": {
+    "README.ja.md#0": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 0,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "e0e16f5c094de318275d73add2d312323115308685ff2944a99b0f9ef57a7a43",
+      "status": "success"
+    },
+    "README.ja.md#1": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 1,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "efe7fc29f308dffaf0a2c85793afc397dc3b463d9de8bf2475de422bb576b451",
+      "status": "success"
+    },
+    "README.ja.md#10": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 10,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "2654d7f57b94418f7a86fab706811e3b3ac42c3c0c1d9a830ddd43a9cc4892bc",
+      "status": "success"
+    },
+    "README.ja.md#11": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 11,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "5dacf8b305e45e189e2984b3b6d949e4ac5caa0745c6972a5b5690430ca1f6aa",
+      "status": "success"
+    },
+    "README.ja.md#12": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 12,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "a774a258da5a12b7e9b274d0aa125b1a6380feeea35f0699fa9f81f2d3d62b47",
+      "status": "success"
+    },
+    "README.ja.md#13": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 13,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "1c9dfa35aa90cbe8535f4083a7815a0f881bda01926373ce2c04d8f35210d818",
+      "status": "success"
+    },
+    "README.ja.md#14": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 14,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "806f9c653368dfc495d9a0e906c4d8a1fe5cf8b42d60203689b036d778b0c1cc",
+      "status": "success"
+    },
+    "README.ja.md#15": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 15,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "4425574246d5d7d75d529ab519daf6868abcc2b7234428d7a65c522ad147fd06",
+      "status": "success"
+    },
+    "README.ja.md#16": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 16,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "a2a059f56b3c021dbf563576b64d6903afab12d2afb0f208e37edf2884478729",
+      "status": "success"
+    },
+    "README.ja.md#17": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 17,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "e63237e3a2f884991afb6a2d5eb1db1bfca552f12506f26a9a57db749d4ccf25",
+      "status": "success"
+    },
+    "README.ja.md#18": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 18,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "589c3f971962f5a3219bc65504dd704d9de811e46b330f129eb033376e44998f",
+      "status": "success"
+    },
+    "README.ja.md#19": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 19,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "4a47f09acfd129b0c8aaf029cca94fb089f35587616bd681d61de517c85597ca",
+      "status": "success"
+    },
+    "README.ja.md#2": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 2,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "e93dec86ba165211f5356b91299d2bf11e131e702db20ae1ed3531345890f614",
+      "status": "success"
+    },
+    "README.ja.md#20": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 20,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "1307a05437775c15eafd085785ae16c395f6b381efa97940fce994bdd9be83a0",
+      "status": "success"
+    },
+    "README.ja.md#21": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 21,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "b6f0d1d7bd7c13c11dcb741bd733a87f520282da91a5a278d7154623c3a08b6d",
+      "status": "success"
+    },
+    "README.ja.md#22": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 22,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "dfc4f7889c4bfc58b4e27b62608efea0a1a92c8ecf58c1d694231c7c974f92c3",
+      "status": "success"
+    },
+    "README.ja.md#23": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 23,
+      "n_dropped": 0,
+      "n_fix": 4,
+      "n_list_only": 0,
+      "sha256": "00a8f7fdd9f5407a8c7985c9972517ac26c8d01229e902b2ae5618bc2d0aa8f2",
+      "status": "success"
+    },
+    "README.ja.md#24": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 24,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "ee219b9a91fb83ec5733bac4de5f9e6b4126b865076f395f1a6c51ea940e51e2",
+      "status": "success"
+    },
+    "README.ja.md#25": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 25,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "21560ec66e30232988287727a5cef86fa6e96dfa4c203f1fd7756e54f665c9da",
+      "status": "success"
+    },
+    "README.ja.md#26": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 26,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "dbfdf3fcc267a0312a01ed690943b1b7405501e05e81f6b249344780825fb0e8",
+      "status": "success"
+    },
+    "README.ja.md#27": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 27,
+      "n_dropped": 0,
+      "n_fix": 3,
+      "n_list_only": 0,
+      "sha256": "d7b6d3c4ccf1f105b594b1c45055f3e77a35b85fb5bb21d20c5fe6908b6a60fc",
+      "status": "success"
+    },
+    "README.ja.md#28": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 28,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "6c800fc74452a6e6cbf15fe9197709518a750d9a613e297594f6ad126abcab25",
+      "status": "success"
+    },
+    "README.ja.md#29": {
+      "attempts": 0,
+      "doc": "README.ja.md",
+      "index": 29,
+      "sha256": "0576ba8f10ae25235d1f9f1b95e554dff3ffc02e52200579f47e9f16a7b555fa",
+      "status": "pending"
+    },
+    "README.ja.md#3": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 3,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "8cc5c76ce7e2138443d4b3698d929bfaa2949cb0a44244d4a52e9ad88ef83ed4",
+      "status": "success"
+    },
+    "README.ja.md#4": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 4,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "6a1c491bcb7283a44a7675cd6067d631bbbde158fa8c1fb6fe50d67445a8e40c",
+      "status": "success"
+    },
+    "README.ja.md#5": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 5,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "95c705bff71811edfaa336681b98cef866bc60fa74837064ec4adacb2c9b06cd",
+      "status": "success"
+    },
+    "README.ja.md#6": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 6,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "2b96a542ef33df8cc7f5d72b53a6f1c4ec87957280e1b7db290dd9555bba55fe",
+      "status": "success"
+    },
+    "README.ja.md#7": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 7,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "1fb372b384abc745e7a29527e586eb6932ec527e80d94ac84bc3918c8e070499",
+      "status": "success"
+    },
+    "README.ja.md#8": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 8,
+      "n_dropped": 0,
+      "n_fix": 2,
+      "n_list_only": 0,
+      "sha256": "461ff46a12103b1c4a263c8ecfcb7aeb7e5a91a326111c0ac4cc8b93acc77f68",
+      "status": "success"
+    },
+    "README.ja.md#9": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 9,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "285618529150e9d0f1ced6fa7cc4f9826c1ff24ef22426d05aa2d7617359b51a",
+      "status": "success"
+    },
+    "README.md#0": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 0,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "73faceb8de3698dc3591e6b9c2dc44e4d193bbfd839c3e422c680f481e0bc759",
+      "status": "success"
+    },
+    "README.md#1": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 1,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "6636d28326bd1a42ccb9848c71da2824d007e59cb850f37d729dedc0d416c1cc",
+      "status": "success"
+    },
+    "README.md#10": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 10,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "80f2087bc04eedbcd7ec145c3b38ea13ac3a3f267a6538dc5a01e4efa7b8454d",
+      "status": "success"
+    },
+    "README.md#11": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 11,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "05c8dffbeccafac7454ac8b708cb835a6871fcd028034cf6bbff9bd26b4ee174",
+      "status": "success"
+    },
+    "README.md#12": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 12,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "e496608e88489bd77ddf9e0fe7b6372d925fa1a083e19ef9c2f5ad240384f640",
+      "status": "success"
+    },
+    "README.md#13": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 13,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "e39b146465201c299016e30cf8517f8da86f2ca916d7021e1d5ac204981874df",
+      "status": "success"
+    },
+    "README.md#14": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 14,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "afee022de60a958bcc0e14377d61e31f3b4dc22d84b388bb4e543ac6b5b4581f",
+      "status": "success"
+    },
+    "README.md#15": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 15,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "667bdc4c1cbe459f5ad6f0d1acec6559c12a152272396349914456137fd7ff3f",
+      "status": "success"
+    },
+    "README.md#16": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 16,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "337ddd00a4dad82ad355903e05803c8ecd1abddfc023592482546807d6c332cc",
+      "status": "success"
+    },
+    "README.md#17": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 17,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "ab94e9084b373c12dd4e2a5c6ddadc2c766b1bd54489771c49ad8d7feab930b5",
+      "status": "success"
+    },
+    "README.md#18": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 18,
+      "n_dropped": 0,
+      "n_fix": 4,
+      "n_list_only": 0,
+      "sha256": "dcd0f3b5e0499df818a19296a080b190861204b941a88cfc82a6b1850d35e60c",
+      "status": "success"
+    },
+    "README.md#19": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 19,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "6ad34236fe7e42ca3ea35fae9dd0b059750f075c9e640775fb882c5d1ad44468",
+      "status": "success"
+    },
+    "README.md#2": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 2,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "2671dbe191a3d887c55ea885a750e2f9135112e95a45418ed70a7ed0a592f8aa",
+      "status": "success"
+    },
+    "README.md#20": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 20,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "90e3ab1327df5c6a813e426afdf8c3cc55ee8fb269f8ad543db482f868f88704",
+      "status": "success"
+    },
+    "README.md#21": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 21,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "7912e1bb5f0c37286ad07abe6fee9a6a107685817ec36ae81eb4706df5ead4ba",
+      "status": "success"
+    },
+    "README.md#22": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 22,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "e6089a6d11720e7252abfc8d4d18d9f84ac7decc6114e4e60e62149a6df43166",
+      "status": "success"
+    },
+    "README.md#23": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 23,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "dcb20d97884e0baed62044e88364abf10ed457f1b1dac67475412612cba59e10",
+      "status": "success"
+    },
+    "README.md#24": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 24,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "77be93d4ebbf6a2afef812e3162e3e060e32c10d162a91091f97ba7ce33dadf3",
+      "status": "success"
+    },
+    "README.md#25": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 25,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "ac13651d916bbab327551235f38074c9fabfeadb4da26e6226b420dd2fbca36e",
+      "status": "success"
+    },
+    "README.md#3": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 3,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "629a4900e292c4554a4059b9dd18f965c81c2f1e12fc48e8682ae3263029cbb7",
+      "status": "success"
+    },
+    "README.md#4": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 4,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "6910a2056c0cbab4d9d55908cc82d524a2b61bef3c2bb2c04f7498c633886199",
+      "status": "success"
+    },
+    "README.md#5": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 5,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "00a1358e08a6c6fc3011c434664c01d1acc69c0ee7066e5fe03fb2a8b91f2753",
+      "status": "success"
+    },
+    "README.md#6": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 6,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "2563fc214e4ea6263f9448c2440bae7c9572876a91eb524e10a9601ec27a96c8",
+      "status": "success"
+    },
+    "README.md#7": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 7,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "40b2dc001325e60cdee6213d25f97b48e7170951d9305000bbb991c8f617e4da",
+      "status": "success"
+    },
+    "README.md#8": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 8,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "89fed74d98b0b9d1d0209e7bf3bc53c3726b532d5f1d9bf303e906bf21ada9f2",
+      "status": "success"
+    },
+    "README.md#9": {
+      "attempts": 1,
+      "doc": "README.md",
+      "index": 9,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "bd851c58f6ae7e07588fc6546d1b334b7a22ce37a03530efd7cd4606c9cadf4d",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#0": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 0,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "16c2ebaa055e35ad727b41c6ea1714786932a4575d3fd9f0956e57c5051d6bc9",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#1": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 1,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "6238393f27eff6de8d9a2075af9c86df012a9e908fe22d33fdb57a82eb84e49b",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#10": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 10,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "94a4e29b4dc024957a99f93ab7b2799dc8990d33b0b2027ba4f6ee56f86b6d83",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#11": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 11,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "5b9f00987bb43697f123db653e4ac1b9bb5918b0e38070c06ba10f0645b086f5",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#12": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 12,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "012854d43989f097020af25d48eb8522b42fdeb71f54ca9928e0b0d6fde1172a",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#13": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 13,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "ad093e621dec5ef64bc1a2230a818c484a0800f0155bb987c0736773d9a0284e",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#14": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 14,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "d8fec72381582877fa2f9a37f023856c2af4ce93d32c8d6c2d3ddb62971e971c",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#15": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 15,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "cf1da836887e270eaf7981400f245d701471f705fefff4bf7ca66a0a6d75abb0",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#16": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 16,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "90d014fdeaca56cab94c7e468943b1288471416cfbee0c2ec9771cea1755196b",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#17": {
+      "attempts": 0,
+      "doc": "docs/mcp-tools.md",
+      "index": 17,
+      "sha256": "457a458264308daf84a051d241e527a618b9f0d180608337727f0540f8d31bc5",
+      "status": "pending"
+    },
+    "docs/mcp-tools.md#2": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 2,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "672c92360be9a1cae58f458a98e75a7f319bec95c5e77067e4db8ff9210b96bf",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#3": {
+      "attempts": 2,
+      "doc": "docs/mcp-tools.md",
+      "index": 3,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "d19f1c08e441ad1f769892f614fa6e4789d1b756cd540a96ee2c4ec34b5ef370",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#4": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 4,
+      "n_dropped": 0,
+      "n_fix": 2,
+      "n_list_only": 0,
+      "sha256": "2d8f4049f9bcfb35ae3501a88caf9beb241fbb01341f9752994d8f44085e235f",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#5": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 5,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "a75fff94bb93c0c40f5930cfa1e00cd1823863bdc226d770de5cf9f80dbe5c93",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#6": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 6,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "76fce2b02c0f1020c9a5c9941203c8c0e99b0089df8c538329d431daac9f9007",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#7": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 7,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "4569cd036e2b82821b6ecc166abc0d9420b937baea46ac1ec58c5d89b08a44d1",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#8": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 8,
+      "n_dropped": 0,
+      "n_fix": 2,
+      "n_list_only": 0,
+      "sha256": "e04c0fcba1e9fedbd58894df9f2c737e2533692d551240a5f65078f841b28809",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#9": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 9,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "bf4fdac72b81620da2f8dc10291c13a95e612033f284b16d97f68218125522c6",
+      "status": "success"
+    }
+  },
+  "old": {
+    "CLAUDE.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "n_fix": 1,
+      "n_stale": 1,
+      "run_id": 1,
+      "status": "partial"
+    },
+    "README.ja.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "run_id": 1,
+      "stale": 5,
+      "status": "done(partial: service_health missing)",
+      "with_patch": 5
+    },
+    "README.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "run_id": 1,
+      "stale": 3,
+      "status": "partial (service_health missing), complete",
+      "with_patch": 3
+    },
+    "docs/mcp-tools.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "run_id": 1,
+      "stale": 10,
+      "status": "done(partial: service_health missing)",
+      "with_patch": 10
+    },
+    "docs/runbooks/principal-offboarding.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "n_claims": 60,
+      "n_fix": 0,
+      "n_stale": 0,
+      "run_id": 1,
+      "status": "partial"
+    },
+    "docs/runbooks/system-alert-self-close-confinement.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "n_claims": 37,
+      "n_fix": 0,
+      "n_stale": 0,
+      "run_id": 1,
+      "status": "partial"
+    }
+  },
+  "trial_sha": "1de068f98da453164ec818ff819639b363096b0d"
 }
