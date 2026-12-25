@@ -939,7 +939,7 @@
    "status": "success"
   },
   "docs/deploy-runner.md#12": {
-   "attempts": 1,
+   "attempts": 2,
    "doc": "docs/deploy-runner.md",
    "failure": "fail_llm",
    "index": 12,
@@ -957,11 +957,54 @@
    "status": "success"
   },
   "docs/deploy-runner.md#14": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "docs/deploy-runner.md",
    "index": 14,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "362d997fa896ffdf94882509e8c197d2f1c9b0848945a603e68c46efa2f0ff88",
-   "status": "pending"
+   "status": "success"
+  },
+  "docs/deploy-runner.md#15": {
+   "attempts": 1,
+   "doc": "docs/deploy-runner.md",
+   "index": 15,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "a4101936d1a1288a8cf985deec20c8c0c47a72a6602d87174a95156f8c62b324",
+   "status": "success"
+  },
+  "docs/deploy-runner.md#16": {
+   "attempts": 1,
+   "doc": "docs/deploy-runner.md",
+   "index": 16,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "b4790b8e16aa72e55d1c75f33e6eafd9ea4f0988cbf23ab68d0ea56e5bb5e377",
+   "status": "success"
+  },
+  "docs/deploy-runner.md#17": {
+   "attempts": 1,
+   "doc": "docs/deploy-runner.md",
+   "index": 17,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 1,
+   "sha256": "08820888322e082d8c705345da72bd0eed51358a4df9e98196069bcd9910fc80",
+   "status": "success"
+  },
+  "docs/deploy-runner.md#18": {
+   "attempts": 1,
+   "doc": "docs/deploy-runner.md",
+   "index": 18,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "c1879542c243a5dd2d25315da5660791622b2e134fcd3dc4512eb5c71fdfb497",
+   "status": "success"
   },
   "docs/deploy-runner.md#2": {
    "attempts": 1,
