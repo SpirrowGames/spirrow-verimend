@@ -191,7 +191,7 @@
    "status": "success"
   },
   "CLAUDE.md#26": {
-   "attempts": 1,
+   "attempts": 2,
    "doc": "CLAUDE.md",
    "failure": "fail_llm",
    "index": 26,
@@ -199,10 +199,30 @@
    "status": "failed"
   },
   "CLAUDE.md#27": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "CLAUDE.md",
    "index": 27,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "1d86ff3b901691da3087cbdba4e5f41c7246b7d0bf4a9217c795ea2842dacda6",
+   "status": "success"
+  },
+  "CLAUDE.md#28": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 28,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "034c160b34ecc96340a69a1e76da3c39080e9057918c6beb09051aa9940a0689",
+   "status": "success"
+  },
+  "CLAUDE.md#29": {
+   "attempts": 0,
+   "doc": "CLAUDE.md",
+   "index": 29,
+   "sha256": "2011795d07f33abb5075e67afbced78468fc4b88db7cf68d2354395160b3ca0c",
    "status": "pending"
   },
   "CLAUDE.md#3": {
