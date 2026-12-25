@@ -1239,10 +1239,60 @@
    "status": "success"
   },
   "docs/runbooks/system-alert-self-close-confinement.md#0": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "docs/runbooks/system-alert-self-close-confinement.md",
    "index": 0,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "6c13f9c5d1398d5873d987463eed8639633317e00c57a0854d66e8e1aae5cd90",
+   "status": "success"
+  },
+  "docs/runbooks/system-alert-self-close-confinement.md#1": {
+   "attempts": 1,
+   "doc": "docs/runbooks/system-alert-self-close-confinement.md",
+   "index": 1,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "a04e3b34a125b0e3abac208aafc3b8dfd7ac9a829197fddf2be1971b816d4f76",
+   "status": "success"
+  },
+  "docs/runbooks/system-alert-self-close-confinement.md#2": {
+   "attempts": 1,
+   "doc": "docs/runbooks/system-alert-self-close-confinement.md",
+   "index": 2,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "5e0dbfda09b411bcd56d52442905363ac611eed3952ac88ae04754dd921c9457",
+   "status": "success"
+  },
+  "docs/runbooks/system-alert-self-close-confinement.md#3": {
+   "attempts": 1,
+   "doc": "docs/runbooks/system-alert-self-close-confinement.md",
+   "index": 3,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "042712884d55cc82c307022d2cb4b9e9356df8a19dd264d2da3dfe894762bada",
+   "status": "success"
+  },
+  "docs/runbooks/system-alert-self-close-confinement.md#4": {
+   "attempts": 1,
+   "doc": "docs/runbooks/system-alert-self-close-confinement.md",
+   "index": 4,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "e4c74176205917d6384ebb3e3f83b1efad9c3de111f0547731f4ade43133963a",
+   "status": "success"
+  },
+  "docs/runbooks/system-alert-self-close-confinement.md#5": {
+   "attempts": 0,
+   "doc": "docs/runbooks/system-alert-self-close-confinement.md",
+   "index": 5,
+   "sha256": "3dceffa19b4007313b79d7ea1e71637f6b83d60aefe7d4a134b13b6d7ee28646",
    "status": "pending"
   }
  },
