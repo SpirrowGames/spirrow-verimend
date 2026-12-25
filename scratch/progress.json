@@ -648,11 +648,34 @@
       "status": "success"
     },
     "docs/mcp-tools.md#17": {
-      "attempts": 0,
+      "attempts": 1,
       "doc": "docs/mcp-tools.md",
       "index": 17,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
       "sha256": "457a458264308daf84a051d241e527a618b9f0d180608337727f0540f8d31bc5",
-      "status": "pending"
+      "status": "success"
+    },
+    "docs/mcp-tools.md#18": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 18,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "12adc9cde18d5aab9ea035571ff42532e20c64e3b6a92d83885928fc87c9432f",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#19": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 19,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "0e95e8bfbc86b7197dd84e6cd5c0e1f9d5ffad8fd1ba13c65e93669e498ccf11",
+      "status": "success"
     },
     "docs/mcp-tools.md#2": {
       "attempts": 1,
@@ -663,6 +686,23 @@
       "n_list_only": 0,
       "sha256": "672c92360be9a1cae58f458a98e75a7f319bec95c5e77067e4db8ff9210b96bf",
       "status": "success"
+    },
+    "docs/mcp-tools.md#20": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 20,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 1,
+      "sha256": "00bc2138b42d6af9e728d3b5b501216323355e245ecba8701b57903da8df9dc8",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#21": {
+      "attempts": 0,
+      "doc": "docs/mcp-tools.md",
+      "index": 21,
+      "sha256": "447572b8b9a7b9e860ad2d727f86a6353392a8ec2a58181f90cb91493f9c3c00",
+      "status": "pending"
     },
     "docs/mcp-tools.md#3": {
       "attempts": 2,
@@ -757,6 +797,14 @@
       "status": "partial (service_health missing), complete",
       "with_patch": 3
     },
+    "docs/deploy-runner.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "n_claims": 133,
+      "n_fix": 2,
+      "n_stale": 2,
+      "run_id": 1,
+      "status": "partial"
+    },
     "docs/mcp-tools.md": {
       "commit": "1de068f98da453164ec818ff819639b363096b0d",
       "run_id": 1,
@@ -777,6 +825,14 @@
       "n_claims": 37,
       "n_fix": 0,
       "n_stale": 0,
+      "run_id": 1,
+      "status": "partial"
+    },
+    "docs/tierc-rules.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "n_claims": 65,
+      "n_fix": 2,
+      "n_stale": 2,
       "run_id": 1,
       "status": "partial"
     }
