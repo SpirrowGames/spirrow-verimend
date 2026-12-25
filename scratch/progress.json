@@ -1307,6 +1307,33 @@
    "n_list_only": 0,
    "sha256": "60d2a08e13f778c8bc6a12fc810c0a79fc0ff0d9f4969069c2d6eff233943c34",
    "status": "success"
+  },
+  "docs/runbooks/system-alert-self-close-confinement.md#7": {
+   "attempts": 1,
+   "doc": "docs/runbooks/system-alert-self-close-confinement.md",
+   "index": 7,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "31eeb7b754b501203aeb3384d4367fad2fec57bbc12347b69e5daa0fc052a989",
+   "status": "success"
+  },
+  "docs/tierc-rules.md#0": {
+   "attempts": 1,
+   "doc": "docs/tierc-rules.md",
+   "index": 0,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "0f001885c994d6e6e3dea82741be08b9543200cd076ea358c7d458eb5aaf43d7",
+   "status": "success"
+  },
+  "docs/tierc-rules.md#1": {
+   "attempts": 0,
+   "doc": "docs/tierc-rules.md",
+   "index": 1,
+   "sha256": "88ba98a227eadbefd3f736ba751e382d3440a638cd249198e660761edce816fe",
+   "status": "pending"
   }
  },
  "old": {
