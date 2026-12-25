@@ -556,6 +556,61 @@
    "n_list_only": 0,
    "sha256": "bd851c58f6ae7e07588fc6546d1b334b7a22ce37a03530efd7cd4606c9cadf4d",
    "status": "success"
+  },
+  "docs/mcp-tools.md#0": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "index": 0,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "16c2ebaa055e35ad727b41c6ea1714786932a4575d3fd9f0956e57c5051d6bc9",
+   "status": "success"
+  },
+  "docs/mcp-tools.md#1": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "index": 1,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "6238393f27eff6de8d9a2075af9c86df012a9e908fe22d33fdb57a82eb84e49b",
+   "status": "success"
+  },
+  "docs/mcp-tools.md#2": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "index": 2,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "672c92360be9a1cae58f458a98e75a7f319bec95c5e77067e4db8ff9210b96bf",
+   "status": "success"
+  },
+  "docs/mcp-tools.md#3": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "failure": "fail_llm",
+   "index": 3,
+   "sha256": "d19f1c08e441ad1f769892f614fa6e4789d1b756cd540a96ee2c4ec34b5ef370",
+   "status": "failed"
+  },
+  "docs/mcp-tools.md#4": {
+   "attempts": 1,
+   "doc": "docs/mcp-tools.md",
+   "index": 4,
+   "n_dropped": 0,
+   "n_fix": 2,
+   "n_list_only": 0,
+   "sha256": "2d8f4049f9bcfb35ae3501a88caf9beb241fbb01341f9752994d8f44085e235f",
+   "status": "success"
+  },
+  "docs/mcp-tools.md#5": {
+   "attempts": 0,
+   "doc": "docs/mcp-tools.md",
+   "index": 5,
+   "sha256": "a75fff94bb93c0c40f5930cfa1e00cd1823863bdc226d770de5cf9f80dbe5c93",
+   "status": "pending"
   }
  },
  "old": {
