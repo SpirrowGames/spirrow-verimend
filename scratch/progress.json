@@ -219,11 +219,14 @@
    "status": "success"
   },
   "CLAUDE.md#29": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "CLAUDE.md",
    "index": 29,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
    "sha256": "2011795d07f33abb5075e67afbced78468fc4b88db7cf68d2354395160b3ca0c",
-   "status": "pending"
+   "status": "success"
   },
   "CLAUDE.md#3": {
    "attempts": 1,
@@ -233,6 +236,26 @@
    "n_fix": 0,
    "n_list_only": 0,
    "sha256": "3bc877c3d1018fe08f0ad9c25bd2328b437b4965ccb0c0395fff58336db8c75a",
+   "status": "success"
+  },
+  "CLAUDE.md#30": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 30,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "c80268ee79bd56dc05bbc4bf62fa42aaadffcd7f2125c42aa9a41eec09f4e40a",
+   "status": "success"
+  },
+  "CLAUDE.md#31": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 31,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "afad4529889093267c7582b949199bc2ce425f71570bbe5916698e33833e5c6b",
    "status": "success"
   },
   "CLAUDE.md#4": {
@@ -1144,6 +1167,51 @@
    "n_list_only": 0,
    "sha256": "bf4fdac72b81620da2f8dc10291c13a95e612033f284b16d97f68218125522c6",
    "status": "success"
+  },
+  "docs/runbooks/principal-offboarding.md#0": {
+   "attempts": 1,
+   "doc": "docs/runbooks/principal-offboarding.md",
+   "index": 0,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "d86dbc9aa75e36eb634666e0ce029ca64031614b00ae4aea300e750c9cbb96e2",
+   "status": "success"
+  },
+  "docs/runbooks/principal-offboarding.md#1": {
+   "attempts": 1,
+   "doc": "docs/runbooks/principal-offboarding.md",
+   "index": 1,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "3b57d572ef507d35dd043046b8bfe2b4da8db98c7c2207b138cc1c67523819a7",
+   "status": "success"
+  },
+  "docs/runbooks/principal-offboarding.md#2": {
+   "attempts": 1,
+   "doc": "docs/runbooks/principal-offboarding.md",
+   "index": 2,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "4266d3379a61dfce274368d3156835975e67c049f91a116a47252a9a30d80bfa",
+   "status": "success"
+  },
+  "docs/runbooks/principal-offboarding.md#3": {
+   "attempts": 1,
+   "doc": "docs/runbooks/principal-offboarding.md",
+   "failure": "fail_llm",
+   "index": 3,
+   "sha256": "d87b81c9e8db7081f60e088947b8f924be32cc77253d744451934aea721595d5",
+   "status": "failed"
+  },
+  "docs/runbooks/principal-offboarding.md#4": {
+   "attempts": 0,
+   "doc": "docs/runbooks/principal-offboarding.md",
+   "index": 4,
+   "sha256": "fd49325ec0ffd231b53206dfb13481a60f91ca386ded3d774f326f0a504dfeac",
+   "status": "pending"
   }
  },
  "old": {
