@@ -1,0 +1,131 @@
+{
+ "new": {
+  "README.md#0": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 0,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "73faceb8de3698dc3591e6b9c2dc44e4d193bbfd839c3e422c680f481e0bc759",
+   "status": "success"
+  },
+  "README.md#1": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 1,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "6636d28326bd1a42ccb9848c71da2824d007e59cb850f37d729dedc0d416c1cc",
+   "status": "success"
+  },
+  "README.md#10": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 10,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "80f2087bc04eedbcd7ec145c3b38ea13ac3a3f267a6538dc5a01e4efa7b8454d",
+   "status": "success"
+  },
+  "README.md#11": {
+   "attempts": 0,
+   "doc": "README.md",
+   "index": 11,
+   "sha256": "05c8dffbeccafac7454ac8b708cb835a6871fcd028034cf6bbff9bd26b4ee174",
+   "status": "pending"
+  },
+  "README.md#2": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 2,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "2671dbe191a3d887c55ea885a750e2f9135112e95a45418ed70a7ed0a592f8aa",
+   "status": "success"
+  },
+  "README.md#3": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 3,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "629a4900e292c4554a4059b9dd18f965c81c2f1e12fc48e8682ae3263029cbb7",
+   "status": "success"
+  },
+  "README.md#4": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 4,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "6910a2056c0cbab4d9d55908cc82d524a2b61bef3c2bb2c04f7498c633886199",
+   "status": "success"
+  },
+  "README.md#5": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 5,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "00a1358e08a6c6fc3011c434664c01d1acc69c0ee7066e5fe03fb2a8b91f2753",
+   "status": "success"
+  },
+  "README.md#6": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 6,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "2563fc214e4ea6263f9448c2440bae7c9572876a91eb524e10a9601ec27a96c8",
+   "status": "success"
+  },
+  "README.md#7": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 7,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "40b2dc001325e60cdee6213d25f97b48e7170951d9305000bbb991c8f617e4da",
+   "status": "success"
+  },
+  "README.md#8": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 8,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "89fed74d98b0b9d1d0209e7bf3bc53c3726b532d5f1d9bf303e906bf21ada9f2",
+   "status": "success"
+  },
+  "README.md#9": {
+   "attempts": 1,
+   "doc": "README.md",
+   "index": 9,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "bd851c58f6ae7e07588fc6546d1b334b7a22ce37a03530efd7cd4606c9cadf4d",
+   "status": "success"
+  }
+ },
+ "old": {
+  "docs/mcp-tools.md": {
+   "commit": "1de068f98da453164ec818ff819639b363096b0d",
+   "run_id": 1,
+   "stale": 10,
+   "status": "done(partial: service_health missing)",
+   "with_patch": 10
+  }
+ },
+ "trial_sha": "1de068f98da453164ec818ff819639b363096b0d"
+}
