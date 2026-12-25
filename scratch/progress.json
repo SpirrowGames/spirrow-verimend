@@ -898,6 +898,71 @@
    "sha256": "bd851c58f6ae7e07588fc6546d1b334b7a22ce37a03530efd7cd4606c9cadf4d",
    "status": "success"
   },
+  "docs/deploy-hardening.md#0": {
+   "attempts": 1,
+   "doc": "docs/deploy-hardening.md",
+   "index": 0,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "2d359534cc27624140809f959be9ebf963c4817441ddd2e46167c413a223386a",
+   "status": "success"
+  },
+  "docs/deploy-hardening.md#1": {
+   "attempts": 1,
+   "doc": "docs/deploy-hardening.md",
+   "failure": "fail_llm",
+   "index": 1,
+   "sha256": "c71f85b6142bab3a61108971fb71514ca57e345b21fbd94682255d6efd1ead19",
+   "status": "failed"
+  },
+  "docs/deploy-hardening.md#2": {
+   "attempts": 1,
+   "doc": "docs/deploy-hardening.md",
+   "index": 2,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "e4bfd438ca4c693a24f60a191f22bbe5deaff08d7d11b4e7c365938b2c7df4dd",
+   "status": "success"
+  },
+  "docs/deploy-hardening.md#3": {
+   "attempts": 1,
+   "doc": "docs/deploy-hardening.md",
+   "index": 3,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "78109c2e0833025bb78820faecd1bb235299d72c11af8a47d6a0afd43304bc3c",
+   "status": "success"
+  },
+  "docs/deploy-hardening.md#4": {
+   "attempts": 1,
+   "doc": "docs/deploy-hardening.md",
+   "index": 4,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 1,
+   "sha256": "1d34b623217adbe495a6efd8c9b4e07d633928ea05ad4dc946d220bf1ba35fed",
+   "status": "success"
+  },
+  "docs/deploy-hardening.md#5": {
+   "attempts": 1,
+   "doc": "docs/deploy-hardening.md",
+   "index": 5,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 2,
+   "sha256": "6d8b261ff2ba496688a47a04260a9bf28017aa16d23672001ab6db083bde7f29",
+   "status": "success"
+  },
+  "docs/deploy-hardening.md#6": {
+   "attempts": 0,
+   "doc": "docs/deploy-hardening.md",
+   "index": 6,
+   "sha256": "c56d14fd0a2c0b1827b815c3ad199f819c466c01749ac858abd72e171a5d3b85",
+   "status": "pending"
+  },
   "docs/deploy-runner.md#0": {
    "attempts": 1,
    "doc": "docs/deploy-runner.md",
@@ -1027,11 +1092,14 @@
    "status": "success"
   },
   "docs/deploy-runner.md#20": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "docs/deploy-runner.md",
    "index": 20,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "642d96391ea1a63831fe100079b52b9c74c0b7099b8d5f1fc5d74505cf27261d",
-   "status": "pending"
+   "status": "success"
   },
   "docs/deploy-runner.md#3": {
    "attempts": 1,
