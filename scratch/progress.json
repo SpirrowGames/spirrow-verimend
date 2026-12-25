@@ -221,11 +221,14 @@
       "status": "success"
     },
     "README.ja.md#29": {
-      "attempts": 0,
+      "attempts": 1,
       "doc": "README.ja.md",
       "index": 29,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
       "sha256": "0576ba8f10ae25235d1f9f1b95e554dff3ffc02e52200579f47e9f16a7b555fa",
-      "status": "pending"
+      "status": "success"
     },
     "README.ja.md#3": {
       "attempts": 1,
@@ -235,6 +238,26 @@
       "n_fix": 0,
       "n_list_only": 0,
       "sha256": "8cc5c76ce7e2138443d4b3698d929bfaa2949cb0a44244d4a52e9ad88ef83ed4",
+      "status": "success"
+    },
+    "README.ja.md#30": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 30,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "b6845c0f459b1844b6289a702abf86133c8d07bbc0791785436db2ec58ff47ec",
+      "status": "success"
+    },
+    "README.ja.md#31": {
+      "attempts": 1,
+      "doc": "README.ja.md",
+      "index": 31,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "0b4c38277ceedbffa7bd58e685945ad9a4d3602de7ed9c7461137924392dac95",
       "status": "success"
     },
     "README.ja.md#4": {
@@ -698,10 +721,48 @@
       "status": "success"
     },
     "docs/mcp-tools.md#21": {
-      "attempts": 0,
+      "attempts": 1,
       "doc": "docs/mcp-tools.md",
       "index": 21,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
       "sha256": "447572b8b9a7b9e860ad2d727f86a6353392a8ec2a58181f90cb91493f9c3c00",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#22": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 22,
+      "n_dropped": 0,
+      "n_fix": 1,
+      "n_list_only": 0,
+      "sha256": "167a62ca35674b865ef2d7fdb88570e1cf9a59488bf2e12abd8e6a3c3421989a",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#23": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "index": 23,
+      "n_dropped": 0,
+      "n_fix": 0,
+      "n_list_only": 0,
+      "sha256": "8ff9a4229d45b8dffa1df4abfe65954aec321397ed7f1f8126e471b44a58d8ca",
+      "status": "success"
+    },
+    "docs/mcp-tools.md#24": {
+      "attempts": 1,
+      "doc": "docs/mcp-tools.md",
+      "failure": "fail_llm",
+      "index": 24,
+      "sha256": "eb1cf3a980ba1eaeb64165de58759ab2ebe51069cce6a5787ec991a62202ca28",
+      "status": "failed"
+    },
+    "docs/mcp-tools.md#25": {
+      "attempts": 0,
+      "doc": "docs/mcp-tools.md",
+      "index": 25,
+      "sha256": "e50c1765c639fafc48a012bf0834bfc2f345b91ce3f45867ea26f889cb28f68a",
       "status": "pending"
     },
     "docs/mcp-tools.md#3": {
@@ -797,6 +858,14 @@
       "status": "partial (service_health missing), complete",
       "with_patch": 3
     },
+    "docs/deploy-hardening.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "n_claims": 41,
+      "n_fix": 0,
+      "n_stale": 0,
+      "run_id": 1,
+      "status": "succeeded"
+    },
     "docs/deploy-runner.md": {
       "commit": "1de068f98da453164ec818ff819639b363096b0d",
       "n_claims": 133,
@@ -804,6 +873,14 @@
       "n_stale": 2,
       "run_id": 1,
       "status": "partial"
+    },
+    "docs/host-tasks.md": {
+      "commit": "1de068f98da453164ec818ff819639b363096b0d",
+      "n_claims": 73,
+      "n_fix": 0,
+      "n_stale": 0,
+      "run_id": 1,
+      "status": "succeeded"
     },
     "docs/mcp-tools.md": {
       "commit": "1de068f98da453164ec818ff819639b363096b0d",
