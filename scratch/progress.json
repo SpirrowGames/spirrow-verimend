@@ -11,10 +11,90 @@
    "status": "success"
   },
   "CLAUDE.md#1": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "CLAUDE.md",
    "index": 1,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
    "sha256": "948dccb06e7ef29727c62ae0dce2eae726a6ec2d10b7b4f3ea68f1ea12aa680b",
+   "status": "success"
+  },
+  "CLAUDE.md#2": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 2,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "946e1169f7b2edf963936ec18264d11f8ca7207b254d70c88c400ec2d34a7482",
+   "status": "success"
+  },
+  "CLAUDE.md#3": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 3,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "3bc877c3d1018fe08f0ad9c25bd2328b437b4965ccb0c0395fff58336db8c75a",
+   "status": "success"
+  },
+  "CLAUDE.md#4": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 4,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "e8e285ae81b765afeb2b88a7d218762132d5faf4674a1b107b02122365a8bbb4",
+   "status": "success"
+  },
+  "CLAUDE.md#5": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 5,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "37ceae86ca5f3a2faba0ee8277ce09ea82dd1b1eb138cf3059951642d058f4b9",
+   "status": "success"
+  },
+  "CLAUDE.md#6": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 6,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "5ab2690a04132e8289a7e47a6afdd3c4456bb5bccb9545dad84a77bb2a482c17",
+   "status": "success"
+  },
+  "CLAUDE.md#7": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 7,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "8f95e62f06a36248a6742f7ed05f031d88a000432c67dfeceb7773e3b0b4b124",
+   "status": "success"
+  },
+  "CLAUDE.md#8": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 8,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "8a888cbb7ab570a3d1d8fbd81d226fa9eb154a9471c3cba993bd1b1e062f91b4",
+   "status": "success"
+  },
+  "CLAUDE.md#9": {
+   "attempts": 0,
+   "doc": "CLAUDE.md",
+   "index": 9,
+   "sha256": "fa76cf9365bf51caf4a26428d90ac0f7eaceaa7171363ecc167a201ec6d3eb19",
    "status": "pending"
   },
   "README.ja.md#0": {
