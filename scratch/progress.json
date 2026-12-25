@@ -20,6 +20,63 @@
    "sha256": "948dccb06e7ef29727c62ae0dce2eae726a6ec2d10b7b4f3ea68f1ea12aa680b",
    "status": "success"
   },
+  "CLAUDE.md#10": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 10,
+   "n_dropped": 0,
+   "n_fix": 2,
+   "n_list_only": 0,
+   "sha256": "78234d25c9231e226eb81c7d89ee303079bd88ce1b4274d44598625f3a676176",
+   "status": "success"
+  },
+  "CLAUDE.md#11": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 11,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "c32aadfcf6ce3979aae4d898c993d4cf1d745fba9896de4f6492f324326f2562",
+   "status": "success"
+  },
+  "CLAUDE.md#12": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 12,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "0432131ca82bc5b038fee77e5252543d2c864e83f34a7059e5fb60a9cc337697",
+   "status": "success"
+  },
+  "CLAUDE.md#13": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 13,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "2cce231f3dd2fdbd9593b433fc07a90f1e61b29b0cf6e8b3d59ac9c95b338d2d",
+   "status": "success"
+  },
+  "CLAUDE.md#14": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 14,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "99d890e2ce94cbab42438d88aa8603abec5474a37c28264501cc58e82174d651",
+   "status": "success"
+  },
+  "CLAUDE.md#15": {
+   "attempts": 0,
+   "doc": "CLAUDE.md",
+   "index": 15,
+   "sha256": "e690769f8197a815a83a5017a9ec16404c04d600140a192f90e8be76bfe26573",
+   "status": "pending"
+  },
   "CLAUDE.md#2": {
    "attempts": 1,
    "doc": "CLAUDE.md",
@@ -91,11 +148,14 @@
    "status": "success"
   },
   "CLAUDE.md#9": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "CLAUDE.md",
    "index": 9,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
    "sha256": "fa76cf9365bf51caf4a26428d90ac0f7eaceaa7171363ecc167a201ec6d3eb19",
-   "status": "pending"
+   "status": "success"
   },
   "README.ja.md#0": {
    "attempts": 1,
