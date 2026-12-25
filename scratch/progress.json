@@ -1289,11 +1289,24 @@
    "status": "success"
   },
   "docs/runbooks/system-alert-self-close-confinement.md#5": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "docs/runbooks/system-alert-self-close-confinement.md",
    "index": 5,
+   "n_dropped": 1,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "3dceffa19b4007313b79d7ea1e71637f6b83d60aefe7d4a134b13b6d7ee28646",
-   "status": "pending"
+   "status": "success"
+  },
+  "docs/runbooks/system-alert-self-close-confinement.md#6": {
+   "attempts": 1,
+   "doc": "docs/runbooks/system-alert-self-close-confinement.md",
+   "index": 6,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "60d2a08e13f778c8bc6a12fc810c0a79fc0ff0d9f4969069c2d6eff233943c34",
+   "status": "success"
   }
  },
  "old": {
