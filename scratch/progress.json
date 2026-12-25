@@ -161,10 +161,48 @@
    "status": "success"
   },
   "CLAUDE.md#23": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "CLAUDE.md",
    "index": 23,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
    "sha256": "5b2b948e2e15e7290f3e6bcd7ff073011b7a0281929369893b76ba205c0bc07b",
+   "status": "success"
+  },
+  "CLAUDE.md#24": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 24,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "61f1ddce37a63895da2ce0a1e1a60e754b79fe47b09f88cacee0f2d95bfa62d5",
+   "status": "success"
+  },
+  "CLAUDE.md#25": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "index": 25,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "2eff11b833c652f9f8fb78d3484cdee6fd1c1f2c010173e7606c85972bea59b5",
+   "status": "success"
+  },
+  "CLAUDE.md#26": {
+   "attempts": 1,
+   "doc": "CLAUDE.md",
+   "failure": "fail_llm",
+   "index": 26,
+   "sha256": "76aa9cf0052cb6b7ae9253a6abae0fa23e117de9b7c4d8a83037b82010518fb6",
+   "status": "failed"
+  },
+  "CLAUDE.md#27": {
+   "attempts": 0,
+   "doc": "CLAUDE.md",
+   "index": 27,
+   "sha256": "1d86ff3b901691da3087cbdba4e5f41c7246b7d0bf4a9217c795ea2842dacda6",
    "status": "pending"
   },
   "CLAUDE.md#3": {
