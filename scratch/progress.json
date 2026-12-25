@@ -1315,7 +1315,7 @@
    "status": "success"
   },
   "docs/host-tasks.md#7": {
-   "attempts": 1,
+   "attempts": 2,
    "doc": "docs/host-tasks.md",
    "failure": "fail_llm",
    "index": 7,
@@ -1323,11 +1323,24 @@
    "status": "failed"
   },
   "docs/host-tasks.md#8": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "docs/host-tasks.md",
    "index": 8,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "913462fcc75e6ef490f16bab1a1b9644cedaee89e837805fff47257e6b877d43",
-   "status": "pending"
+   "status": "success"
+  },
+  "docs/host-tasks.md#9": {
+   "attempts": 1,
+   "doc": "docs/host-tasks.md",
+   "index": 9,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "ad3bb90e26ee50894095fcac3addb99911db5d1e2698231a6ff4db04435cfcba",
+   "status": "success"
   },
   "docs/mcp-tools.md#0": {
    "attempts": 1,
