@@ -1285,10 +1285,48 @@
    "status": "success"
   },
   "docs/host-tasks.md#4": {
-   "attempts": 0,
+   "attempts": 1,
    "doc": "docs/host-tasks.md",
    "index": 4,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
    "sha256": "8570a857a9da54a0b5a3fb71d7617628fee6e3673a4c53da7391b542fe07dcda",
+   "status": "success"
+  },
+  "docs/host-tasks.md#5": {
+   "attempts": 1,
+   "doc": "docs/host-tasks.md",
+   "index": 5,
+   "n_dropped": 0,
+   "n_fix": 0,
+   "n_list_only": 0,
+   "sha256": "31e4bc3220f6adef3e17afc8ab74faa7bfce490fd59c69408e4ffd42964f1b36",
+   "status": "success"
+  },
+  "docs/host-tasks.md#6": {
+   "attempts": 1,
+   "doc": "docs/host-tasks.md",
+   "index": 6,
+   "n_dropped": 0,
+   "n_fix": 1,
+   "n_list_only": 0,
+   "sha256": "fcbc1aea44d5b258e45c297eef0016778fe573bb430a1ae0213da86fc47625fd",
+   "status": "success"
+  },
+  "docs/host-tasks.md#7": {
+   "attempts": 1,
+   "doc": "docs/host-tasks.md",
+   "failure": "fail_llm",
+   "index": 7,
+   "sha256": "b1e0e50cf357dc482d6a8f82a16e0dcc873f577b963fa76ef663e7a75012ffec",
+   "status": "failed"
+  },
+  "docs/host-tasks.md#8": {
+   "attempts": 0,
+   "doc": "docs/host-tasks.md",
+   "index": 8,
+   "sha256": "913462fcc75e6ef490f16bab1a1b9644cedaee89e837805fff47257e6b877d43",
    "status": "pending"
   },
   "docs/mcp-tools.md#0": {
