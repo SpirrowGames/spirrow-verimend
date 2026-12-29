@@ -279,15 +279,31 @@ def recover(conn: sqlite3.Connection, now: datetime) -> int:
     return resolved
 
 
+def admission_refusal(conn: sqlite3.Connection) -> str | None:
+    """Why a new batch may not start (an open halt / an unresolved ``sent_pending``), or ``None``.
+
+    The one admission predicate: :func:`begin_batch` applies it under the write lock, and the
+    selection entry point also reads it early, so a batch refused at that early check reads no
+    status (tests/test_naysayer_selection.py::test_admission_refuses_while_a_batch_is_pending).
+    A ``sent_pending`` committed by another writer after the early check is caught only by the
+    locked check in :func:`begin_batch`; that batch has already read status and returns
+    ``refused`` without sending.
+    """
+    if open_halt(conn) is not None:
+        return "naysayer calls are halted"
+    if conn.execute("SELECT 1 FROM naysayer_batch WHERE state = 'sent_pending'").fetchone():
+        return "an unresolved batch is pending; run recover() first"
+    return None
+
+
 def begin_batch(
     conn: sqlite3.Connection, batch_id: str, repo: str, candidate_ids: Iterable[str], now: datetime
 ) -> None:
     """Commit ``sent_pending`` before the request goes out; refuse while a halt is open."""
     with _write(conn):
-        if open_halt(conn) is not None:
-            raise Halted("naysayer calls are halted")
-        if conn.execute("SELECT 1 FROM naysayer_batch WHERE state = 'sent_pending'").fetchone():
-            raise Halted("an unresolved batch is pending; run recover() first")
+        refusal = admission_refusal(conn)
+        if refusal is not None:
+            raise Halted(refusal)
         conn.execute(
             "INSERT INTO naysayer_batch (batch_id, repo, candidate_ids, state, sent_at) "
             "VALUES (?, ?, ?, 'sent_pending', ?)",
@@ -296,9 +312,22 @@ def begin_batch(
 
 
 def finish_batch(
-    conn: sqlite3.Connection, batch_id: str, outcome: CallOutcome, end: EndState, now: datetime
+    conn: sqlite3.Connection,
+    batch_id: str,
+    outcome: CallOutcome,
+    end: EndState,
+    now: datetime,
+    *,
+    also: Callable[[sqlite3.Connection], None] | None = None,
 ) -> None:
-    """Resolve ``sent_pending`` and store the outcome -- and the halt, if any -- in one transaction."""
+    """Resolve ``sent_pending`` and store the outcome -- and the halt, if any -- in one transaction.
+
+    ``also`` runs inside that same transaction, after the batch row is resolved. For a valid
+    round the selection entry point stores its per-candidate verdicts there, so those verdicts
+    and the batch's resolution commit or roll back together
+    (tests/test_naysayer_selection.py::test_verdict_rows_roll_back_with_the_batch). Rounds that
+    end in a halt or ``call_failed`` are resolved without verdict rows.
+    """
     with _write(conn):
         updated = conn.execute(
             "UPDATE naysayer_batch SET state = 'done', outcome = ?, halt_reason = ?, http_status = ?, "
@@ -320,6 +349,8 @@ def finish_batch(
         if end.kind == HALTED:
             detail = json.dumps({"http_status": outcome.http_status, "lexora_reason": end.lexora_reason})
             _halt(conn, batch_id, end.halt_reason or HALT_UNCLASSIFIED, now, detail=detail)
+        if also is not None:
+            also(conn)
 
 
 def _halt(conn: sqlite3.Connection, batch_id: str | None, reason: str, now: datetime, *, detail: str) -> None:
