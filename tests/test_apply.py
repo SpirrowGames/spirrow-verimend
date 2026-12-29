@@ -1561,7 +1561,10 @@ def test_bounded_run_kills_a_child_that_prints_too_much() -> None:
 
 @pytest.mark.parametrize("case", ["many-rows", "long-value", "blob", "nul-suffix", "huge-value"])
 def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str, monkeypatch) -> None:
-    monkeypatch.setattr(ap, "_APPLIED_MAX_ROWS", 5)
+    # One row of headroom over the shipped migrations, so a single extra row stays in bounds
+    # (its own check must fire, not the row cap) and "many-rows" still goes over.
+    max_rows = len(list(MIGRATIONS.glob("*.sql"))) + 1
+    monkeypatch.setattr(ap, "_APPLIED_MAX_ROWS", max_rows)
     with migrate.connection(fh.db) as conn:
         if case == "many-rows":
             for n in range(10):
@@ -1584,4 +1587,4 @@ def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str,
     if case == "huge-value":
         assert "too big" in errors[0]
     call = next(c for c in fh.calls if c[0] == "runuser")
-    assert call[-3:] == ["5", str(ap._APPLIED_MAX_LEN), str(ap._APPLIED_SQL_LIMIT)]
+    assert call[-3:] == [str(max_rows), str(ap._APPLIED_MAX_LEN), str(ap._APPLIED_SQL_LIMIT)]
