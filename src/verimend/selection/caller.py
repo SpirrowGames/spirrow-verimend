@@ -77,11 +77,21 @@ class NaysayerCaller:
     def call(self, messages: list[dict[str, str]]) -> CallOutcome:
         """Post once and wait at most the bound.
 
-        The request body is encoded here, before the worker starts, so a message that cannot be
-        encoded raises from this call and nothing is sent. Any other exception in the worker is
-        re-raised here too. Only a worker still running at the bound is a ``client_timeout``
-        (PR #59 round 2 Obj-2-1, tests/test_naysayer_caller.py::test_an_unencodable_message_raises_and_sends_nothing,
-        ::test_a_worker_exception_is_raised_not_turned_into_a_timeout).
+        Failures split two ways (PR #59 round 2 Obj-2-1, round 3 Obj-3-1):
+
+        - returned as an outcome: an :class:`httpx.HTTPError` (timeouts, refused or reset
+          connections, a body cut short) is caught in the worker and comes back as an incomplete
+          :class:`CallOutcome` with no HTTP status
+          (tests/test_naysayer_caller.py::test_a_transport_failure_is_an_incomplete_outcome);
+          a worker still running at the bound, or a body chunk arriving at or after 900 s,
+          comes back as an incomplete outcome at 900 s or later, which the guard classifies
+          ``client_timeout`` (::test_a_call_that_never_finishes_its_headers_is_cut_at_the_bound,
+          ::test_a_body_still_arriving_at_the_deadline_is_cut_as_incomplete);
+        - raised: the request body is encoded here, before the worker starts, so a message that
+          cannot be encoded raises from this call and nothing is sent
+          (::test_an_unencodable_message_raises_and_sends_nothing); any exception that is not an
+          :class:`httpx.HTTPError` and escapes the worker is re-raised here
+          (::test_a_worker_exception_is_raised_not_turned_into_a_timeout).
         """
         content = json.dumps(
             {"model": NAYSAYER_TIER, "messages": messages, "temperature": 0}, ensure_ascii=False
