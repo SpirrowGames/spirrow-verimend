@@ -296,9 +296,20 @@ def begin_batch(
 
 
 def finish_batch(
-    conn: sqlite3.Connection, batch_id: str, outcome: CallOutcome, end: EndState, now: datetime
+    conn: sqlite3.Connection,
+    batch_id: str,
+    outcome: CallOutcome,
+    end: EndState,
+    now: datetime,
+    *,
+    also: Callable[[sqlite3.Connection], None] | None = None,
 ) -> None:
-    """Resolve ``sent_pending`` and store the outcome -- and the halt, if any -- in one transaction."""
+    """Resolve ``sent_pending`` and store the outcome -- and the halt, if any -- in one transaction.
+
+    ``also`` runs inside that same transaction, after the batch row is resolved; the selection
+    entry point stores its per-candidate verdicts there, so a batch is never ``done`` without
+    them (tests/test_naysayer_selection.py::test_verdict_rows_roll_back_with_the_batch).
+    """
     with _write(conn):
         updated = conn.execute(
             "UPDATE naysayer_batch SET state = 'done', outcome = ?, halt_reason = ?, http_status = ?, "
@@ -320,6 +331,8 @@ def finish_batch(
         if end.kind == HALTED:
             detail = json.dumps({"http_status": outcome.http_status, "lexora_reason": end.lexora_reason})
             _halt(conn, batch_id, end.halt_reason or HALT_UNCLASSIFIED, now, detail=detail)
+        if also is not None:
+            also(conn)
 
 
 def _halt(conn: sqlite3.Connection, batch_id: str | None, reason: str, now: datetime, *, detail: str) -> None:
