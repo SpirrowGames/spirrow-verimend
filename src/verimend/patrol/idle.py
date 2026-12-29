@@ -41,6 +41,18 @@ _ZERO = re.compile(r"[+-]?(?:0+(?:\.0*)?|\.0+)(?:[eE][+-]?[0-9]+)?")
 _TS_MIN, _TS_MAX = -(2**63), 2**63 - 1
 
 
+
+def _timestamp_in_range(ts: str) -> bool:
+    """Signed 64-bit check that bounds the digit count before ``int()``, so an oversized
+    timestamp is out of range rather than a ``ValueError`` from Python's digit limit
+    (tests/test_patrol_a.py::test_idle_only_when_every_counter_of_every_model_is_zero, case
+    ``timestamp_over_python_digit_limit``)."""
+    digits = ts.lstrip("-").lstrip("0") or "0"
+    if len(digits) > 19:
+        return False
+    return _TS_MIN <= int(ts[0] + digits if ts[0] == "-" else digits) <= _TS_MAX
+
+
 def is_idle(text: str, expected_models: Iterable[str]) -> bool:
     expected = set(expected_models)
     if not expected:
@@ -55,7 +67,7 @@ def is_idle(text: str, expected_models: Iterable[str]) -> bool:
             if re.match(r"^(?:vllm:)?num_requests_(running|waiting)\b", line):
                 return False  # the counter is there but its sample is malformed
             continue
-        if m.group(4) is not None and not _TS_MIN <= int(m.group(4)) <= _TS_MAX:
+        if m.group(4) is not None and not _timestamp_in_range(m.group(4)):
             return False  # a timestamp outside the signed 64-bit range
         pairs = _LABEL.findall(m.group(2))
         labels = dict(pairs)
