@@ -10,9 +10,10 @@ from verimend.claims import CLAIM_TYPES
 from verimend.db import apply_migrations, connection, migrate, pending_migrations
 from verimend.db.migrate import MIGRATIONS_DIR
 
-EXPECTED_TABLES = {"crawl_run", "fact", "claim", "verdict", "document", "decision", "crawl_run_process", "schema_migration"}
+EXPECTED_TABLES = {"crawl_run", "fact", "claim", "verdict", "document", "decision", "crawl_run_process", "naysayer_batch",
+                   "naysayer_halt", "schema_migration"}
 ALL_VERSIONS = ["0001_crawl_run_and_fact", "0002_claim_and_verdict", "0003_document", "0004_decision",
-                "0005_crawl_run_process"]
+                "0005_crawl_run_process", "0006_naysayer_selection"]
 
 
 def _tables(conn: sqlite3.Connection) -> set[str]:

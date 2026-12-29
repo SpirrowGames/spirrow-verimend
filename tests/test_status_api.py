@@ -146,7 +146,8 @@ def test_a_running_row_from_before_migration_0005_is_unknown_before_and_after_it
 
     with _client(db) as client:
         before = client.get("/runs/latest").json()
-    assert migrate(db) == ["0005_crawl_run_process"]
+    # later migrations (0006_naysayer_selection, ...) apply in the same call
+    assert migrate(db)[0] == "0005_crawl_run_process"
     with _client(db) as client:
         after = client.get("/runs/latest").json()
     for run in (before, after):
