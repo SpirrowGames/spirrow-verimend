@@ -72,42 +72,68 @@ class Candidate:
 
 @dataclass(frozen=True)
 class Batch:
+    """An immutable snapshot (PR #60 Obj-1-3): the sent ids and their candidates are one tuple of
+    frozen values, and :attr:`messages` is serialized afresh from that tuple on every read, so the
+    request and the stored candidate mapping cannot diverge
+    (tests/test_naysayer_selection.py::test_a_batch_cannot_be_changed_after_it_is_built)."""
+
     batch_id: str
-    #: sent id (``c1``..) -> the candidate it stands for, in send order
-    candidates: dict[str, Candidate]
-    messages: list[dict[str, str]]
+    #: (sent id ``c1``.., candidate) in send order
+    entries: tuple[tuple[str, Candidate], ...]
 
     @property
     def candidate_ids(self) -> list[str]:
-        return list(self.candidates)
+        return [cid for cid, _ in self.entries]
+
+    def candidate(self, cid: str) -> Candidate:
+        return dict(self.entries)[cid]
+
+    @property
+    def messages(self) -> list[dict[str, str]]:
+        data = {
+            "batch_id": self.batch_id,
+            "candidates": [
+                {
+                    "id": cid,
+                    "doc_path": c.doc_path,
+                    "section_heading": c.section_heading,
+                    "current_text": c.current_text,
+                    "proposed_text": c.proposed_text,
+                    "evidence": [{"path": e.path, "quote": e.quote} for e in c.evidence],
+                }
+                for cid, c in self.entries
+            ],
+        }
+        return [
+            {"role": "system", "content": INSTRUCTION},
+            {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
+        ]
 
 
 def _new_batch_id() -> str:
     return uuid.uuid4().hex
 
 
+def _snapshot(c: Candidate) -> Candidate:
+    """A copy whose evidence is a tuple of :class:`Evidence`, whatever sequence was passed."""
+    ev = tuple(Evidence(e.path, e.quote) for e in c.evidence)
+    return Candidate(c.ref, c.doc_path, c.section_heading, c.current_text, c.proposed_text, ev)
+
+
 def build_batch(candidates: Sequence[Candidate], *, new_id: Callable[[], str] = _new_batch_id) -> Batch:
-    """1 to :data:`MAX_CANDIDATES` candidates; anything else is ``ValueError``."""
+    """1 to :data:`MAX_CANDIDATES` candidates with distinct refs; anything else is ``ValueError``.
+
+    Every ``ref`` (kept locally, never sent) and the whole request are UTF-8 encoded here, so an
+    unencodable value raises ``UnicodeEncodeError`` before any status read, write or call
+    (tests/test_naysayer_selection.py::test_an_unencodable_candidate_raises_before_anything_is_stored).
+    """
     if not 1 <= len(candidates) <= MAX_CANDIDATES:
         raise ValueError(f"a batch holds 1..{MAX_CANDIDATES} candidates, got {len(candidates)}")
-    batch_id = new_id()
-    by_id = {f"c{i}": cand for i, cand in enumerate(candidates, start=1)}
-    data = {
-        "batch_id": batch_id,
-        "candidates": [
-            {
-                "id": cid,
-                "doc_path": c.doc_path,
-                "section_heading": c.section_heading,
-                "current_text": c.current_text,
-                "proposed_text": c.proposed_text,
-                "evidence": [{"path": e.path, "quote": e.quote} for e in c.evidence],
-            }
-            for cid, c in by_id.items()
-        ],
-    }
-    messages = [
-        {"role": "system", "content": INSTRUCTION},
-        {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
-    ]
-    return Batch(batch_id, by_id, messages)
+    refs = [c.ref for c in candidates]
+    if len(set(refs)) != len(refs):
+        raise ValueError("candidate refs in one batch must be distinct")
+    for ref in refs:
+        ref.encode("utf-8")
+    batch = Batch(new_id(), tuple((f"c{i}", _snapshot(c)) for i, c in enumerate(candidates, start=1)))
+    json.dumps(batch.messages, ensure_ascii=False).encode("utf-8")
+    return batch

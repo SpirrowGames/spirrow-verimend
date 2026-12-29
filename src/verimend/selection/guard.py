@@ -279,15 +279,28 @@ def recover(conn: sqlite3.Connection, now: datetime) -> int:
     return resolved
 
 
+def admission_refusal(conn: sqlite3.Connection) -> str | None:
+    """Why a new batch may not start (an open halt / an unresolved ``sent_pending``), or ``None``.
+
+    The one admission predicate: :func:`begin_batch` applies it under the write lock, and the
+    selection entry point reads it early so a refused batch reads no status
+    (tests/test_naysayer_selection.py::test_admission_refuses_while_a_batch_is_pending).
+    """
+    if open_halt(conn) is not None:
+        return "naysayer calls are halted"
+    if conn.execute("SELECT 1 FROM naysayer_batch WHERE state = 'sent_pending'").fetchone():
+        return "an unresolved batch is pending; run recover() first"
+    return None
+
+
 def begin_batch(
     conn: sqlite3.Connection, batch_id: str, repo: str, candidate_ids: Iterable[str], now: datetime
 ) -> None:
     """Commit ``sent_pending`` before the request goes out; refuse while a halt is open."""
     with _write(conn):
-        if open_halt(conn) is not None:
-            raise Halted("naysayer calls are halted")
-        if conn.execute("SELECT 1 FROM naysayer_batch WHERE state = 'sent_pending'").fetchone():
-            raise Halted("an unresolved batch is pending; run recover() first")
+        refusal = admission_refusal(conn)
+        if refusal is not None:
+            raise Halted(refusal)
         conn.execute(
             "INSERT INTO naysayer_batch (batch_id, repo, candidate_ids, state, sent_at) "
             "VALUES (?, ?, ?, 'sent_pending', ?)",
@@ -306,9 +319,11 @@ def finish_batch(
 ) -> None:
     """Resolve ``sent_pending`` and store the outcome -- and the halt, if any -- in one transaction.
 
-    ``also`` runs inside that same transaction, after the batch row is resolved; the selection
-    entry point stores its per-candidate verdicts there, so a batch is never ``done`` without
-    them (tests/test_naysayer_selection.py::test_verdict_rows_roll_back_with_the_batch).
+    ``also`` runs inside that same transaction, after the batch row is resolved. For a valid
+    round the selection entry point stores its per-candidate verdicts there, so those verdicts
+    and the batch's resolution commit or roll back together
+    (tests/test_naysayer_selection.py::test_verdict_rows_roll_back_with_the_batch). Rounds that
+    end in a halt or ``call_failed`` are resolved without verdict rows.
     """
     with _write(conn):
         updated = conn.execute(

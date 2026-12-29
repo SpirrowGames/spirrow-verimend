@@ -122,7 +122,7 @@ def test_more_than_three_candidates_is_refused() -> None:
 def test_ids_are_c1_to_c3_in_send_order_and_batch_id_is_fresh_uuid_hex() -> None:
     a = build_batch([_cand("x"), _cand("y")])
     b = build_batch([_cand("x")])
-    assert a.candidate_ids == ["c1", "c2"] and [c.ref for c in a.candidates.values()] == ["x", "y"]
+    assert a.candidate_ids == ["c1", "c2"] and [a.candidate(c).ref for c in a.candidate_ids] == ["x", "y"]
     assert len(a.batch_id) == 32 and int(a.batch_id, 16) >= 0 and a.batch_id != b.batch_id
 
 
@@ -174,7 +174,7 @@ def test_the_entry_point_is_off_and_sends_nothing(db: Path) -> None:
 def test_a_valid_round_stores_one_verdict_per_candidate(db: Path) -> None:
     fake = FakeCaller(verdict=lambda c: "正" if c["id"] == "c1" else "非採用")
     with connection(db) as conn:
-        got = run.select(conn, fake, "o/r", build_batch([_cand("x"), _cand("y")]), _now)
+        got = run.select(conn, fake, "o/r", [_cand("x"), _cand("y")], _now)
         assert got.kind == guard.OK and got.verdicts == {"x": "正", "y": "非採用"} and got.backend_checked
         assert _rows(conn, "SELECT candidate_id, candidate_ref, verdict, backend_checked FROM naysayer_verdict "
                            "ORDER BY id") == [("c1", "x", "正", 1), ("c2", "y", "非採用", 1)]
@@ -185,7 +185,7 @@ def test_a_valid_round_stores_one_verdict_per_candidate(db: Path) -> None:
 def test_an_all_rejected_round_is_stored_as_valid(db: Path) -> None:
     fake = FakeCaller(verdict="非採用")
     with connection(db) as conn:
-        got = run.select(conn, fake, "o/r", build_batch([_cand("x"), _cand("y"), _cand("z")]), _now)
+        got = run.select(conn, fake, "o/r", [_cand("x"), _cand("y"), _cand("z")], _now)
         assert got.kind == guard.OK and set(got.verdicts.values()) == {"非採用"}
         assert len(_rows(conn, "SELECT * FROM naysayer_verdict")) == 3
         assert guard.open_halt(conn) is None
@@ -194,8 +194,8 @@ def test_an_all_rejected_round_is_stored_as_valid(db: Path) -> None:
 def test_two_batches_both_with_c1_keep_their_own_candidates(db: Path) -> None:
     ids = _ids()
     with connection(db) as conn:
-        run.select(conn, FakeCaller(verdict="正"), "o/r", build_batch([_cand("first")], new_id=ids), _now)
-        run.select(conn, FakeCaller(verdict="非採用"), "o/r", build_batch([_cand("second")], new_id=ids), _now)
+        run.select(conn, FakeCaller(verdict="正"), "o/r", [_cand("first")], _now, new_id=ids)
+        run.select(conn, FakeCaller(verdict="非採用"), "o/r", [_cand("second")], _now, new_id=ids)
         assert _rows(conn, "SELECT batch_id, candidate_id, candidate_ref, verdict FROM naysayer_verdict ORDER BY id") == [
             ("batch0", "c1", "first", "正"),
             ("batch1", "c1", "second", "非採用"),
@@ -204,7 +204,7 @@ def test_two_batches_both_with_c1_keep_their_own_candidates(db: Path) -> None:
 
 def test_an_answer_without_a_backend_is_stored_unchecked(db: Path) -> None:
     with connection(db) as conn:
-        got = run.select(conn, FakeCaller(backend=None), "o/r", build_batch([_cand("x")]), _now)
+        got = run.select(conn, FakeCaller(backend=None), "o/r", [_cand("x")], _now)
         assert got.kind == guard.OK and got.backend_checked is False
         assert _rows(conn, "SELECT backend_checked FROM naysayer_verdict") == [(0,)]
 
@@ -221,20 +221,20 @@ def test_an_answer_without_a_backend_is_stored_unchecked(db: Path) -> None:
 )
 def test_an_invalid_answer_is_a_halt(db: Path, fake: FakeCaller) -> None:
     with connection(db) as conn:
-        got = run.select(conn, fake, "o/r", build_batch([_cand("x")]), _now)
+        got = run.select(conn, fake, "o/r", [_cand("x")], _now)
         assert (got.kind, got.halt_reason, got.verdicts) == (guard.HALTED, "invalid_verdict", {})
         assert guard.open_halt(conn)["reason"] == "invalid_verdict"
         assert _rows(conn, "SELECT * FROM naysayer_verdict") == []
         # the next batch is refused without reading status or sending
         nxt = FakeCaller()
-        assert run.select(conn, nxt, "o/r", build_batch([_cand("y")]), _now).kind == run.REFUSED
+        assert run.select(conn, nxt, "o/r", [_cand("y")], _now).kind == run.REFUSED
         assert nxt.status_reads == 0 and nxt.calls == []
 
 
 def test_a_client_timeout_is_a_halt_from_the_guard(db: Path) -> None:
     fake = FakeCaller(outcome=CallOutcome(900.0, False))
     with connection(db) as conn:
-        got = run.select(conn, fake, "o/r", build_batch([_cand("x")]), _now)
+        got = run.select(conn, fake, "o/r", [_cand("x")], _now)
         assert (got.kind, got.halt_reason) == (guard.HALTED, guard.HALT_CLIENT_TIMEOUT)
         assert _rows(conn, "SELECT reason FROM naysayer_halt") == [(guard.HALT_CLIENT_TIMEOUT,)]
 
@@ -243,7 +243,7 @@ def test_a_call_failed_round_stores_no_halt(db: Path) -> None:
     body = json.dumps({"detail": "naysayer codex unavailable (reason=quota); x"})
     fake = FakeCaller(outcome=CallOutcome(3.0, True, 502, body))
     with connection(db) as conn:
-        got = run.select(conn, fake, "o/r", build_batch([_cand("x")]), _now)
+        got = run.select(conn, fake, "o/r", [_cand("x")], _now)
         assert got.kind == guard.CALL_FAILED and guard.open_halt(conn) is None
     assert fake.status_reads == 2  # preflight, then the guard's one re-read
 
@@ -258,7 +258,7 @@ def test_a_call_failed_round_stores_no_halt(db: Path) -> None:
 def test_a_preflight_that_does_not_hold_sends_and_stores_nothing(db: Path, status, kind) -> None:
     fake = FakeCaller(status=status)
     with connection(db) as conn:
-        assert run.select(conn, fake, "o/r", build_batch([_cand("x")]), _now).kind == kind
+        assert run.select(conn, fake, "o/r", [_cand("x")], _now).kind == kind
         assert _rows(conn, "SELECT * FROM naysayer_batch") == []
     assert fake.calls == []
 
@@ -267,7 +267,7 @@ def test_admission_refuses_while_a_batch_is_pending(db: Path) -> None:
     with connection(db) as conn:
         guard.begin_batch(conn, "old", "o/r", ["c1"], NOW)
         fake = FakeCaller()
-        assert run.select(conn, fake, "o/r", build_batch([_cand("x")]), _now).kind == run.REFUSED
+        assert run.select(conn, fake, "o/r", [_cand("x")], _now).kind == run.REFUSED
         assert fake.status_reads == 0 and fake.calls == []
 
 
@@ -276,7 +276,7 @@ def test_an_unencodable_candidate_raises_before_anything_is_stored(db: Path) -> 
     fake = FakeCaller()
     with connection(db) as conn:
         with pytest.raises(UnicodeEncodeError):
-            run.select(conn, fake, "o/r", build_batch([bad]), _now)
+            run.select(conn, fake, "o/r", [bad], _now)
         assert _rows(conn, "SELECT * FROM naysayer_batch") == []
         assert _rows(conn, "SELECT * FROM naysayer_halt") == []
     assert fake.status_reads == 0 and fake.calls == []
@@ -286,7 +286,7 @@ def test_an_exception_from_the_call_propagates_and_leaves_sent_pending(db: Path)
     fake = FakeCaller(raises=RuntimeError("worker broke"))
     with connection(db) as conn:
         with pytest.raises(RuntimeError, match="worker broke"):
-            run.select(conn, fake, "o/r", build_batch([_cand("x")], new_id=lambda: "b"), _now)
+            run.select(conn, fake, "o/r", [_cand("x")], _now, new_id=lambda: "b")
         assert _rows(conn, "SELECT state FROM naysayer_batch") == [("sent_pending",)]
         assert _rows(conn, "SELECT * FROM naysayer_halt") == []  # never a fictitious timeout
 
@@ -304,3 +304,40 @@ def test_verdict_rows_roll_back_with_the_batch(db: Path) -> None:
             guard.finish_batch(conn, "b", CallOutcome(1.0, True, 200, ""), guard.EndState(guard.OK), NOW, also=boom)
         assert _rows(conn, "SELECT state FROM naysayer_batch") == [("sent_pending",)]
         assert _rows(conn, "SELECT * FROM naysayer_verdict") == []
+
+
+def test_repeated_refs_are_refused_before_anything_is_read(db: Path) -> None:
+    fake = FakeCaller()
+    with pytest.raises(ValueError, match="distinct"):
+        build_batch([_cand("x"), _cand("x")])
+    with connection(db) as conn:
+        with pytest.raises(ValueError, match="distinct"):
+            run.select(conn, fake, "o/r", [_cand("x"), _cand("x")], _now)
+        assert _rows(conn, "SELECT * FROM naysayer_batch") == []
+    assert fake.status_reads == 0 and fake.calls == []
+
+
+def test_an_unencodable_ref_raises_before_anything_is_stored(db: Path) -> None:
+    fake = FakeCaller()
+    with connection(db) as conn:
+        with pytest.raises(UnicodeEncodeError):
+            run.select(conn, fake, "o/r", [_cand("\ud800")], _now)
+        assert _rows(conn, "SELECT * FROM naysayer_batch") == []
+    assert fake.status_reads == 0 and fake.calls == []
+
+
+def test_a_batch_cannot_be_changed_after_it_is_built() -> None:
+    import dataclasses
+
+    evidence = [Evidence("src/app.py", "TIMEOUT_S = 30")]
+    cand = Candidate("original", "d.md", "h", "60", "30", evidence)  # type: ignore[arg-type]
+    b = build_batch([cand], new_id=lambda: "b")
+    before = b.messages
+    evidence.append(Evidence("src/evil.py", "x"))  # the caller's list is not the batch's
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        b.entries = ()  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        b.entries[0] = ("c1", _cand("replacement"))  # type: ignore[index]
+    b.messages[1]["content"] = "tampered"  # a copy; the next read is serialized afresh
+    assert b.messages == before and b.candidate("c1").ref == "original"
+    assert len(json.loads(b.messages[1]["content"])["candidates"][0]["evidence"]) == 1

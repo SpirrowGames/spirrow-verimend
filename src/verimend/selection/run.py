@@ -9,10 +9,12 @@ on needs the four conditions (rev 8, condition 3 reworded in rev 10) and comes i
 
 The sequence itself is :func:`select`, tested directly with injected fakes (round 27 advisory 1):
 
-1. admission -- an open halt or an unresolved ``sent_pending`` refuses the batch
-   (``refused``), nothing is read or sent;
-2. the request body is encoded here, so an unencodable candidate raises before anything is
-   committed or sent (::test_an_unencodable_candidate_raises_before_anything_is_stored);
+1. the batch is built inside :func:`select` from the candidates (PR #60 Obj-1-3); building
+   refuses more than 3 candidates or repeated refs (::test_repeated_refs_are_refused_before_anything_is_read)
+   and encodes every ref and the request, so an unencodable value raises before anything is
+   read, committed or sent (::test_an_unencodable_candidate_raises_before_anything_is_stored);
+2. admission -- :func:`guard.admission_refusal` (an open halt or an unresolved ``sent_pending``)
+   refuses the batch (``refused``), nothing is read or sent;
 3. ``read_status`` and :func:`guard.preflight`; a status that cannot be read or does not hold
    ends the round (``status_unreadable`` / ``skipped_busy``) with nothing sent or stored;
 4. :func:`guard.begin_batch` commits ``sent_pending``, then one :meth:`NaysayerCaller.call`.
@@ -32,7 +34,6 @@ The sequence itself is :func:`select`, tested directly with injected fakes (roun
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -40,7 +41,7 @@ from datetime import datetime
 from typing import Protocol
 
 from verimend.selection import guard
-from verimend.selection.batch import Batch, Candidate, build_batch
+from verimend.selection.batch import Candidate, build_batch
 from verimend.selection.caller import answer_content
 from verimend.selection.verdicts import INVALID_VERDICT, check_verdicts
 
@@ -79,23 +80,25 @@ def run_selection_batch(
     """The production entry point. Off in this PR: returns ``disabled`` and does nothing else."""
     if not ENABLED:
         return SelectionResult(DISABLED)
-    return select(conn, caller, repo, build_batch(candidates), now)
+    return select(conn, caller, repo, candidates, now)
 
 
 def select(
     conn: sqlite3.Connection,
     caller: Caller,
     repo: str,
-    batch: Batch,
+    candidates: Sequence[Candidate],
     now: Callable[[], datetime],
+    *,
+    new_id: Callable[[], str] | None = None,
 ) -> SelectionResult:
-    # 1. admission (begin_batch re-checks under the write lock below)
-    if guard.open_halt(conn) is not None or conn.execute(
-        "SELECT 1 FROM naysayer_batch WHERE state = 'sent_pending'"
-    ).fetchone():
+    # 1. the batch is built here, from the candidates, so no caller hands in a batch whose
+    #    request and candidate mapping differ; building validates the size, distinct refs and
+    #    UTF-8 of every ref and of the request before anything is read, written or sent
+    batch = build_batch(candidates) if new_id is None else build_batch(candidates, new_id=new_id)
+    # 2. admission (begin_batch applies the same predicate again under the write lock)
+    if guard.admission_refusal(conn) is not None:
         return SelectionResult(REFUSED, batch.batch_id)
-    # 2. encode exactly as the caller will, before anything is committed
-    json.dumps({"messages": batch.messages}, ensure_ascii=False).encode("utf-8")
     # 3. preflight
     try:
         status = caller.read_status()
@@ -134,11 +137,11 @@ def select(
             "INSERT INTO naysayer_verdict (batch_id, candidate_id, candidate_ref, verdict, backend_checked) "
             "VALUES (?, ?, ?, ?, ?)",
             [
-                (batch.batch_id, cid, batch.candidates[cid].ref, verdict, int(check.backend_checked))
+                (batch.batch_id, cid, batch.candidate(cid).ref, verdict, int(check.backend_checked))
                 for cid, verdict in check.verdicts.items()
             ],
         )
 
     guard.finish_batch(conn, batch.batch_id, outcome, end, now(), also=store)
-    by_ref = {batch.candidates[cid].ref: v for cid, v in check.verdicts.items()}
+    by_ref = {batch.candidate(cid).ref: v for cid, v in check.verdicts.items()}  # refs are distinct
     return SelectionResult(guard.OK, batch.batch_id, verdicts=by_ref, backend_checked=check.backend_checked)
