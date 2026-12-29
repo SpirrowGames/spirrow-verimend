@@ -5,7 +5,9 @@ from the most recent completed section -- the repository after it in ``targets.y
 first one when nothing is completed yet (tests/test_patrol_a.py::test_rotation_resumes_after_the_last_completed_repo).
 Within a running process the caller moves on with :func:`repo_after` after every turn, whether it
 completed, failed or was skipped, so one failing repository cannot hold the patrol
-(round 31 advisory 2, ::test_a_failed_turn_still_moves_to_the_next_repo).
+(round 31 advisory 2). :func:`repo_after` only computes the cyclic successor
+(::test_repo_after_wraps_around); that the loop calls it after a failed turn is the loop's duty and
+is pinned by the orchestration test of a later PR, not here.
 
 Invalidation keeps history (round 31 advisory 1): :func:`invalidate_document` only marks a
 document's sections ``needs_recheck`` and keeps ``last_checked_at``, so the derived rotation
@@ -19,7 +21,19 @@ the one checked longest ago goes first, never-checked ones before all, ties by
 ``(doc_path, ordinal)`` (::test_changed_sections_come_first_then_oldest).
 
 Completion (advisory 12): only :func:`record_completion` advances ``last_checked_at``; a failed,
-refused or halted check writes nothing, so the section stays eligible.
+refused or halted check writes nothing, so the section stays eligible. Completing a section again
+clears ``needs_recheck`` and replaces its commit, examined files and timestamp
+(::test_completing_an_invalidated_section_again_resets_it).
+
+Timestamps (PR #61 gate round 1, obj 4): ``record_completion`` refuses a naive ``datetime`` and
+stores every aware one converted to UTC in one fixed-width form, so the text comparison in SQL and
+in :func:`order_sections` is chronological (::test_timestamps_are_stored_in_utc_and_compare_in_time_order,
+::test_a_naive_timestamp_is_refused).
+
+Ties (gate round 1 advisory 6): two completions with the same timestamp are ordered by ``rowid``,
+the row's first insertion, which an upsert keeps (a VACUUM could renumber it; the patrol runs none) -- so on a tie the section first recorded earlier
+counts as older, not the one completed later (::test_equal_timestamps_fall_back_to_first_insertion).
+The patrol's clock is expected to advance between completions; no separate cursor is kept for ties.
 """
 
 from __future__ import annotations
@@ -28,7 +42,7 @@ import json
 import sqlite3
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 @dataclass(frozen=True)
@@ -63,13 +77,16 @@ def record_completion(
     examined_paths: Sequence[str],
 ) -> None:
     """A completed check of one section at the pinned ``commit``; the caller owns the transaction."""
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("record_completion needs a timezone-aware datetime")
+    stamp = now.astimezone(timezone.utc).isoformat(timespec="microseconds")
     conn.execute(
         "INSERT INTO patrol_section (repo, doc_path, ordinal, heading_path, last_commit, last_checked_at, "
         "examined_paths, needs_recheck) VALUES (?, ?, ?, ?, ?, ?, ?, 0) "
         "ON CONFLICT (repo, doc_path, ordinal) DO UPDATE SET heading_path = excluded.heading_path, "
         "last_commit = excluded.last_commit, last_checked_at = excluded.last_checked_at, "
         "examined_paths = excluded.examined_paths, needs_recheck = 0",
-        (repo, key.doc_path, key.ordinal, heading_path, commit, now.isoformat(),
+        (repo, key.doc_path, key.ordinal, heading_path, commit, stamp,
          json.dumps(sorted(set(examined_paths)))),
     )
 
@@ -94,7 +111,7 @@ def order_sections(
     """
     rows = {
         (r["doc_path"], r["ordinal"]): r
-        for r in conn.execute("SELECT * FROM patrol_section WHERE repo = ?", (repo,))
+        for r in conn.execute("SELECT rowid, * FROM patrol_section WHERE repo = ?", (repo,))
     }
     cache: dict[str, set[str] | None] = {}
 
@@ -113,6 +130,7 @@ def order_sections(
     def sort_key(key: SectionKey) -> tuple:
         row = rows.get((key.doc_path, key.ordinal))
         checked = "" if row is None else row["last_checked_at"]
-        return (0 if changed(key) else 1, checked, key.doc_path, key.ordinal)
+        rowid = -1 if row is None else row["rowid"]
+        return (0 if changed(key) else 1, checked, rowid, key.doc_path, key.ordinal)
 
     return sorted(sections, key=sort_key)

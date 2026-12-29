@@ -21,8 +21,17 @@ from collections.abc import Callable, Iterable
 POLL_S = 60.0
 COUNTERS = ("num_requests_running", "num_requests_waiting")
 
-_SAMPLE = re.compile(r"^(?:vllm:)?(num_requests_running|num_requests_waiting)\{([^}]*)\}\s+(\S+)(?:\s+\S+)?$")
-_LABEL = re.compile(r'(\w+)="((?:[^"\\]|\\.)*)"')
+# A strictly validated subset of the Prometheus text exposition format (PR #61 gate round 1, obj 1):
+# the whole label list must parse, label names may not repeat, the value must be a Prometheus float
+# and the optional timestamp an integer. A counter line outside this subset is busy
+# (tests/test_patrol_a.py::test_idle_only_when_every_counter_of_every_model_is_zero).
+_LABEL_SRC = r'[a-zA-Z_][a-zA-Z0-9_]*="(?:[^"\\\n]|\\[\\"n])*"'
+_LABELS_SRC = rf"(?:{_LABEL_SRC}(?:,{_LABEL_SRC})*,?)?"
+_VALUE_SRC = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[+-]?Inf|NaN"
+_SAMPLE = re.compile(
+    rf"^(?:vllm:)?(num_requests_running|num_requests_waiting)\{{({_LABELS_SRC})\}}[ \t]+({_VALUE_SRC})(?:[ \t]+-?\d+)?$"
+)
+_LABEL = re.compile(r'([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\\n]|\\[\\"n])*)"')
 
 
 def is_idle(text: str, expected_models: Iterable[str]) -> bool:
@@ -39,7 +48,10 @@ def is_idle(text: str, expected_models: Iterable[str]) -> bool:
             if re.match(r"^(?:vllm:)?num_requests_(running|waiting)\b", line):
                 return False  # the counter is there but its sample is malformed
             continue
-        labels = dict(_LABEL.findall(m.group(2)))
+        pairs = _LABEL.findall(m.group(2))
+        labels = dict(pairs)
+        if len(labels) != len(pairs):
+            return False  # a repeated label name
         model = labels.get("model_name")
         if model not in expected:
             continue

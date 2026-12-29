@@ -12,8 +12,15 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-_HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$")
+# An ATX heading: 1-6 ``#`` followed by whitespace or the end of the line (so ``##`` alone is an
+# empty heading); a closing ``#`` run is syntax only when whitespace separates it from the title,
+# so ``# C#`` keeps its hash (tests/test_patrol_a.py::test_atx_headings_follow_commonmark).
+_HEADING = re.compile(r"^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$")
+_CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+$")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+# A closing fence carries nothing but whitespace after its delimiter, so a ```python line inside a
+# fence is code (tests/test_patrol_a.py::test_a_fence_closes_only_on_a_bare_delimiter).
+_CLOSING_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
 
 
 @dataclass(frozen=True)
@@ -36,12 +43,13 @@ def split_sections(markdown: str) -> list[Section]:
 
     for line in markdown.splitlines(keepends=True):
         bare = line.rstrip("\r\n")
-        fm = _FENCE.match(bare)
         if fence is not None:
-            if fm and fm.group(1)[0] == fence[0] and len(fm.group(1)) >= len(fence):
+            cm = _CLOSING_FENCE.match(bare)
+            if cm and cm.group(1)[0] == fence[0] and len(cm.group(1)) >= len(fence):
                 fence = None
             lines.append(line)
             continue
+        fm = _FENCE.match(bare)
         if fm:
             fence = fm.group(1)
             lines.append(line)
@@ -51,7 +59,8 @@ def split_sections(markdown: str) -> list[Section]:
             lines.append(line)
             continue
         flush()
-        level, title = len(hm.group(1)), hm.group(2)
+        level = len(hm.group(1))
+        title = _CLOSING_HASHES.sub("", hm.group(2).strip(" \t")).strip(" \t")
         while stack and stack[-1][0] >= level:
             stack.pop()
         stack.append((level, title))

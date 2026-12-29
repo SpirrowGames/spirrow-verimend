@@ -24,6 +24,10 @@ REPOS = ["o/magickit", "o/voxelworld"]
 T0 = datetime(2026, 12, 30, tzinfo=timezone.utc)
 
 
+def _utc(t: datetime) -> str:
+    return t.astimezone(timezone.utc).isoformat(timespec="microseconds")
+
+
 @pytest.fixture
 def db(tmp_path: Path) -> Path:
     path = tmp_path / "v.sqlite3"
@@ -52,6 +56,27 @@ def test_headings_inside_code_fences_are_text() -> None:
     assert [s.heading_path for s in split_sections(doc)] == ["A", "B"]
 
 
+def test_a_fence_closes_only_on_a_bare_delimiter() -> None:
+    doc = "# A\n```text\n```python\n# example inside code\n```\n# B\n"
+    got = split_sections(doc)
+    assert [s.heading_path for s in got] == ["A", "B"]
+    assert got[0].text == "# A\n```text\n```python\n# example inside code\n```\n"
+    assert [s.heading_path for s in split_sections("# A\n~~~\n~~~ \t\n# B\n")] == ["A", "B"]
+    # a shorter or different-character run does not close
+    assert [s.heading_path for s in split_sections("# A\n````\n```\n# x\n~~~~\n````\n# B\n")] == ["A", "B"]
+
+
+def test_atx_headings_follow_commonmark() -> None:
+    assert [s.heading_path for s in split_sections("# C#\n")] == ["C#"]
+    got = split_sections("# A\n##\nbody\n# B\n")
+    assert [(s.ordinal, s.heading_path, s.text) for s in got] == [
+        (0, "A", "# A\n"), (1, "A > ", "##\nbody\n"), (2, "B", "# B\n"),
+    ]
+    assert [s.heading_path for s in split_sections("## foo ##\n### ###\n#5 no\n#\tTab #\n")] == [
+        "foo", "foo > ", "Tab",
+    ]
+
+
 # ---- rotation -------------------------------------------------------------------
 
 
@@ -64,7 +89,7 @@ def test_rotation_resumes_after_the_last_completed_repo(db: Path) -> None:
         assert initial_repo(conn, REPOS) == "o/magickit"
 
 
-def test_a_failed_turn_still_moves_to_the_next_repo() -> None:
+def test_repo_after_wraps_around() -> None:
     assert repo_after(REPOS, "o/magickit") == "o/voxelworld"
     assert repo_after(REPOS, "o/voxelworld") == "o/magickit"
 
@@ -75,7 +100,69 @@ def test_invalidating_a_document_keeps_the_rotation_position(db: Path) -> None:
         assert invalidate_document(conn, "o/magickit", "README.md") == 1
         assert initial_repo(conn, REPOS) == "o/voxelworld"
         row = conn.execute("SELECT needs_recheck, last_checked_at FROM patrol_section").fetchone()
-        assert (row["needs_recheck"], row["last_checked_at"]) == (1, T0.isoformat())
+        assert (row["needs_recheck"], row["last_checked_at"]) == (1, _utc(T0))
+
+
+def test_completing_an_invalidated_section_again_resets_it(db: Path) -> None:
+    keys = [SectionKey("README.md", 0), SectionKey("other.md", 0)]
+    with connection(db) as conn:
+        record_completion(conn, "o/magickit", keys[0], "Old", "c1", T0, ["src/old.py"])
+        record_completion(conn, "o/magickit", keys[1], "", "c1", T0 + timedelta(1), [])
+        invalidate_document(conn, "o/magickit", "README.md")
+        assert order_sections(conn, "o/magickit", keys, lambda c: set())[0] == keys[0]
+        record_completion(conn, "o/magickit", keys[0], "New", "c2", T0 + timedelta(2), ["src/new.py"])
+        rows = conn.execute("SELECT * FROM patrol_section WHERE doc_path = 'README.md'").fetchall()
+        assert len(rows) == 1
+        row = rows[0]
+        assert (row["needs_recheck"], row["heading_path"], row["last_commit"], row["last_checked_at"],
+                row["examined_paths"]) == (0, "New", "c2", _utc(T0 + timedelta(2)), '["src/new.py"]')
+        # no longer prioritised: unchanged, and now newer than other.md
+        assert order_sections(conn, "o/magickit", keys, lambda c: set()) == [keys[1], keys[0]]
+        # its new evidence, not the old one, drives reconsideration
+        assert order_sections(conn, "o/magickit", keys, lambda c: {"src/old.py"}) == [keys[1], keys[0]]
+        assert order_sections(conn, "o/magickit", keys, lambda c: {"src/new.py"}) == [keys[0], keys[1]]
+
+
+def test_timestamps_are_stored_in_utc_and_compare_in_time_order(db: Path) -> None:
+    jst = timezone(timedelta(hours=9))
+    with connection(db) as conn:
+        record_completion(conn, "o/magickit", SectionKey("a.md", 0), "", "c", datetime(2026, 12, 30, 10, tzinfo=jst), [])
+        record_completion(conn, "o/voxelworld", SectionKey("a.md", 0), "", "c", datetime(2026, 12, 30, 2, tzinfo=timezone.utc), [])
+        # voxelworld completed an hour later (02:00Z vs 01:00Z), so magickit is next
+        assert initial_repo(conn, REPOS) == "o/magickit"
+        stamps = [r[0] for r in conn.execute("SELECT last_checked_at FROM patrol_section ORDER BY repo")]
+        assert stamps == ["2026-12-30T01:00:00.000000+00:00", "2026-12-30T02:00:00.000000+00:00"]
+        # within one repo, oldest-first ordering also follows real time across offsets
+        keys = [SectionKey("x.md", 0), SectionKey("y.md", 0)]
+        record_completion(conn, "r", keys[0], "", "c", datetime(2026, 12, 30, 10, 30, tzinfo=jst), [])
+        record_completion(conn, "r", keys[1], "", "c", datetime(2026, 12, 30, 1, 15, 0, 500, tzinfo=timezone.utc), [])
+        assert order_sections(conn, "r", keys, lambda c: set()) == [keys[1], keys[0]]
+        # the same instant written with two offsets stores the same text
+        record_completion(conn, "r", keys[0], "", "c", datetime(2026, 12, 30, 9, tzinfo=jst), [])
+        record_completion(conn, "r", keys[1], "", "c", datetime(2026, 12, 30, 0, tzinfo=timezone.utc), [])
+        got = {r[0] for r in conn.execute("SELECT last_checked_at FROM patrol_section WHERE repo = 'r'")}
+        assert got == {"2026-12-30T00:00:00.000000+00:00"}
+
+
+def test_a_naive_timestamp_is_refused(db: Path) -> None:
+    with connection(db) as conn:
+        with pytest.raises(ValueError):
+            record_completion(conn, "r", SectionKey("a.md", 0), "", "c", datetime(2026, 12, 30), [])
+        assert conn.execute("SELECT COUNT(*) FROM patrol_section").fetchone()[0] == 0
+
+
+def test_equal_timestamps_fall_back_to_first_insertion(db: Path) -> None:
+    with connection(db) as conn:
+        record_completion(conn, "o/magickit", SectionKey("a.md", 0), "", "c", T0, [])
+        record_completion(conn, "o/voxelworld", SectionKey("a.md", 0), "", "c", T0 + timedelta(1), [])
+        # magickit is rechecked at the same instant as voxelworld: the tie goes to rowid order,
+        # so voxelworld (inserted later) still counts as the latest and magickit is next
+        record_completion(conn, "o/magickit", SectionKey("a.md", 0), "", "c", T0 + timedelta(1), [])
+        assert initial_repo(conn, REPOS) == "o/magickit"
+        keys = [SectionKey("p.md", 0), SectionKey("q.md", 0)]
+        record_completion(conn, "r", keys[1], "", "c", T0, [])
+        record_completion(conn, "r", keys[0], "", "c", T0, [])
+        assert order_sections(conn, "r", keys, lambda c: set()) == [keys[1], keys[0]]
 
 
 # ---- section order ----------------------------------------------------------------
@@ -138,6 +225,18 @@ def _metrics(**over: str) -> str:
         pytest.param("\n".join(_metrics().splitlines()[:3]), False, id="heavy_not_visible"),
         pytest.param(_metrics() + 'vllm:num_requests_running{model_name="light"} 0\n', False, id="repeated"),
         pytest.param("", False, id="empty"),
+        pytest.param(_metrics().replace('{model_name="light"}', '{model_name="light",broken}', 1), False,
+                     id="malformed_label"),
+        pytest.param(_metrics().replace('{model_name="light"}', '{model_name="light",model_name="x"}', 1),
+                     False, id="duplicate_label"),
+        pytest.param(_metrics().replace('{model_name="heavy"}', '{model_name="x",model_name="heavy"}', 1),
+                     False, id="duplicate_label_last_wins"),
+        pytest.param(_metrics(light_r="0 garbage"), False, id="bad_timestamp"),
+        pytest.param(_metrics(light_r="0 1 2"), False, id="extra_token"),
+        pytest.param(_metrics(light_r="0_0"), False, id="python_only_float"),
+        pytest.param(_metrics(light_r="0 1767052800000"), True, id="integer_timestamp"),
+        pytest.param(_metrics().replace('{model_name="light"}', '{engine="0",model_name="light",}', 1), True,
+                     id="extra_labels_and_trailing_comma"),
     ],
 )
 def test_idle_only_when_every_counter_of_every_model_is_zero(text: str, idle: bool) -> None:
