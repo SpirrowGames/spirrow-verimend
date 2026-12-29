@@ -159,10 +159,19 @@ def test_equal_timestamps_fall_back_to_first_insertion(db: Path) -> None:
         # so voxelworld (inserted later) still counts as the latest and magickit is next
         record_completion(conn, "o/magickit", SectionKey("a.md", 0), "", "c", T0 + timedelta(1), [])
         assert initial_repo(conn, REPOS) == "o/magickit"
-        keys = [SectionKey("p.md", 0), SectionKey("q.md", 0)]
-        record_completion(conn, "r", keys[1], "", "c", T0, [])
-        record_completion(conn, "r", keys[0], "", "c", T0, [])
-        assert order_sections(conn, "r", keys, lambda c: set()) == [keys[1], keys[0]]
+
+
+def test_equal_section_timestamps_tie_by_doc_path_and_ordinal(db: Path) -> None:
+    keys = [SectionKey("p.md", 0), SectionKey("p.md", 1), SectionKey("q.md", 0)]
+    unseen = [SectionKey("s.md", 1), SectionKey("s.md", 0), SectionKey("n.md", 0)]
+    with connection(db) as conn:
+        # inserted in reverse of lexical order, all at the same instant
+        for k in reversed(keys):
+            record_completion(conn, "r", k, "", "c", T0, [])
+        assert order_sections(conn, "r", list(reversed(keys)), lambda c: set()) == keys
+        # never-checked sections tie lexically too, and come before checked ones
+        got = order_sections(conn, "r", list(reversed(keys)) + unseen, lambda c: set())
+    assert got == [unseen[2], unseen[1], unseen[0], *keys]
 
 
 # ---- section order ----------------------------------------------------------------
@@ -235,6 +244,15 @@ def _metrics(**over: str) -> str:
         pytest.param(_metrics(light_r="0 1 2"), False, id="extra_token"),
         pytest.param(_metrics(light_r="0_0"), False, id="python_only_float"),
         pytest.param(_metrics(light_r="0 1767052800000"), True, id="integer_timestamp"),
+        pytest.param(_metrics(light_r="\u0660"), False, id="non_ascii_digit"),
+        pytest.param(_metrics(light_r="0 \u0661\u0662"), False, id="non_ascii_timestamp"),
+        pytest.param(_metrics(light_r="0 9223372036854775808"), False, id="timestamp_above_int64"),
+        pytest.param(_metrics(light_r="0 -9223372036854775809"), False, id="timestamp_below_int64"),
+        pytest.param(_metrics(light_r="0 9223372036854775807"), True, id="timestamp_int64_max"),
+        pytest.param(_metrics(light_r="1e-999"), False, id="underflows_to_zero"),
+        pytest.param(_metrics(light_r="0.0000001"), False, id="small_nonzero"),
+        pytest.param(_metrics(light_r="+Inf"), False, id="inf"),
+        pytest.param(_metrics(light_r="-0.0e5", heavy_w=".0"), True, id="zero_spellings"),
         pytest.param(_metrics().replace('{model_name="light"}', '{engine="0",model_name="light",}', 1), True,
                      id="extra_labels_and_trailing_comma"),
     ],

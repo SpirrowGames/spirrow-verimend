@@ -30,10 +30,14 @@ stores every aware one converted to UTC in one fixed-width form, so the text com
 in :func:`order_sections` is chronological (::test_timestamps_are_stored_in_utc_and_compare_in_time_order,
 ::test_a_naive_timestamp_is_refused).
 
-Ties (gate round 1 advisory 6): two completions with the same timestamp are ordered by ``rowid``,
-the row's first insertion, which an upsert keeps (a VACUUM could renumber it; the patrol runs none) -- so on a tie the section first recorded earlier
-counts as older, not the one completed later (::test_equal_timestamps_fall_back_to_first_insertion).
-The patrol's clock is expected to advance between completions; no separate cursor is kept for ties.
+Rotation ties (gate round 1 advisory 6): when two completions have the same timestamp,
+:func:`initial_repo` takes the one with the higher ``rowid``, the row's first insertion, which an
+upsert keeps (a VACUUM could renumber it; the patrol runs none) -- so on a tie the section first
+recorded earlier counts as older, not the one completed later
+(::test_equal_timestamps_fall_back_to_first_insertion). The patrol's clock is expected to advance
+between completions; no separate cursor is kept for ties. This rule is for rotation only: section
+order keeps its own lexical ``(doc_path, ordinal)`` ties above, for never-checked sections and for
+checked sections with equal timestamps alike (::test_equal_section_timestamps_tie_by_doc_path_and_ordinal).
 """
 
 from __future__ import annotations
@@ -111,7 +115,7 @@ def order_sections(
     """
     rows = {
         (r["doc_path"], r["ordinal"]): r
-        for r in conn.execute("SELECT rowid, * FROM patrol_section WHERE repo = ?", (repo,))
+        for r in conn.execute("SELECT * FROM patrol_section WHERE repo = ?", (repo,))
     }
     cache: dict[str, set[str] | None] = {}
 
@@ -130,7 +134,6 @@ def order_sections(
     def sort_key(key: SectionKey) -> tuple:
         row = rows.get((key.doc_path, key.ordinal))
         checked = "" if row is None else row["last_checked_at"]
-        rowid = -1 if row is None else row["rowid"]
-        return (0 if changed(key) else 1, checked, rowid, key.doc_path, key.ordinal)
+        return (0 if changed(key) else 1, checked, key.doc_path, key.ordinal)
 
     return sorted(sections, key=sort_key)

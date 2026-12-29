@@ -14,31 +14,38 @@ admission (round 31 advisory 4).
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Callable, Iterable
 
 POLL_S = 60.0
 COUNTERS = ("num_requests_running", "num_requests_waiting")
 
-# A strictly validated subset of the Prometheus text exposition format (PR #61 gate round 1, obj 1):
-# the whole label list must parse, label names may not repeat, the value must be a Prometheus float
-# and the optional timestamp an integer. A counter line outside this subset is busy
+# A strictly validated subset of the Prometheus text exposition format (PR #61 gate rounds 1-2):
+# the whole label list must parse, label names may not repeat, the value must be an ASCII
+# Prometheus float and the optional timestamp an ASCII integer inside the signed 64-bit range.
+# Zero is decided from the text, never from a float conversion, so ``1e-999`` is not zero.
+# A counter line outside this subset is busy
 # (tests/test_patrol_a.py::test_idle_only_when_every_counter_of_every_model_is_zero).
-_LABEL_SRC = r'[a-zA-Z_][a-zA-Z0-9_]*="(?:[^"\\\n]|\\[\\"n])*"'
+# Validation and extraction share the same name and value fragments (round 2 advisory 3).
+_LABEL_NAME = r"[a-zA-Z_][a-zA-Z0-9_]*"
+_LABEL_VALUE = r'(?:[^"\\\n]|\\[\\"n])*'
+_LABEL_SRC = rf'{_LABEL_NAME}="{_LABEL_VALUE}"'
 _LABELS_SRC = rf"(?:{_LABEL_SRC}(?:,{_LABEL_SRC})*,?)?"
-_VALUE_SRC = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[+-]?Inf|NaN"
+_VALUE_SRC = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|[+-]?Inf|NaN"
 _SAMPLE = re.compile(
-    rf"^(?:vllm:)?(num_requests_running|num_requests_waiting)\{{({_LABELS_SRC})\}}[ \t]+({_VALUE_SRC})(?:[ \t]+-?\d+)?$"
+    rf"^(?:vllm:)?(num_requests_running|num_requests_waiting)\{{({_LABELS_SRC})\}}[ \t]+({_VALUE_SRC})"
+    r"(?:[ \t]+(-?[0-9]+))?$"
 )
-_LABEL = re.compile(r'([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\\n]|\\[\\"n])*)"')
+_LABEL = re.compile(rf'({_LABEL_NAME})="({_LABEL_VALUE})"')
+_ZERO = re.compile(r"[+-]?(?:0+(?:\.0*)?|\.0+)(?:[eE][+-]?[0-9]+)?")
+_TS_MIN, _TS_MAX = -(2**63), 2**63 - 1
 
 
 def is_idle(text: str, expected_models: Iterable[str]) -> bool:
     expected = set(expected_models)
     if not expected:
         return False
-    seen: dict[tuple[str, str], float] = {}
+    seen: dict[tuple[str, str], bool] = {}
     for line in text.splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
@@ -48,6 +55,8 @@ def is_idle(text: str, expected_models: Iterable[str]) -> bool:
             if re.match(r"^(?:vllm:)?num_requests_(running|waiting)\b", line):
                 return False  # the counter is there but its sample is malformed
             continue
+        if m.group(4) is not None and not _TS_MIN <= int(m.group(4)) <= _TS_MAX:
+            return False  # a timestamp outside the signed 64-bit range
         pairs = _LABEL.findall(m.group(2))
         labels = dict(pairs)
         if len(labels) != len(pairs):
@@ -55,15 +64,11 @@ def is_idle(text: str, expected_models: Iterable[str]) -> bool:
         model = labels.get("model_name")
         if model not in expected:
             continue
-        try:
-            value = float(m.group(3))
-        except ValueError:
-            return False
         key = (model, m.group(1))
-        if key in seen or math.isnan(value):
+        if key in seen:
             return False
-        seen[key] = value
-    return all(seen.get((model, c)) == 0 for model in expected for c in COUNTERS)
+        seen[key] = _ZERO.fullmatch(m.group(3)) is not None
+    return all(seen.get((model, c)) is True for model in expected for c in COUNTERS)
 
 
 def wait_until_idle(
