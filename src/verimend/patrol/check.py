@@ -21,7 +21,8 @@ admits them; :func:`verimend.selection.run.run_selection_batch` is not used here
 (::test_wait_runs_before_each_call_and_a_bad_lookup_stops_before_heavy).
 
 Validity (msg-1235 revised advisory 2, round 34 advisory 1): a failed call, a broken answer, a
-lookup path outside the file list, or a correction any of whose quotes fails the quote check gives
+lookup path outside the file list, a lookup that names nothing, ``no_difference`` when no code
+excerpt was compared, or a correction any of whose quotes fails the quote check gives
 ``valid=False``; it never comes out as a valid result that found nothing
 (::test_invalid_answers_never_look_like_a_valid_empty_result). A valid result has exactly one of
 three kinds: ``no_difference``, ``correction`` or ``list_only``.
@@ -147,7 +148,7 @@ def parse_lookup(answer: str, files: Sequence[str]) -> Lookup | None:
     """``{"paths": [...], "identifiers": [...], "terms": [...]}``; ``None`` when invalid."""
     try:
         data = json.loads(answer)
-    except (json.JSONDecodeError, TypeError):
+    except (ValueError, TypeError, RecursionError):  # JSONDecodeError is a ValueError
         return None
     if not isinstance(data, dict) or set(data) - {"paths", "identifiers", "terms"}:
         return None
@@ -158,6 +159,8 @@ def parse_lookup(answer: str, files: Sequence[str]) -> Lookup | None:
     if any(p not in known for p in lists["paths"]):
         return None  # a path outside the file list
     terms = tuple(t for t in lists["identifiers"] + lists["terms"] if t.strip())
+    if not lists["paths"] and not terms:
+        return None  # names nothing to look at
     return Lookup(tuple(lists["paths"]), terms)
 
 
@@ -165,35 +168,47 @@ def search(
     lookup: Lookup, evidence: Sequence[str], read: Callable[[str], str | None], *,
     max_chars: int = MAX_EXCERPT_CHARS,
 ) -> list[Excerpt]:
-    """Literal-substring search over the evidence files only, capped at ``max_chars``."""
+    """Literal-substring search over the evidence files only, capped at ``max_chars``.
+
+    Named paths come first, truncated to the remaining budget; once the budget is spent no further
+    file is read and no empty excerpt is added. Term hits in one file are merged into
+    non-overlapping windows of ``CONTEXT_LINES`` either side; a window that does not fit is skipped
+    and the search goes on with smaller ones
+    (tests/test_patrol_b.py::test_search_is_literal_and_capped).
+    """
     allowed = set(evidence)
     out: list[Excerpt] = []
     used = 0
 
-    def add(ex: Excerpt) -> bool:
-        nonlocal used
-        if used + len(ex.text) > max_chars:
-            return False
-        out.append(ex)
-        used += len(ex.text)
-        return True
-
     for path in lookup.paths:
-        if path in allowed and (text := read(path)) is not None:
-            if not add(Excerpt(path, 1, text[: max(0, max_chars - used)])):
-                return out
+        if used >= max_chars:
+            return out
+        if path in allowed and (text := read(path)):
+            chunk = text[: max_chars - used]
+            out.append(Excerpt(path, 1, chunk))
+            used += len(chunk)
     for path in evidence:
+        if used >= max_chars:
+            break
         if not lookup.terms or path in lookup.paths:
             continue
         text = read(path)
-        if text is None:
+        if not text:
             continue
         lines = text.split("\n")
-        hits = [i for i, line in enumerate(lines) if any(t in line for t in lookup.terms)]
-        for i in hits:
-            lo, hi = max(0, i - CONTEXT_LINES), min(len(lines), i + CONTEXT_LINES + 1)
-            if not add(Excerpt(path, lo + 1, "\n".join(lines[lo:hi]))):
-                return out
+        windows: list[list[int]] = []
+        for i, line in enumerate(lines):
+            if any(t in line for t in lookup.terms):
+                lo, hi = max(0, i - CONTEXT_LINES), min(len(lines), i + CONTEXT_LINES + 1)
+                if windows and lo <= windows[-1][1]:
+                    windows[-1][1] = hi
+                else:
+                    windows.append([lo, hi])
+        for lo, hi in windows:
+            chunk = "\n".join(lines[lo:hi])
+            if chunk and used + len(chunk) <= max_chars:
+                out.append(Excerpt(path, lo + 1, chunk))
+                used += len(chunk)
     return out
 
 
@@ -203,14 +218,14 @@ def search(
 def parse_comparison(answer: str, evidence: Sequence[str], read: Callable[[str], str | None]) -> CheckResult:
     try:
         data = json.loads(answer)
-    except (json.JSONDecodeError, TypeError):
+    except (ValueError, TypeError, RecursionError):  # JSONDecodeError is a ValueError
         return CheckResult(False, invalid_reason="comparison_not_json")
     if not isinstance(data, dict):
         return CheckResult(False, invalid_reason="comparison_shape")
     kind = data.get("kind")
     if kind == NO_DIFFERENCE and set(data) == {"kind"}:
         return CheckResult(True, NO_DIFFERENCE)
-    if kind == LIST_ONLY and set(data) <= {"kind", "reason", "note"} and data.get("reason") in LIST_REASONS:
+    if kind == LIST_ONLY and set(data) == {"kind", "reason"} and data.get("reason") in LIST_REASONS:
         return CheckResult(True, LIST_ONLY, list_reason=data["reason"])
     if kind == CORRECTION and set(data) == {"kind", "corrected_text", "quotes"}:
         text, quotes = data["corrected_text"], data["quotes"]
@@ -255,7 +270,7 @@ COMPARE_TASK = (
     "Compare the documentation section with the code excerpts. Answer with JSON only, one of: "
     '{"kind": "no_difference"}; '
     '{"kind": "correction", "corrected_text": "...", "quotes": [{"path": "...", "text": "exact code text"}]}; '
-    '{"kind": "list_only", "reason": "code_wrong" | "unbuilt_plan" | "unclear", "note": "..."}.'
+    '{"kind": "list_only", "reason": "code_wrong" | "unbuilt_plan" | "unclear"}.'
 )
 
 
@@ -292,6 +307,9 @@ def check_section(
     except Exception:  # noqa: BLE001
         return CheckResult(False, invalid_reason="heavy_call_failed", examined_paths=examined)
     result = parse_comparison(answer, evidence, read)
+    if result.valid and result.kind == NO_DIFFERENCE and not excerpts:
+        # nothing was compared, so "no difference" certifies nothing; list_only stays valid
+        result = CheckResult(False, invalid_reason="no_difference_without_evidence")
     return CheckResult(
         result.valid, result.kind, result.corrected_text, result.quotes, result.list_reason,
         examined, result.invalid_reason,

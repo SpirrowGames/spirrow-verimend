@@ -10,13 +10,15 @@ import pytest
 
 from verimend.patrol import check as ck
 
-FILES = ["README.md", "docs/Guide.MD", "notes.txt", "src/cli.py", "config/app.yaml"]
+FILES = ["README.md", "docs/Guide.MD", "notes.txt", "src/cli.py", "config/app.yaml", "guide.mdx", "other.mdx"]
 CONTENT = {
     "README.md": "# Tool\nRun `tool --legacy` to start.\n",
     "docs/Guide.MD": "uses --legacy too\n",
     "notes.txt": "--legacy\n",
     "src/cli.py": "def main():\r\n    parser.add_argument('--modern')\r\n",
     "config/app.yaml": "port: 8080\n",
+    "guide.mdx": "self claim\n",
+    "other.mdx": "other claim\n",
 }
 
 
@@ -101,7 +103,12 @@ def test_reads_come_from_the_pinned_commit_not_the_working_tree(tmp_path: Path) 
 
 
 def test_the_document_itself_is_never_evidence() -> None:
-    assert ck.evidence_paths(FILES, "README.md") == ["src/cli.py", "config/app.yaml"]
+    assert ck.evidence_paths(FILES, "README.md") == ["src/cli.py", "config/app.yaml", "guide.mdx", "other.mdx"]
+    # self-exclusion on its own, for a document outside the five suffixes
+    ev = ck.evidence_paths(FILES, "guide.mdx")
+    assert "guide.mdx" not in ev and "other.mdx" in ev
+    assert not ck.quote_holds("guide.mdx", "self claim", ev, read)
+    assert ck.quote_holds("other.mdx", "other claim", ev, read)
     assert ck.is_doc("README.MD") and ck.is_doc("a.Rst") and not ck.is_doc("guide.mdx")
     # a term found only in documentation gives no excerpts
     lookup = ck.parse_lookup(json.dumps({"terms": ["--legacy"]}), FILES)
@@ -118,7 +125,24 @@ def test_search_is_literal_and_capped() -> None:
     lookup = ck.Lookup((), ("add_argument(",))  # a regex metacharacter, matched literally
     got = ck.search(lookup, ["src/cli.py", "config/app.yaml"], read)
     assert [(e.path, e.start_line) for e in got] == [("src/cli.py", 1)]
-    assert ck.search(ck.Lookup(("src/cli.py",), ()), ["src/cli.py"], read, max_chars=5)[0].text == "def m"
+    # an exhausted budget adds no empty excerpt and reads no further file
+    reads: list[str] = []
+
+    def counting(path: str) -> str | None:
+        reads.append(path)
+        return read(path)
+
+    got = ck.search(ck.Lookup(("src/cli.py", "config/app.yaml"), ()), ["src/cli.py", "config/app.yaml"],
+                    counting, max_chars=5)
+    assert [(e.path, e.text) for e in got] == [("src/cli.py", "def m")]
+    assert reads == ["src/cli.py"]
+
+
+def test_search_merges_overlapping_windows_and_skips_oversized_ones() -> None:
+    files = {"a.py": "\n".join(f"hit {i}" for i in range(7)), "b.py": "x" * 500 + " hit", "c.py": "hit"}
+    got = ck.search(ck.Lookup((), ("hit",)), ["a.py", "b.py", "c.py"], files.get, max_chars=200)
+    assert [(e.path, e.start_line) for e in got] == [("a.py", 1), ("c.py", 1)]
+    assert got[0].text == files["a.py"]  # one merged window, not seven overlapping ones
 
 
 # ---- calls and admission ----------------------------------------------------------
@@ -156,6 +180,23 @@ def test_wait_runs_before_each_call_and_a_bad_lookup_stops_before_heavy() -> Non
                      id="unknown_kind"),
         pytest.param({"light": LOOKUP, "heavy": json.dumps({"kind": "list_only", "reason": "other"})},
                      "comparison_shape", id="unknown_list_reason"),
+        pytest.param({"light": LOOKUP, "heavy": json.dumps({"kind": "list_only", "reason": "unclear",
+                                                             "note": {"x": True}})},
+                     "comparison_shape", id="list_only_with_note"),
+        pytest.param({"light": "{}", "heavy": json.dumps({"kind": "no_difference"})}, "lookup_invalid",
+                     id="empty_lookup"),
+        pytest.param({"light": json.dumps({"terms": ["   "], "identifiers": [""]}),
+                      "heavy": json.dumps({"kind": "no_difference"})}, "lookup_invalid", id="blank_terms"),
+        pytest.param({"light": json.dumps({"terms": ["--legacy"]}), "heavy": json.dumps({"kind": "no_difference"})},
+                     "no_difference_without_evidence", id="no_difference_with_no_excerpts"),
+        pytest.param({"light": "[" * 100_000 + "]" * 100_000, "heavy": ""}, "lookup_invalid",
+                     id="deeply_nested_lookup"),
+        pytest.param({"light": LOOKUP, "heavy": "[" * 100_000 + "]" * 100_000}, "comparison_not_json",
+                     id="deeply_nested_comparison"),
+        pytest.param({"light": '{"terms": ' + "9" * 5000 + "}", "heavy": ""}, "lookup_invalid",
+                     id="oversized_integer_lookup"),
+        pytest.param({"light": LOOKUP, "heavy": '{"kind": ' + "9" * 5000 + "}"}, "comparison_not_json",
+                     id="oversized_integer_comparison"),
         pytest.param({"light": LOOKUP, "heavy": json.dumps({"kind": "correction", "corrected_text": "x",
                                                              "quotes": []})},
                      "correction_shape", id="no_quotes"),
@@ -166,8 +207,17 @@ def test_wait_runs_before_each_call_and_a_bad_lookup_stops_before_heavy() -> Non
     ],
 )
 def test_invalid_answers_never_look_like_a_valid_empty_result(answers: dict[str, str], reason: str) -> None:
-    got = run(answers)
+    log: list[str] = []
+    got = run(answers, log)
     assert (got.valid, got.kind, got.invalid_reason) == (False, None, reason)
+    if reason.startswith("light") or reason == "lookup_invalid":
+        assert "heavy" not in log
+
+
+def test_list_only_stays_valid_without_evidence() -> None:
+    got = run({"light": json.dumps({"terms": ["--legacy"]}),
+               "heavy": json.dumps({"kind": "list_only", "reason": "unbuilt_plan"})})
+    assert (got.valid, got.kind, got.examined_paths) == (True, ck.LIST_ONLY, ())
 
 
 def test_valid_kinds() -> None:
@@ -195,9 +245,16 @@ def test_quote_rules() -> None:
     assert not ck.quote_holds("README.md", "--legacy", ev, read)
 
 
-def test_selection_is_not_touched() -> None:
-    import inspect
+def test_selection_is_not_touched(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sqlite3
 
-    src = inspect.getsource(ck)
-    assert "run_selection_batch(" not in src.replace(":func:`verimend.selection.run.run_selection_batch`", "")
-    assert "naysayer_verdict" not in src
+    import verimend.selection.run as sel
+
+    def forbidden(*a: object, **k: object) -> None:
+        raise AssertionError("selection was called")
+
+    monkeypatch.setattr(sel, "run_selection_batch", forbidden)
+    monkeypatch.setattr(sel, "select", forbidden)
+    monkeypatch.setattr(sqlite3, "connect", forbidden)  # nothing is written anywhere
+    answer = {"kind": "correction", "corrected_text": "x", "quotes": [{"path": "src/cli.py", "text": "--modern"}]}
+    assert run({"light": LOOKUP, "heavy": json.dumps(answer)}).valid
