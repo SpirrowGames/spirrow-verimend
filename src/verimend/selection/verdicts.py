@@ -5,7 +5,9 @@ Anything else makes the round ``invalid_verdict`` and no PR is made (Takahito's 
 msg-1133): unreadable JSON or a different shape, another ``batch_id``, an id missing,
 repeated or unknown, a value other than ``正`` / ``非採用``, or an answer whose reported
 backend is not codex (msg-1134 step 4 last bullet, checked on ``lexora.backend_type`` per
-msg-1139). Each case is pinned by tests/test_naysayer_verdicts.py::test_invalid_answers.
+msg-1139), and a key repeated in any object -- which Python's decoder would quietly
+resolve to the last one -- or nesting too deep to decode (both read as ``not_json``,
+via :mod:`verimend.selection.jsonread`). Each case is pinned by tests/test_naysayer_verdicts.py::test_invalid_answers.
 
 Lexora reports ``lexora.backend_type`` only from its PR #149 on; the production commit read
 in msg-1148 (``57727e2``) predates it. When the answer carries no backend (``None``), msg-1139
@@ -19,9 +21,10 @@ Only the ids' verdicts are taken from the answer; its text is never copied anywh
 
 from __future__ import annotations
 
-import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+
+from verimend.selection import jsonread
 
 ACCEPT = "正"
 REJECT = "非採用"
@@ -57,7 +60,7 @@ def check_verdicts(
     if backend_type is not None and backend_type != EXPECTED_BACKEND:
         return _bad("backend_not_codex")
     try:
-        body = json.loads(content)
+        body = jsonread.loads(content)  # repeated keys and deep nesting are ValueError
     except (TypeError, ValueError):
         return _bad("not_json")
     if not isinstance(body, dict) or set(body) != {"batch_id", "verdicts"}:

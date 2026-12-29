@@ -363,3 +363,11 @@ def test_a_failed_commit_rolls_back_and_leaves_the_connection_usable(db: Path) -
         assert clear_halt(conn, "takahito", NOW) is True  # and the connection is still usable
     with connection(db) as conn:
         assert open_halt(conn) is None
+
+
+def test_lexora_reason_never_raises_on_deep_nesting() -> None:
+    # PR #59 Obj-1-3: classify reads a 502 body; a too-deep body is no reason, not an exception
+    assert guard.lexora_reason("[" * 100_000 + "]" * 100_000) is None
+    # a repeated "detail" is not read either (PR #59 Obj-1-2)
+    repeated = '{"detail": "x", "detail": "naysayer codex unavailable (reason=quota); y"}'
+    assert guard.lexora_reason(repeated) is None

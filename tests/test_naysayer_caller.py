@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 
 import httpx
 import pytest
 
-from verimend.selection.caller import NaysayerCaller, answer_content
+from verimend.selection.caller import MALFORMED_LEXORA, STATUS_TIMEOUT_S, NaysayerCaller, answer_content
 from verimend.selection.guard import CLIENT_DEADLINE_S, HALT_CLIENT_TIMEOUT, classify
+from verimend.selection.verdicts import check_verdicts
 
 
 class Clock:
@@ -21,8 +24,10 @@ class Clock:
         return self.now
 
 
-def _caller(handler, clock=None) -> NaysayerCaller:
-    return NaysayerCaller("http://lexora.test", transport=httpx.MockTransport(handler), clock=clock or Clock())
+def _caller(handler, clock=None, bound_s=CLIENT_DEADLINE_S) -> NaysayerCaller:
+    return NaysayerCaller(
+        "http://lexora.test", transport=httpx.MockTransport(handler), clock=clock or Clock(), bound_s=bound_s
+    )
 
 
 def test_every_httpx_phase_timeout_is_at_least_the_deadline() -> None:
@@ -96,7 +101,95 @@ def test_read_status_returns_the_body_and_raises_when_unreadable() -> None:
         (json.dumps({"choices": [{"message": {"content": "a"}}]}), ("a", None)),
         (json.dumps({"choices": []}), (None, None)),
         ("not json", (None, None)),
+        # a reported backend of the wrong type is passed through, not read as unreported (Obj-1-1)
+        (json.dumps({"choices": [{"message": {"content": "a"}}], "lexora": {"backend_type": 1}}), ("a", 1)),
+        (json.dumps({"choices": [{"message": {"content": "a"}}], "lexora": {"backend_type": None}}), ("a", None)),
+        (json.dumps({"choices": [{"message": {"content": "a"}}], "lexora": "codex"}), ("a", MALFORMED_LEXORA)),
+        (json.dumps({"choices": [{"message": {"content": "a"}}], "lexora": 1}), ("a", MALFORMED_LEXORA)),
+        # a repeated key or too-deep nesting is unreadable, never an exception (Obj-1-2, Obj-1-3)
+        ('{"choices": [{"message": {"content": "a", "content": "b"}}]}', (None, None)),
+        pytest.param("[" * 100_000 + "]" * 100_000, (None, None), id="deep_array"),
     ],
 )
 def test_answer_content(body, expected) -> None:
     assert answer_content(body) == expected
+
+
+def _answer(batch_id: str = "b1") -> str:
+    return json.dumps({"batch_id": batch_id, "verdicts": [{"id": "c1", "verdict": "正"}]}, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    ("lexora", "ok", "reason"),
+    [
+        ({"backend_type": 1}, False, "backend_not_codex"),
+        ({"backend_type": ["codex"]}, False, "backend_not_codex"),
+        ("codex", False, "backend_not_codex"),
+        ({"backend_type": "codex"}, True, None),
+    ],
+)
+def test_a_malformed_backend_is_rejected_end_to_end(lexora, ok, reason) -> None:
+    # PR #59 Obj-1-1: extraction followed by validation, not the validator alone
+    body = json.dumps({"choices": [{"message": {"content": _answer()}}], "lexora": lexora})
+    content, backend = answer_content(body)
+    got = check_verdicts(content, batch_id="b1", candidate_ids=["c1"], backend_type=backend)
+    assert (got.ok, got.reason) == (ok, reason)
+
+
+def test_read_status_uses_its_own_short_timeout_on_the_one_client() -> None:
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.extensions["timeout"])
+        return httpx.Response(200, json={})
+
+    caller = _caller(handler)
+    caller.read_status()
+    caller.call([])
+    assert set(seen[0].values()) == {STATUS_TIMEOUT_S}
+    assert set(seen[1].values()) == {CLIENT_DEADLINE_S}
+
+
+def test_a_call_that_never_finishes_its_headers_is_cut_at_the_bound() -> None:
+    # PR #59 Obj-1-4: no body chunk ever arrives, so only the absolute bound can end the call
+    release = threading.Event()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        release.wait(10)  # stands in for header bytes trickling in under the read timeout
+        return httpx.Response(200, json={})
+
+    caller = _caller(handler, bound_s=0.2)
+    try:
+        began = time.monotonic()
+        outcome = caller.call([])
+        waited = time.monotonic() - began
+    finally:
+        release.set()
+    assert 0.2 <= waited < 5
+    assert (outcome.complete, outcome.http_status, outcome.elapsed_s) == (False, None, CLIENT_DEADLINE_S)
+    assert classify(outcome, lambda: None).halt_reason == HALT_CLIENT_TIMEOUT
+
+
+def test_bytes_that_decode_to_no_body_are_cut_at_the_bound() -> None:
+    # transport progress that yields no decoded body bytes never reaches the chunk check
+    release = threading.Event()
+
+    def body():
+        while not release.is_set():
+            time.sleep(0.01)
+            yield b""
+
+    caller = _caller(lambda request: httpx.Response(200, content=body()), bound_s=0.2)
+    try:
+        began = time.monotonic()
+        outcome = caller.call([])
+        waited = time.monotonic() - began
+    finally:
+        release.set()
+    assert 0.2 <= waited < 5
+    assert (outcome.complete, outcome.elapsed_s) == (False, CLIENT_DEADLINE_S)
+    assert classify(outcome, lambda: None).halt_reason == HALT_CLIENT_TIMEOUT
+
+
+def test_the_default_bound_is_the_deadline() -> None:
+    assert NaysayerCaller("http://lexora.test")._bound_s == CLIENT_DEADLINE_S == 900

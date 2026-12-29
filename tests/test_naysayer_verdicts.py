@@ -56,6 +56,34 @@ def test_all_rejected_is_still_a_valid_round() -> None:
         (_answer([_v("c1"), _v("c2"), _v("c3", "判定不能")]), "codex", "verdict_value"),
         (_answer([_v("c1"), _v("c2"), {"id": "c3", "verdict": "正", "why": "x"}]), "codex", "shape"),
         (_answer([_v("c1"), _v("c2"), {"id": 3, "verdict": "正"}]), "codex", "shape"),
+        # a key repeated at any level: Python's decoder would keep the last one (PR #59 Obj-1-2)
+        (
+            '{"batch_id":"b1","verdicts":[{"id":"c1","verdict":"非採用","verdict":"正"},'
+            '{"id":"c2","verdict":"正"},{"id":"c3","verdict":"正"}]}',
+            "codex",
+            "not_json",
+        ),
+        (
+            '{"batch_id":"b2","batch_id":"b1","verdicts":[{"id":"c1","verdict":"正"},'
+            '{"id":"c2","verdict":"正"},{"id":"c3","verdict":"正"}]}',
+            "codex",
+            "not_json",
+        ),
+        (
+            '{"batch_id":"b1","verdicts":[{"id":"c1","verdict":"正"},{"id":"c9","id":"c2","verdict":"正"},'
+            '{"id":"c3","verdict":"正"}]}',
+            "codex",
+            "not_json",
+        ),
+        (
+            '{"batch_id":"b1","verdicts":[],"verdicts":[{"id":"c1","verdict":"正"},'
+            '{"id":"c2","verdict":"正"},{"id":"c3","verdict":"正"}]}',
+            "codex",
+            "not_json",
+        ),
+        # nesting too deep for the decoder is not JSON, not a RecursionError (PR #59 Obj-1-3)
+        pytest.param("[" * 100_000 + "]" * 100_000, "codex", "not_json", id="deep_array"),
+        pytest.param('{"a":' * 100_000 + "1" + "}" * 100_000, None, "not_json", id="deep_object"),
     ],
 )
 def test_invalid_answers(content, backend, reason) -> None:
