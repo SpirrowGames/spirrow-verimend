@@ -17,8 +17,11 @@ is ``skipped_busy``. Neither sends
 End state (rev 9): first match wins, in this order -- ``client_timeout`` (900 s),
 ``response_lost``, ``lexora_codex_timeout``, ``over_budget`` (270 s), ok, the one
 status re-read (``post_status_unreadable`` / ``lexora_disabled_after_call`` /
-``call_failed``), and ``unclassified`` for everything else. Only ``call_failed``
-lets the next round go on (tests/test_naysayer_guard.py::test_end_state_table).
+``call_failed``), and ``unclassified`` for everything else. Among failures, only
+``call_failed`` lets the next round go on (tests/test_naysayer_guard.py::test_end_state_table).
+A 502 counts as Lexora's only when its ``detail`` starts with Lexora's
+``naysayer codex unavailable (reason=<r>);`` envelope; any other 502 is ``unclassified``
+(tests/test_naysayer_guard.py::test_end_state_table, the "unrelated detail" rows).
 
 Halt record: ``naysayer_halt`` is the single source. ``sent_pending`` is committed
 before the request goes out and resolved in the same transaction as the outcome; a
@@ -26,11 +29,21 @@ before the request goes out and resolved in the same transaction as the outcome;
 automatically, only by :func:`clear_halt`
 (tests/test_naysayer_guard.py::test_restart_with_sent_pending_halts,
 ::test_call_failed_then_restart_does_not_halt, ::test_begin_refuses_while_halted).
+Every write takes SQLite's write lock (``BEGIN IMMEDIATE``) before it reads what it
+decides on, so admission, recovery and finishing cannot interleave
+(tests/test_naysayer_guard.py::test_admission_takes_the_write_lock_before_its_checks,
+::test_recover_takes_the_write_lock_before_it_reads); recovery and finishing change a
+batch only while it is still ``sent_pending``
+(tests/test_naysayer_guard.py::test_recover_does_not_overwrite_a_finished_batch).
 
 Reader and surface of the halt (OBL-CHATROOM-PRODUCER-READER-SURFACE does not apply:
-nothing here posts to a chatroom). The reader is a person; the surface is an open
-``/attention`` episode with ``reason="naysayer_halted"``, which Magickit's やること
-board shows as a card when someone opens it. It is not a push notification.
+nothing here posts to a chatroom). The reader is a person. This module does not
+publish the halt yet: Magickit's board reader (``board_verimend.py`` at ``fbc1c7f``)
+takes an episode only with an integer ``start_run_id`` and a closed one only with a
+``closed_by_run_id``, and treats the whole ``/attention`` body as unreadable otherwise,
+so a halt cannot go out as an episode without either claiming a crawl run it does not
+have or blanking the board. The surface is added together with the board change that
+reads a halt shape; until then nothing calls the guard, so no halt can occur.
 """
 
 from __future__ import annotations
@@ -38,7 +51,8 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -78,10 +92,9 @@ SKIPPED_BUSY = "skipped_busy"
 #: 502 reasons that may go to the status re-read (msg-1148: Lexora's ``fallback_reason``).
 RETRYABLE_502_REASONS = frozenset({"slot_wait_timeout", "quota", "failure_hold"})
 
-ATTENTION_REASON = "naysayer_halted"
-
 _MISSING = object()
-_REASON_RE = re.compile(r"\(reason=([^)\s]+)\)")
+#: Lexora 57727e2 ``fallback.py:215`` / ``routes.py:1075`` (read in msg-1148), anchored at the start.
+_LEXORA_DETAIL_RE = re.compile(r"naysayer codex unavailable \(reason=([A-Za-z0-9_:.-]+)\); ")
 
 
 def _get(body: Any, *path: str) -> Any:
@@ -168,7 +181,7 @@ def lexora_reason(body: str) -> str | None:
     detail = parsed.get("detail") if isinstance(parsed, dict) else None
     if not isinstance(detail, str):
         return None
-    match = _REASON_RE.search(detail)
+    match = _LEXORA_DETAIL_RE.match(detail)
     return match.group(1) if match else None
 
 
@@ -219,6 +232,20 @@ class Halted(RuntimeError):
     """Calls are off until a person clears the open halt."""
 
 
+@contextmanager
+def _write(conn: sqlite3.Connection) -> Iterator[None]:
+    """One transaction that holds the write lock from its first read to its commit."""
+    if conn.in_transaction:
+        raise RuntimeError("the guard needs a connection with no open transaction")
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+    except BaseException:
+        conn.rollback()
+        raise
+    conn.commit()
+
+
 def open_halt(conn: sqlite3.Connection) -> sqlite3.Row | None:
     return conn.execute(
         "SELECT * FROM naysayer_halt WHERE cleared_at IS NULL ORDER BY id DESC LIMIT 1"
@@ -229,25 +256,28 @@ def recover(conn: sqlite3.Connection, now: datetime) -> int:
     """At start-up, before any batch: every ``sent_pending`` becomes a ``response_lost`` halt.
 
     Whether the request went out, or its answer was stored, cannot be known, so it is
-    never sent again. Returns how many batches were resolved.
+    never sent again. Returns how many batches this call moved out of ``sent_pending``.
     """
-    with conn:
+    resolved = 0
+    with _write(conn):
         rows = conn.execute("SELECT batch_id FROM naysayer_batch WHERE state = 'sent_pending'").fetchall()
         for row in rows:
-            _halt(conn, row["batch_id"], HALT_RESPONSE_LOST, now, detail="sent_pending at start-up")
-            conn.execute(
+            moved = conn.execute(
                 "UPDATE naysayer_batch SET state = 'done', outcome = ?, halt_reason = ?, finished_at = ? "
-                "WHERE batch_id = ?",
+                "WHERE batch_id = ? AND state = 'sent_pending'",
                 (HALTED, HALT_RESPONSE_LOST, now.isoformat(), row["batch_id"]),
-            )
-    return len(rows)
+            ).rowcount
+            if moved == 1:
+                _halt(conn, row["batch_id"], HALT_RESPONSE_LOST, now, detail="sent_pending at start-up")
+                resolved += 1
+    return resolved
 
 
 def begin_batch(
     conn: sqlite3.Connection, batch_id: str, repo: str, candidate_ids: Iterable[str], now: datetime
 ) -> None:
     """Commit ``sent_pending`` before the request goes out; refuse while a halt is open."""
-    with conn:
+    with _write(conn):
         if open_halt(conn) is not None:
             raise Halted("naysayer calls are halted")
         if conn.execute("SELECT 1 FROM naysayer_batch WHERE state = 'sent_pending'").fetchone():
@@ -263,7 +293,7 @@ def finish_batch(
     conn: sqlite3.Connection, batch_id: str, outcome: CallOutcome, end: EndState, now: datetime
 ) -> None:
     """Resolve ``sent_pending`` and store the outcome -- and the halt, if any -- in one transaction."""
-    with conn:
+    with _write(conn):
         updated = conn.execute(
             "UPDATE naysayer_batch SET state = 'done', outcome = ?, halt_reason = ?, http_status = ?, "
             "lexora_reason = ?, elapsed_s = ?, status_json = ?, finished_at = ? "
@@ -295,7 +325,7 @@ def _halt(conn: sqlite3.Connection, batch_id: str | None, reason: str, now: date
 
 def clear_halt(conn: sqlite3.Connection, by: str, now: datetime) -> bool:
     """A person lifts the open halt. Returns False when none was open."""
-    with conn:
+    with _write(conn):
         return (
             conn.execute(
                 "UPDATE naysayer_halt SET cleared_at = ?, cleared_by = ? WHERE cleared_at IS NULL",
@@ -303,45 +333,3 @@ def clear_halt(conn: sqlite3.Connection, by: str, now: datetime) -> bool:
             ).rowcount
             > 0
         )
-
-
-# ---- /attention -------------------------------------------------------------
-
-
-def halt_episodes(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Every halt as an ``/attention`` episode; ``[]`` on a database without the table."""
-    exists = conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'naysayer_halt'"
-    ).fetchone()
-    if exists is None:
-        return []
-    out = []
-    for row in conn.execute("SELECT * FROM naysayer_halt ORDER BY id"):
-        cleared = row["cleared_at"] is not None
-        out.append(
-            {
-                "reason": ATTENTION_REASON,
-                "episode_id": f"{ATTENTION_REASON}:{row['id']}",
-                "start_run_id": row["id"],
-                "last_positive_run_id": row["id"],
-                "unknown_after": 0,
-                "closed_by_run_id": row["id"] if cleared else None,
-                "closed_at": row["cleared_at"],
-                "halt_reason": row["reason"],
-                "halted_at": row["halted_at"],
-                "batch_id": row["batch_id"],
-            }
-        )
-    return out
-
-
-def merge_halt_episodes(
-    body: dict[str, Any], halts: list[dict[str, Any]], closed_since: datetime | None
-) -> dict[str, Any]:
-    """Add the halt episodes to an ``attention()`` body (open always; closed by ``closed_since``)."""
-    for episode in halts:
-        if episode["closed_by_run_id"] is None:
-            body["episodes"]["open"].append(episode)
-        elif closed_since is None or datetime.fromisoformat(episode["closed_at"]) >= closed_since:
-            body["episodes"]["closed"].append(episode)
-    return body

@@ -18,7 +18,6 @@ from pydantic import BaseModel
 from verimend import __version__
 from verimend.ops.attention import attention, read_runs
 from verimend.ops.status import NoDatabase, open_readonly, read_run
-from verimend.selection.guard import halt_episodes, merge_halt_episodes
 from verimend.settings import Settings, get_settings
 
 
@@ -83,19 +82,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="no run recorded") from None
         try:
             runs = read_runs(conn)
-            halts = halt_episodes(conn)
         finally:
             conn.close()
-        body = attention(
+        return attention(
             runs,
             now=datetime.now(timezone.utc),
             stuck_after_h=settings.status_stuck_after_h,
             stale_after_h=settings.status_stale_after_h,
             closed_since=since,
         )
-        # A naysayer halt is an open episode (T-verimend-simple-llm-patrol msg-1149), so the board
-        # shows it as a card (tests/test_naysayer_guard.py::test_attention_route_carries_open_halt).
-        return merge_halt_episodes(body, halts, since)
 
     return app
 

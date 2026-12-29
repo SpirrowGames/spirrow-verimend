@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
-from verimend.app import create_app
 from verimend.db import connection, migrate
 from verimend.selection import guard
 from verimend.selection.guard import (
@@ -22,12 +21,10 @@ from verimend.selection.guard import (
     classify,
     clear_halt,
     finish_batch,
-    halt_episodes,
     open_halt,
     preflight,
     recover,
 )
-from verimend.settings import Settings
 
 NOW = datetime(2026, 12, 30, 0, 0, tzinfo=timezone.utc)
 
@@ -133,6 +130,13 @@ HOLD_SET = lambda: _status(quota_hold_until="2026-12-30T01:00:00+00:00")  # noqa
         (CallOutcome(5, True, 502, _err("failure_hold")), DISABLED_STATUS, HALTED, "lexora_disabled_after_call"),
         (CallOutcome(5, True, 502, _err(None)), OK_STATUS, HALTED, "unclassified"),
         (CallOutcome(5, True, 502, _err("auth")), OK_STATUS, HALTED, "unclassified"),
+        # unrelated detail: a recognised token outside Lexora's envelope does not count (PR #58 r1 Obj 3)
+        (CallOutcome(5, True, 502, json.dumps({"detail": "unexpected upstream failure (reason=quota)"})),
+         OK_STATUS, HALTED, "unclassified"),
+        (CallOutcome(5, True, 502, json.dumps({"detail": "proxy: " + json.loads(_err("quota"))["detail"]})),
+         OK_STATUS, HALTED, "unclassified"),
+        (CallOutcome(5, True, 502, json.dumps({"detail": "naysayer codex unavailable (reason=quota)"})),
+         OK_STATUS, HALTED, "unclassified"),
         (CallOutcome(5, True, 429, "{}"), _fail, HALTED, "post_status_unreadable"),
         (CallOutcome(5, True, 429, "{}"), NO_HOLD_FIELD, HALTED, "post_status_unreadable"),
         (CallOutcome(5, True, 502, _err("quota")), OK_STATUS, CALL_FAILED, None),
@@ -253,43 +257,96 @@ def test_only_a_person_lifts_a_halt(db: Path) -> None:
         begin_batch(conn, "b2", "o/r", ["c4"], NOW)
 
 
-# --- /attention ---------------------------------------------------------------------------------------
+# --- concurrency (PR #58 round 1, Obj 1 / Obj 2) ------------------------------------------------------
 
 
-def test_halt_episodes_open_then_closed_then_a_new_one(db: Path) -> None:
-    _pending(db, "b1")
+def _locker(db: Path) -> sqlite3.Connection:
+    """A second connection holding SQLite's write lock, as another worker would."""
+    other = sqlite3.connect(db, timeout=0, isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    return other
+
+
+def _no_wait(db: Path) -> sqlite3.Connection:
+    conn = sqlite3.connect(db, timeout=0)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def test_admission_takes_the_write_lock_before_its_checks(db: Path) -> None:
+    other = _locker(db)
+    try:
+        # another worker is mid-admission: this one must not even read its checks yet
+        other.execute(
+            "INSERT INTO naysayer_batch (batch_id, repo, candidate_ids, state, sent_at) "
+            "VALUES ('b1', 'o/r', '[]', 'sent_pending', ?)",
+            (NOW.isoformat(),),
+        )
+        conn = _no_wait(db)
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            begin_batch(conn, "b2", "o/r", ["c4"], NOW)
+        assert not conn.in_transaction
+        other.execute("COMMIT")
+        # once the first commits, the second sees its pending batch and refuses
+        with pytest.raises(Halted):
+            begin_batch(conn, "b2", "o/r", ["c4"], NOW)
+        conn.close()
+    finally:
+        other.close()
     with connection(db) as conn:
-        recover(conn, NOW)
-        (first,) = halt_episodes(conn)
-        assert first["closed_by_run_id"] is None and first["halt_reason"] == "response_lost"
-        clear_halt(conn, "takahito", NOW + timedelta(hours=1))
-    _pending(db, "b2")
+        assert [r["batch_id"] for r in conn.execute("SELECT batch_id FROM naysayer_batch")] == ["b1"]
+
+
+def test_recover_takes_the_write_lock_before_it_reads(db: Path) -> None:
+    _pending(db)
+    other = _locker(db)
+    try:
+        # a finish committing in another connection: recovery waits for it instead of reading stale rows
+        conn = _no_wait(db)
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            recover(conn, NOW)
+        other.execute(
+            "UPDATE naysayer_batch SET state = 'done', outcome = 'ok', finished_at = ? WHERE batch_id = 'b1'",
+            (NOW.isoformat(),),
+        )
+        other.execute("COMMIT")
+        assert recover(conn, NOW) == 0
+        assert open_halt(conn) is None
+        conn.close()
+    finally:
+        other.close()
+
+
+def test_recover_does_not_overwrite_a_finished_batch(db: Path) -> None:
+    _pending(db)
+    outcome = CallOutcome(5, True, 200, "{}")
     with connection(db) as conn:
-        recover(conn, NOW + timedelta(hours=2))
-        closed, reopened = halt_episodes(conn)
-    assert closed["closed_by_run_id"] == closed["start_run_id"] and closed["closed_at"] is not None
-    assert reopened["closed_by_run_id"] is None and reopened["episode_id"] != closed["episode_id"]
+        finish_batch(conn, "b1", outcome, classify(outcome, OK_STATUS), NOW)
+        assert recover(conn, NOW) == 0
+        assert recover(conn, NOW) == 0
+        row = conn.execute("SELECT outcome FROM naysayer_batch").fetchone()
+        halts = conn.execute("SELECT COUNT(*) FROM naysayer_halt").fetchone()[0]
+    assert (row["outcome"], halts) == ("ok", 0)
 
 
-def test_attention_route_carries_open_halt(db: Path) -> None:
+def test_a_pending_batch_is_halted_once_however_often_recover_runs(db: Path) -> None:
+    _pending(db)
+    with connection(db) as conn:
+        assert recover(conn, NOW) == 1
+        assert recover(conn, NOW) == 0
+        assert conn.execute("SELECT COUNT(*) FROM naysayer_halt").fetchone()[0] == 1
+
+
+def test_attention_does_not_carry_halts_yet(db: Path) -> None:
+    """The board reader needs run-shaped episodes; a halt is not published until it reads a halt shape."""
+    from fastapi.testclient import TestClient
+
+    from verimend.app import create_app
+    from verimend.settings import Settings
+
     _pending(db)
     with connection(db) as conn:
         recover(conn, NOW)
     with TestClient(create_app(Settings(db_path=db))) as client:
-        body = client.get("/attention").json()
-    (episode,) = body["episodes"]["open"]
-    assert episode["reason"] == "naysayer_halted" and isinstance(episode["start_run_id"], int)
-    assert episode["halt_reason"] == "response_lost" and episode["halted_at"] == NOW.isoformat()
-    assert body["episodes"]["closed"] == []
-
-
-def test_attention_route_filters_cleared_halts_by_closed_since(db: Path) -> None:
-    _pending(db)
-    with connection(db) as conn:
-        recover(conn, NOW)
-        clear_halt(conn, "takahito", NOW + timedelta(hours=1))
-    with TestClient(create_app(Settings(db_path=db))) as client:
-        later = client.get("/attention", params={"closed_since": "2026-12-31T00:00:00+00:00"}).json()
-        earlier = client.get("/attention", params={"closed_since": "2026-12-29T00:00:00+00:00"}).json()
-    assert later["episodes"] == {"open": [], "closed": []}
-    assert [e["reason"] for e in earlier["episodes"]["closed"]] == ["naysayer_halted"]
+        response = client.get("/attention")
+    assert "naysayer_halted" not in response.text
