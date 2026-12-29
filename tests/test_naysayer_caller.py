@@ -193,3 +193,51 @@ def test_bytes_that_decode_to_no_body_are_cut_at_the_bound() -> None:
 
 def test_the_default_bound_is_the_deadline() -> None:
     assert NaysayerCaller("http://lexora.test")._bound_s == CLIENT_DEADLINE_S == 900
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        pytest.param(b'{"mode":"openai","mode":"codex"}', id="dup_mode"),
+        pytest.param(b"[" * 100_000 + b"]" * 100_000, id="deep"),
+    ],
+)
+def test_read_status_refuses_an_ambiguous_body(raw) -> None:
+    # PR #59 round 2 Obj-2-2: the status body is the backend evidence for legacy answers
+    caller = _caller(lambda request: httpx.Response(200, content=raw))
+    with pytest.raises(ValueError):
+        caller.read_status()
+
+
+def test_an_unencodable_message_raises_and_sends_nothing() -> None:
+    # PR #59 round 2 Obj-2-1: an unpaired surrogate is not a 900 s client_timeout
+    seen = []
+    caller = _caller(lambda request: seen.append(request) or httpx.Response(200))
+    began = time.monotonic()
+    with pytest.raises(UnicodeEncodeError):
+        caller.call([{"role": "user", "content": "\ud800"}])
+    assert seen == [] and time.monotonic() - began < 5
+
+
+def test_a_worker_exception_is_raised_not_turned_into_a_timeout() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise RuntimeError("boom")  # not an httpx.HTTPError, so _post does not catch it
+
+    caller = _caller(handler)
+    began = time.monotonic()
+    with pytest.raises(RuntimeError, match="boom"):
+        caller.call([])
+    assert time.monotonic() - began < 5
+
+
+def test_the_request_body_is_the_json_it_was() -> None:
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.headers["content-type"], json.loads(request.content)))
+        return httpx.Response(200)
+
+    _caller(handler).call([{"role": "user", "content": "正"}])
+    assert seen == [
+        ("application/json", {"model": "naysayer", "messages": [{"role": "user", "content": "正"}], "temperature": 0})
+    ]

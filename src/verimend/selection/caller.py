@@ -25,6 +25,7 @@ the ``client_timeout`` end state is a stored halt, and a halt blocks the next ba
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 from collections.abc import Callable
@@ -63,19 +64,39 @@ class NaysayerCaller:
         self._http = httpx.Client(timeout=httpx.Timeout(CLIENT_DEADLINE_S), transport=transport)
 
     def read_status(self) -> Any:
-        """The parsed status body. Raises on any failure to read it (the caller decides what that means)."""
+        """The parsed status body. Raises on any failure to read it (the caller decides what that means).
+
+        Decoded with :func:`verimend.selection.jsonread.loads`, so a repeated key or too-deep
+        nesting raises ``ValueError`` (PR #59 round 2 Obj-2-2,
+        tests/test_naysayer_caller.py::test_read_status_refuses_an_ambiguous_body).
+        """
         response = self._http.get(self.status_endpoint, timeout=STATUS_TIMEOUT_S)
         response.raise_for_status()
-        return response.json()
+        return jsonread.loads(response.content)
 
     def call(self, messages: list[dict[str, str]]) -> CallOutcome:
-        body = {"model": NAYSAYER_TIER, "messages": messages, "temperature": 0}
+        """Post once and wait at most the bound.
+
+        The request body is encoded here, before the worker starts, so a message that cannot be
+        encoded raises from this call and nothing is sent. Any other exception in the worker is
+        re-raised here too. Only a worker still running at the bound is a ``client_timeout``
+        (PR #59 round 2 Obj-2-1, tests/test_naysayer_caller.py::test_an_unencodable_message_raises_and_sends_nothing,
+        ::test_a_worker_exception_is_raised_not_turned_into_a_timeout).
+        """
+        content = json.dumps(
+            {"model": NAYSAYER_TIER, "messages": messages, "temperature": 0}, ensure_ascii=False
+        ).encode("utf-8")
         start = self._clock()
         abandoned = threading.Event()
         result: list[CallOutcome] = []
+        errors: list[BaseException] = []
 
         def run() -> None:
-            outcome = self._post(body, start, abandoned)
+            try:
+                outcome = self._post(content, start, abandoned)
+            except BaseException as exc:  # handed to the calling thread below
+                errors.append(exc)
+                return
             if not abandoned.is_set():
                 result.append(outcome)
 
@@ -88,15 +109,19 @@ class NaysayerCaller:
             if remaining <= 0:
                 break
             worker.join(remaining)
-        if worker.is_alive() or not result:
+        if worker.is_alive():
             abandoned.set()
             return CallOutcome(max(self._clock() - start, CLIENT_DEADLINE_S), False)
+        if errors:
+            raise errors[0]
         return result[0]
 
-    def _post(self, body: dict[str, Any], start: float, abandoned: threading.Event) -> CallOutcome:
+    def _post(self, content: bytes, start: float, abandoned: threading.Event) -> CallOutcome:
         chunks: list[bytes] = []
         try:
-            with self._http.stream("POST", self.endpoint, json=body) as response:
+            with self._http.stream(
+                "POST", self.endpoint, content=content, headers={"Content-Type": "application/json"}
+            ) as response:
                 for chunk in response.iter_bytes():
                     if abandoned.is_set():
                         return CallOutcome(self._clock() - start, False)
