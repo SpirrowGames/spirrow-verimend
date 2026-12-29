@@ -234,16 +234,20 @@ class Halted(RuntimeError):
 
 @contextmanager
 def _write(conn: sqlite3.Connection) -> Iterator[None]:
-    """One transaction that holds the write lock from its first read to its commit."""
+    """One transaction that holds the write lock from its first read to its commit.
+
+    A failed commit rolls back too, so the connection is never left mid-transaction
+    (tests/test_naysayer_guard.py::test_a_failed_commit_rolls_back_and_leaves_the_connection_usable).
+    """
     if conn.in_transaction:
         raise RuntimeError("the guard needs a connection with no open transaction")
     conn.execute("BEGIN IMMEDIATE")
     try:
         yield
+        conn.commit()
     except BaseException:
         conn.rollback()
         raise
-    conn.commit()
 
 
 def open_halt(conn: sqlite3.Connection) -> sqlite3.Row | None:

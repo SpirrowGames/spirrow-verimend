@@ -349,4 +349,31 @@ def test_attention_does_not_carry_halts_yet(db: Path) -> None:
         recover(conn, NOW)
     with TestClient(create_app(Settings(db_path=db))) as client:
         response = client.get("/attention")
+    assert response.status_code == 200
+    assert response.json()["episodes"] == {"open": [], "closed": []}
     assert "naysayer_halted" not in response.text
+
+
+def test_a_failed_commit_rolls_back_and_leaves_the_connection_usable(db: Path) -> None:
+    _pending(db)
+    with connection(db) as conn:
+        recover(conn, NOW)
+    reader = sqlite3.connect(db, isolation_level=None)
+    try:
+        # rollback-journal mode: a reader's shared lock lets BEGIN IMMEDIATE and the UPDATE
+        # through, but makes COMMIT fail with SQLITE_BUSY
+        assert reader.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal"
+        reader.execute("BEGIN")
+        reader.execute("SELECT COUNT(*) FROM naysayer_halt").fetchone()
+        conn = _no_wait(db)
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            clear_halt(conn, "takahito", NOW)
+        assert not conn.in_transaction
+        reader.execute("COMMIT")
+        assert open_halt(conn) is not None  # the failed clear left nothing behind
+        assert clear_halt(conn, "takahito", NOW) is True  # and the connection is still usable
+        conn.close()
+    finally:
+        reader.close()
+    with connection(db) as conn:
+        assert open_halt(conn) is None
