@@ -57,6 +57,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from verimend.selection import jsonread
+
 #: Lexora's ``caller_budget_s``: slot_wait_s 600 + codex_timeout_s 270 + 30 s margin
 #: (Lexora 57727e2 config/lexora_config.yaml, read in msg-1148). It lowers the risk of
 #: cutting the connection first; it does not guarantee Verimend never does.
@@ -175,7 +177,7 @@ class EndState:
 def lexora_reason(body: str) -> str | None:
     """``<r>`` of Lexora's ``{"detail": "naysayer codex unavailable (reason=<r>); ..."}``."""
     try:
-        parsed = json.loads(body)
+        parsed = jsonread.loads(body)  # repeated keys / deep nesting -> None, never raises
     except (ValueError, TypeError):
         return None
     detail = parsed.get("detail") if isinstance(parsed, dict) else None
