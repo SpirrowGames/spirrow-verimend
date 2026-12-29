@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -274,15 +275,13 @@ def _no_wait(db: Path) -> sqlite3.Connection:
 
 
 def test_admission_takes_the_write_lock_before_its_checks(db: Path) -> None:
-    other = _locker(db)
-    try:
+    with closing(_locker(db)) as other, closing(_no_wait(db)) as conn:
         # another worker is mid-admission: this one must not even read its checks yet
         other.execute(
             "INSERT INTO naysayer_batch (batch_id, repo, candidate_ids, state, sent_at) "
             "VALUES ('b1', 'o/r', '[]', 'sent_pending', ?)",
             (NOW.isoformat(),),
         )
-        conn = _no_wait(db)
         with pytest.raises(sqlite3.OperationalError, match="locked"):
             begin_batch(conn, "b2", "o/r", ["c4"], NOW)
         assert not conn.in_transaction
@@ -290,19 +289,14 @@ def test_admission_takes_the_write_lock_before_its_checks(db: Path) -> None:
         # once the first commits, the second sees its pending batch and refuses
         with pytest.raises(Halted):
             begin_batch(conn, "b2", "o/r", ["c4"], NOW)
-        conn.close()
-    finally:
-        other.close()
     with connection(db) as conn:
         assert [r["batch_id"] for r in conn.execute("SELECT batch_id FROM naysayer_batch")] == ["b1"]
 
 
 def test_recover_takes_the_write_lock_before_it_reads(db: Path) -> None:
     _pending(db)
-    other = _locker(db)
-    try:
+    with closing(_locker(db)) as other, closing(_no_wait(db)) as conn:
         # a finish committing in another connection: recovery waits for it instead of reading stale rows
-        conn = _no_wait(db)
         with pytest.raises(sqlite3.OperationalError, match="locked"):
             recover(conn, NOW)
         other.execute(
@@ -312,9 +306,6 @@ def test_recover_takes_the_write_lock_before_it_reads(db: Path) -> None:
         other.execute("COMMIT")
         assert recover(conn, NOW) == 0
         assert open_halt(conn) is None
-        conn.close()
-    finally:
-        other.close()
 
 
 def test_recover_does_not_overwrite_a_finished_batch(db: Path) -> None:
@@ -358,22 +349,17 @@ def test_a_failed_commit_rolls_back_and_leaves_the_connection_usable(db: Path) -
     _pending(db)
     with connection(db) as conn:
         recover(conn, NOW)
-    reader = sqlite3.connect(db, isolation_level=None)
-    try:
+    with closing(sqlite3.connect(db, isolation_level=None)) as reader, closing(_no_wait(db)) as conn:
         # rollback-journal mode: a reader's shared lock lets BEGIN IMMEDIATE and the UPDATE
         # through, but makes COMMIT fail with SQLITE_BUSY
         assert reader.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal"
         reader.execute("BEGIN")
         reader.execute("SELECT COUNT(*) FROM naysayer_halt").fetchone()
-        conn = _no_wait(db)
         with pytest.raises(sqlite3.OperationalError, match="locked"):
             clear_halt(conn, "takahito", NOW)
         assert not conn.in_transaction
         reader.execute("COMMIT")
         assert open_halt(conn) is not None  # the failed clear left nothing behind
         assert clear_halt(conn, "takahito", NOW) is True  # and the connection is still usable
-        conn.close()
-    finally:
-        reader.close()
     with connection(db) as conn:
         assert open_halt(conn) is None
