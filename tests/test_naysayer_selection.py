@@ -341,3 +341,28 @@ def test_a_batch_cannot_be_changed_after_it_is_built() -> None:
     b.messages[1]["content"] = "tampered"  # a copy; the next read is serialized afresh
     assert b.messages == before and b.candidate("c1").ref == "original"
     assert len(json.loads(b.messages[1]["content"])["candidates"][0]["evidence"]) == 1
+
+
+@pytest.mark.parametrize(
+    "added",
+    [pytest.param(_cand("x"), id="fourth_and_repeated_ref"), pytest.param(_cand("\ud800"), id="unencodable_ref")],
+)
+def test_a_new_id_that_changes_the_callers_list_does_not_reach_the_batch(db: Path, added: Candidate) -> None:
+    candidates = [_cand("x"), _cand("y"), _cand("z")]
+
+    def new_id() -> str:
+        candidates.append(added)
+        return "b"
+
+    b = build_batch(candidates, new_id=new_id)
+    assert b.candidate_ids == ["c1", "c2", "c3"] and [b.candidate(c).ref for c in b.candidate_ids] == ["x", "y", "z"]
+
+    candidates[:] = [_cand("x"), _cand("y"), _cand("z")]
+    fake = FakeCaller(verdict="正")
+    with connection(db) as conn:
+        got = run.select(conn, fake, "o/r", candidates, _now, new_id=new_id)
+        assert got.kind == guard.OK and got.verdicts == {"x": "正", "y": "正", "z": "正"}
+        assert len(json.loads(fake.calls[0][1]["content"])["candidates"]) == 3
+        assert _rows(conn, "SELECT candidate_id, candidate_ref FROM naysayer_verdict ORDER BY id") == [
+            ("c1", "x"), ("c2", "y"), ("c3", "z"),
+        ]

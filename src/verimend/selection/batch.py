@@ -127,13 +127,18 @@ def build_batch(candidates: Sequence[Candidate], *, new_id: Callable[[], str] = 
     unencodable value raises ``UnicodeEncodeError`` before any status read, write or call
     (tests/test_naysayer_selection.py::test_an_unencodable_candidate_raises_before_anything_is_stored).
     """
-    if not 1 <= len(candidates) <= MAX_CANDIDATES:
-        raise ValueError(f"a batch holds 1..{MAX_CANDIDATES} candidates, got {len(candidates)}")
-    refs = [c.ref for c in candidates]
+    # one snapshot, taken before anything else runs; every check below and the batch itself use
+    # only it, so nothing done to the caller's sequence afterwards -- not even by ``new_id`` --
+    # reaches the batch (PR #60 round 2 Obj-2-1,
+    # tests/test_naysayer_selection.py::test_a_new_id_that_changes_the_callers_list_does_not_reach_the_batch)
+    snapshot = tuple(_snapshot(c) for c in candidates)
+    if not 1 <= len(snapshot) <= MAX_CANDIDATES:
+        raise ValueError(f"a batch holds 1..{MAX_CANDIDATES} candidates, got {len(snapshot)}")
+    refs = [c.ref for c in snapshot]
     if len(set(refs)) != len(refs):
         raise ValueError("candidate refs in one batch must be distinct")
     for ref in refs:
         ref.encode("utf-8")
-    batch = Batch(new_id(), tuple((f"c{i}", _snapshot(c)) for i, c in enumerate(candidates, start=1)))
+    batch = Batch(new_id(), tuple((f"c{i}", c) for i, c in enumerate(snapshot, start=1)))
     json.dumps(batch.messages, ensure_ascii=False).encode("utf-8")
     return batch

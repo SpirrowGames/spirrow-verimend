@@ -283,8 +283,11 @@ def admission_refusal(conn: sqlite3.Connection) -> str | None:
     """Why a new batch may not start (an open halt / an unresolved ``sent_pending``), or ``None``.
 
     The one admission predicate: :func:`begin_batch` applies it under the write lock, and the
-    selection entry point reads it early so a refused batch reads no status
-    (tests/test_naysayer_selection.py::test_admission_refuses_while_a_batch_is_pending).
+    selection entry point also reads it early, so a batch refused at that early check reads no
+    status (tests/test_naysayer_selection.py::test_admission_refuses_while_a_batch_is_pending).
+    A ``sent_pending`` committed by another writer after the early check is caught only by the
+    locked check in :func:`begin_batch`; that batch has already read status and returns
+    ``refused`` without sending.
     """
     if open_halt(conn) is not None:
         return "naysayer calls are halted"
