@@ -257,12 +257,19 @@ def _indent(text: str) -> str:
     return "\n".join("    " + line for line in (text.splitlines() or [""]))
 
 
+def _breaks_line(ch: str) -> bool:
+    """Whether ``str.splitlines`` breaks a line at ``ch``. Asking splitlines itself keeps one source
+    for the separator set (``\\n``, ``\\r``, ``\\x85``, ``\\u2028``, ...) instead of a copied list. ``ch``
+    sits between two ordinary characters because splitlines drops a trailing separator: ``"a\\n"``
+    gives one line, ``"a\\nb"`` gives two."""
+    return len(f"a{ch}b".splitlines()) > 1
+
+
 def _one_line(text: str) -> str:
     """Metadata (refs, headings, paths) on one line: every character ``str.splitlines`` breaks on is
     written as its escape, so a file name holding a newline cannot start a ``Thread:`` or ``Gate:``
     line (tests/test_patrol_e.py::test_metadata_cannot_start_a_control_line)."""
-    return "".join(ch.encode("unicode_escape").decode("ascii") if len(f"a{ch}b".splitlines()) > 1 else ch
-                   for ch in text)
+    return "".join(ch.encode("unicode_escape").decode("ascii") if _breaks_line(ch) else ch for ch in text)
 
 
 def build_body(gate_thread: str, commit: str, applied: Sequence[AcceptedItem], unapplied: Sequence[Unapplied]) -> str:
