@@ -146,9 +146,9 @@ def test_two_sections_of_one_document_are_recorded_separately(db: Path) -> None:
     with connection(db) as conn:
         st.check_sections(conn, repo="r", commit="c1", sections=sections,
                           check=lambda d, t: by_text[t], now=_clock())
-        rows = [tuple(r) for r in conn.execute(
+        rows = [(r[0], r[1], r[2], json.loads(r[3])) for r in conn.execute(
             "SELECT doc_path, ordinal, heading_path, examined_paths FROM patrol_section ORDER BY ordinal")]
-    assert rows == [("a.md", 0, "A", '["src/a.py"]'), ("a.md", 1, "A / B", '["src/b.py", "src/c.py"]')]
+    assert rows == [("a.md", 0, "A", ["src/a.py"]), ("a.md", 1, "A / B", ["src/b.py", "src/c.py"])]
 
 
 def test_the_caller_owns_the_transaction(db: Path) -> None:
