@@ -24,13 +24,16 @@ Any other result stops the delivery: no later group is sent (::test_a_failed_fir
 ::test_partial_success_keeps_the_accepted_candidates). An exception from ``select`` propagates;
 what was committed before it stays (::test_an_exception_from_select_keeps_phase_1).
 
-Clearing (PR #64 gate round 1): a 非採用 verdict clears only a candidate of the group it was sent
-with (::test_a_rejection_for_another_group_clears_nothing), and only while the row still holds the
-completion this delivery committed in phase 1, ``(last_commit, last_checked_at)``, so a newer
-delivery's flag on the same section survives an older rejection
-(::test_an_older_rejection_keeps_a_newer_deliverys_flag). A correction whose completion equals the
-one it replaced cannot be told apart, so phase 1 refuses with ``RuntimeError`` and rolls back
-(::test_an_indistinguishable_completion_is_refused).
+Clearing (PR #64 gate rounds 1-2, rev 20 in msg-1291): a 非採用 verdict clears only a candidate of
+the group it was sent with (::test_a_rejection_for_another_group_clears_nothing), and only while the
+section's ``patrol_section_generation`` counter still equals the value phase 1 read back. The writer
+rule in :func:`verimend.patrol.progress.request_recheck` -- every request to check a section again,
+phase 1's flag and :func:`~verimend.patrol.progress.invalidate_document` alike, advances that counter
+in the same transaction -- is what the guarantee rests on, so a newer delivery's flag
+(::test_an_older_rejection_keeps_a_newer_deliverys_flag, ::test_a_reused_clock_reading_cannot_reuse_ownership)
+or an invalidation during selection (::test_an_invalidation_during_selection_keeps_the_flag) survives an
+older rejection. The counter only goes up and is never reset or reused: deleting or recreating a
+counter row or a section row while a selection is outstanding would break this protection.
 
 What is guaranteed (item 7, Einstein advisory after rev 17): a correction whose phase 1 committed
 and that is not judged 非採用 leaves its section flagged, so a later pass checks it again
@@ -56,7 +59,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from verimend.patrol.check import CORRECTION, CheckResult
-from verimend.patrol.progress import SectionKey
+from verimend.patrol.progress import SectionKey, generation_of, request_recheck
 from verimend.patrol.step import Section, check_sections
 from verimend.selection.batch import MAX_CANDIDATES, Candidate, Evidence
 from verimend.selection.guard import OK
@@ -105,31 +108,13 @@ def _phase(conn: sqlite3.Connection) -> Iterator[None]:
         raise
 
 
-def _set_recheck(conn: sqlite3.Connection, repo: str, key: SectionKey, value: int) -> None:
-    conn.execute(
-        "UPDATE patrol_section SET needs_recheck = ? WHERE repo = ? AND doc_path = ? AND ordinal = ?",
-        (value, repo, key.doc_path, key.ordinal),
-    )
-
-
-#: which completion a row holds: ``(last_commit, last_checked_at)``
-Generation = tuple[str, str]
-
-
-def _generation(conn: sqlite3.Connection, repo: str, key: SectionKey) -> Generation | None:
-    row = conn.execute(
-        "SELECT last_commit, last_checked_at FROM patrol_section WHERE repo = ? AND doc_path = ? AND ordinal = ?",
-        (repo, key.doc_path, key.ordinal),
-    ).fetchone()
-    return None if row is None else (row[0], row[1])
-
-
-def _clear_if_same(conn: sqlite3.Connection, repo: str, key: SectionKey, gen: Generation) -> None:
-    """Clear the flag only while the row still holds the completion this delivery committed."""
+def _clear_if_same(conn: sqlite3.Connection, repo: str, key: SectionKey, generation: int) -> None:
+    """Clear the flag only while the section's counter still equals the one phase 1 read back."""
     conn.execute(
         "UPDATE patrol_section SET needs_recheck = 0 WHERE repo = ? AND doc_path = ? AND ordinal = ? "
-        "AND last_commit = ? AND last_checked_at = ?",
-        (repo, key.doc_path, key.ordinal, gen[0], gen[1]),
+        "AND COALESCE((SELECT generation FROM patrol_section_generation g WHERE g.repo = ? "
+        "AND g.doc_path = ? AND g.ordinal = ?), 0) = ?",
+        (repo, key.doc_path, key.ordinal, repo, key.doc_path, key.ordinal, generation),
     )
 
 
@@ -152,19 +137,12 @@ def deliver_sections(
 
     # phase 1: completions and retry flags commit together
     with _phase(conn):
-        before = {s.key: _generation(conn, repo, s.key) for s in sections}
         results = check_sections(conn, repo=repo, commit=commit, sections=sections, check=check, now=now)
-        corrections: list[tuple[Candidate, SectionKey, Generation]] = []
+        corrections: list[tuple[Candidate, SectionKey, int]] = []
         for s, r in zip(sections, results, strict=True):
-            if not (r.valid and r.kind == CORRECTION):
-                continue
-            gen = _generation(conn, repo, s.key)
-            if gen is None or gen == before[s.key]:
-                # the new completion could not be told apart from the one it replaced, so a
-                # rejection meant for the older one could clear this one's flag: refuse it all
-                raise RuntimeError(f"{ref_of(s.key)}: completion not distinguishable from the previous one")
-            _set_recheck(conn, repo, s.key, 1)
-            corrections.append((to_candidate(s, r), s.key, gen))
+            if r.valid and r.kind == CORRECTION:
+                request_recheck(conn, repo, s.key.doc_path, s.key.ordinal)
+                corrections.append((to_candidate(s, r), s.key, generation_of(conn, repo, s.key)))
 
     # phase 2: groups of up to 3, in input order; each verdict applies only to its own group
     accepted: list[Candidate] = []

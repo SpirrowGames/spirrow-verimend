@@ -13,6 +13,7 @@ import pytest
 from verimend.db import connection, migrate
 from verimend.patrol import check as ck
 from verimend.patrol import deliver as dv
+from verimend.patrol import progress as pr
 from verimend.patrol import step as st
 from verimend.patrol.progress import SectionKey
 from verimend.selection import guard, run
@@ -92,6 +93,12 @@ def _flags(db: Path) -> dict[str, int]:
             "SELECT doc_path, ordinal, needs_recheck FROM patrol_section")}
 
 
+def _gens(db: Path) -> dict[str, int]:
+    with connection(db) as conn:
+        return {f"{r[0]}#{r[1]}": r[2] for r in conn.execute(
+            "SELECT doc_path, ordinal, generation FROM patrol_section_generation")}
+
+
 def test_only_valid_corrections_are_sent_and_mapped(db: Path) -> None:
     sel = Selector()
     with connection(db) as conn:
@@ -165,16 +172,80 @@ def test_an_older_rejection_keeps_a_newer_deliverys_flag(db: Path) -> None:
         assert conn.execute("SELECT last_checked_at FROM patrol_section").fetchone()[0].startswith("2026-12-31")
 
 
-def test_an_indistinguishable_completion_is_refused(db: Path) -> None:
+def test_a_reused_clock_reading_cannot_reuse_ownership(db: Path) -> None:
+    later = lambda: T0 + timedelta(days=1)  # noqa: E731
+
+    def select_a(conn, caller, repo, candidates, now) -> SelectionResult:
+        with connection(db) as conn_b:  # B: a later clock; C: A's clock again (the A/B/C sequence)
+            _deliver(conn_b, [_sec("a.md")], Selector([guard.SKIPPED_BUSY]), clock=later)
+            _deliver(conn_b, [_sec("a.md")], Selector([guard.SKIPPED_BUSY]))
+        return SelectionResult(guard.OK, "b", verdicts={c.ref: "非採用" for c in candidates})
+
     with connection(db) as conn:
-        _deliver(conn, [_sec("a.md")], Selector(verdict=lambda r: "非採用"))
-    assert _flags(db) == {"a.md#0": 0}
-    sel = Selector()
-    with connection(db) as conn:  # same commit, same clock reading: the same (last_commit, last_checked_at)
-        with pytest.raises(RuntimeError, match="not distinguishable"):
-            _deliver(conn, [_sec("a.md")], sel)
-        assert not conn.in_transaction
-    assert sel.groups == [] and _flags(db) == {"a.md#0": 0}
+        _deliver(conn, [_sec("a.md")], select_a)
+    assert _flags(db) == {"a.md#0": 1}  # C's correction keeps its retry
+    assert _gens(db) == {"a.md#0": 3}
+
+
+def test_an_invalidation_during_selection_keeps_the_flag(db: Path) -> None:
+    def select_a(conn, caller, repo, candidates, now) -> SelectionResult:
+        with connection(db) as conn_b:
+            assert pr.invalidate_document(conn_b, "r", "a.md") == 1
+            conn_b.commit()
+        return SelectionResult(guard.OK, "b", verdicts={c.ref: "非採用" for c in candidates})
+
+    with connection(db) as conn:
+        _deliver(conn, [_sec("a.md")], select_a)
+    assert _flags(db) == {"a.md#0": 1} and _gens(db) == {"a.md#0": 2}
+
+
+def test_invalidate_advances_the_counter_on_a_flagged_row(db: Path) -> None:
+    with connection(db) as conn:
+        for o in (0, 1):
+            pr.record_completion(conn, "r", SectionKey("m.md", o), "H", "c1", T0, [])
+        assert pr.invalidate_document(conn, "r", "m.md") == 2  # no counter row yet: raised to 1
+        assert pr.invalidate_document(conn, "r", "m.md") == 2  # already flagged: raised again
+        conn.commit()
+    assert _flags(db) == {"m.md#0": 1, "m.md#1": 1} and _gens(db) == {"m.md#0": 2, "m.md#1": 2}
+
+
+def test_a_section_without_a_counter_row_reads_as_zero(db: Path) -> None:
+    with connection(db) as conn:
+        pr.record_completion(conn, "r", SectionKey("m.md", 0), "H", "c1", T0, [])
+        assert pr.generation_of(conn, "r", SectionKey("m.md", 0)) == 0
+
+
+def _fail_on(conn: sqlite3.Connection, table: str, event: str) -> None:
+    conn.execute(f"CREATE TRIGGER fail_{table}_{event} BEFORE {event} ON {table} "
+                 f"WHEN NEW.ordinal = 1 BEGIN SELECT RAISE(ABORT, 'write failed'); END")
+
+
+def _two_sections(conn: sqlite3.Connection) -> None:
+    for o in (0, 1):
+        pr.record_completion(conn, "r", SectionKey("m.md", o), "H", "c1", T0, [])
+    conn.commit()
+
+
+def test_a_failed_counter_write_changes_nothing(db: Path) -> None:
+    with connection(db) as conn:
+        _two_sections(conn)
+        _fail_on(conn, "patrol_section_generation", "INSERT")
+        conn.commit()
+        with pytest.raises(sqlite3.IntegrityError, match="write failed"):
+            pr.invalidate_document(conn, "r", "m.md")
+        conn.commit()  # even a caller that commits after the failure persists nothing
+    assert _flags(db) == {"m.md#0": 0, "m.md#1": 0} and _gens(db) == {}
+
+
+def test_a_failed_flag_write_leaves_only_raised_counters(db: Path) -> None:
+    with connection(db) as conn:
+        _two_sections(conn)
+        _fail_on(conn, "patrol_section", "UPDATE")
+        conn.commit()
+        with pytest.raises(sqlite3.IntegrityError, match="write failed"):
+            pr.invalidate_document(conn, "r", "m.md")
+        conn.commit()  # the conservative partial state: counters up, no flag without its counter
+    assert _flags(db) == {"m.md#0": 0, "m.md#1": 0} and _gens(db) == {"m.md#0": 1, "m.md#1": 1}
 
 
 def test_partial_success_keeps_the_accepted_candidates(db: Path) -> None:
