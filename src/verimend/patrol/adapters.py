@@ -15,8 +15,10 @@ outside the workspace (tests/test_patrol_f.py::test_symlinks_and_bad_paths_are_r
 - then ``git --literal-pathspecs ls-tree -z`` at the checked commit must return exactly one entry whose
   whole path equals the requested one and whose mode is ``100644`` or ``100755``. A symlink is
   ``120000``, a directory is a tree, a path under a symlinked directory has no entry; all are refused.
-  The blob is read by the object id that entry returned
-  (::test_a_pathspec_metacharacter_name_is_read_literally);
+  The blob is then read by the object id the adapter's private index holds at that exact path, which
+  is the checked commit's entry until a write replaces it; the index is the only record of staged
+  content (::test_a_pathspec_metacharacter_name_is_read_literally,
+  ::test_the_same_instance_can_be_prepared_again);
 - a write stores the new blob with ``hash-object -w --stdin`` and records it, with the original mode,
   in an index of the adapter's own (``GIT_INDEX_FILE``) initialised by ``read-tree <commit>``.
   ``write-tree`` and ``commit-tree -p <commit>`` build the commit, so every unchanged entry survives
@@ -51,6 +53,7 @@ TIMEOUT_S = 120
 _REGULAR = ("100644", "100755")
 _SHA = re.compile(r"\A(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 _REPO = re.compile(r"\A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+_PR_URL = re.compile(r"\Ahttps://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pull/([1-9][0-9]*)\Z")
 _LIST_FIELDS = "baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,url"
 
 Runner = Callable[..., "subprocess.CompletedProcess[bytes]"]
@@ -102,7 +105,6 @@ class GitWorkspace:
         self._dir: str | None = None
         self._url: str | None = None
         self._commit: str | None = None
-        self._written: dict[str, str] = {}
 
     # -- plumbing ------------------------------------------------------------------------------
     def _git(self, *args: str, input: bytes | None = None, ok: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[bytes]:
@@ -162,32 +164,46 @@ class GitWorkspace:
         rc = self._git("merge-base", "--is-ancestor", commit, f"refs/remotes/{ref}", ok=(0, 1)).returncode
         return rc == 0
 
+    def _staged(self, path: str) -> str:
+        """The blob id the private index holds at exactly ``path``: the one source of staged content."""
+        out = self._git("ls-files", "-z", "--stage", "--", path).stdout
+        found = []
+        for e in (e for e in out.split(b"\0") if e):
+            meta, _, name = e.partition(b"\t")
+            if name == path.encode("utf-8"):
+                found.append(meta.decode("ascii").split(" ")[1])
+        if len(found) != 1:
+            raise AdapterError(f"not one index entry at {path!r}")
+        return found[0]
+
     def read(self, path: str) -> str:
-        _mode, oid = self._entry(path)
-        oid = self._written.get(path, oid)
-        return self._git("cat-file", "blob", oid).stdout.decode("utf-8")
+        self._entry(path)
+        return self._git("cat-file", "blob", self._staged(path)).stdout.decode("utf-8")
 
     def write(self, path: str, text: str) -> None:
         mode, _oid = self._entry(path)
         oid = self._git("hash-object", "-w", "--stdin", input=text.encode("utf-8")).stdout.decode("ascii").strip()
         self._git("update-index", "--cacheinfo", f"{mode},{oid},{path}")
-        self._written[path] = oid
 
     def commit_and_push(self, branch: str, message: str) -> str:
         parent = self._require_commit()
-        if not self._written:
-            raise AdapterError("nothing written")
         self._git("check-ref-format", f"refs/heads/{branch}")
         tree = self._git("write-tree").stdout.decode("ascii").strip()
+        if tree == self._git("rev-parse", f"{parent}^{{tree}}").stdout.decode("ascii").strip():
+            raise AdapterError("nothing written")
         new = self._git("commit-tree", tree, "-p", parent, "-F", "-", input=message.encode("utf-8")).stdout
         new_sha = new.decode("ascii").strip()
         self._git("push", "-q", "--", self._url or "", f"{new_sha}:refs/heads/{branch}")
         return new_sha
 
     def cleanup(self) -> None:
+        # Everything prepare() set is dropped, so the same instance can prepare again from nothing
+        # (tests/test_patrol_f.py::test_the_same_instance_can_be_prepared_again).
         if self._dir is not None:
             _rmtree(self._dir)
-            self._dir = None
+        self._dir = None
+        self._url = None
+        self._commit = None
 
 
 def _check_record(p: Any) -> Mapping[str, Any]:
@@ -235,6 +251,9 @@ class GhCli:
                        "--title", title, "--body-file", "-", input=body.encode("utf-8"))
         lines = out.decode("utf-8").strip().splitlines()
         url = lines[-1].strip() if lines else ""
-        if not url.startswith("https://"):
-            raise AdapterError("gh pr create printed no URL")
+        # Only a PR URL of the requested repository counts; anything else raises, and publish then
+        # falls back to reconciliation (tests/test_patrol_f.py::test_create_refuses_a_url_that_is_not_this_repos_pr).
+        m = _PR_URL.match(url)
+        if m is None or m.group(1).casefold() != repo.casefold():
+            raise AdapterError("gh pr create printed no PR URL of this repository")
         return url

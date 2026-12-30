@@ -6,6 +6,7 @@ only through a stand-in runner (an autouse guard fails any test that starts the 
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import subprocess
@@ -156,6 +157,30 @@ def test_the_commit_keeps_every_other_entry_and_its_parent(world):
     assert _g(world.remote, "cat-file", "blob", f"{sha}:docs/a.md") == "beta line"
 
 
+def test_the_same_instance_can_be_prepared_again(world):
+    ws = world.ws
+    ws.prepare(REPO, world.a)
+    ws.write("docs/a.md", "beta\n")
+    ws.cleanup()
+    ws.prepare(REPO, world.b)
+    # nothing of the first workspace survives: the read is the new snapshot, and with no write here
+    # the commit is refused
+    assert ws.read("docs/a.md") == "newer\n"
+    with pytest.raises(ad.AdapterError, match="nothing written"):
+        ws.commit_and_push("verimend/patrol-reuse", "m")
+    ws.write("docs/a.md", "gamma\n")
+    assert ws.read("docs/a.md") == "gamma\n"
+    sha = ws.commit_and_push("verimend/patrol-reuse", "m")
+    assert _g(world.remote, "rev-parse", f"{sha}^") == world.b
+
+
+def test_a_commit_with_nothing_written_is_refused(world):
+    world.ws.prepare(REPO, world.a)
+    world.ws.write("docs/a.md", "alpha line\n")  # the same content: the tree does not change
+    with pytest.raises(ad.AdapterError, match="nothing written"):
+        world.ws.commit_and_push("verimend/patrol-none", "m")
+
+
 def test_a_refused_push_raises_and_nothing_is_forced(world):
     _g(world.remote, "update-ref", "refs/heads/verimend/patrol-taken", world.u)
     world.ws.prepare(REPO, world.a)
@@ -262,7 +287,23 @@ def test_create_sends_the_body_on_stdin():
     assert body not in " ".join(argv)
 
 
-@pytest.mark.parametrize("base,out,rc", [("main", b"https://x", 0), ("develop", b"", 0), ("develop", b"https://x", 1)])
+@pytest.mark.parametrize("out", [b"https://example.org/help\n", b"https://github.com/another/repo/pull/7\n",
+                                 b"https://github.com/o/r/pull/0\n", b"https://github.com/o/r/pull/x\n",
+                                 b"https://github.com/o/r/issues/7\n", b"https://github.com/o/r/pull/7/files\n",
+                                 b"https://github.com/o/rr/pull/7\n", b"http://github.com/o/r/pull/7\n"])
+def test_create_refuses_a_url_that_is_not_this_repos_pr(out):
+    with pytest.raises(ad.AdapterError):
+        ad.GhCli(runner=Runner(out)).create(REPO, "develop", "verimend/patrol-x", "t", "b")
+
+
+def test_create_accepts_this_repos_pr_in_any_case():
+    out = b"Creating pull request...\nhttps://github.com/O/R/pull/12\n"
+    assert ad.GhCli(runner=Runner(out)).create(REPO, "develop", "verimend/patrol-x", "t", "b") == \
+        "https://github.com/O/R/pull/12"
+
+
+@pytest.mark.parametrize("base,out,rc", [("main", b"https://github.com/o/r/pull/1", 0), ("develop", b"", 0),
+                                         ("develop", b"https://github.com/o/r/pull/1", 1)])
 def test_create_refuses_or_raises(base, out, rc):
     with pytest.raises(ad.AdapterError):
         ad.GhCli(runner=Runner(out, rc)).create(REPO, base, "verimend/patrol-x", "t", "b")
@@ -279,8 +320,30 @@ def test_only_pr_list_and_create_are_ever_run():
         assert not {"--force", "merge", "api"} & set(argv)
 
 
+_FORBIDDEN = ("verimend.mender", "verimend.decide", "verimend.collector", "verimend.selection")
+
+
+def _imported(source: str) -> set[str]:
+    """Every module an ``import`` / ``from ... import`` names anywhere in ``source``, nested ones included."""
+    names: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module)
+            names.update(f"{node.module}.{a.name}" for a in node.names)
+    return names
+
+
+def _hits(source: str) -> set[str]:
+    return {n for n in _imported(source) for mod in _FORBIDDEN if n == mod or n.startswith(mod + ".")}
+
+
+@pytest.mark.parametrize("src", ["from verimend import mender\n", "def f():\n    import verimend.decide.stage\n",
+                                 "from verimend.collector.facts import x\n"])
+def test_the_import_guard_catches_every_form(src):
+    assert _hits(src)
+
+
 def test_the_adapters_import_nothing_from_the_claim_pipeline():
-    imports = [ln for ln in Path(ad.__file__).read_text(encoding="utf-8").splitlines()
-               if ln.startswith(("import ", "from "))]
-    for mod in ("verimend.mender", "verimend.decide", "verimend.collector", "verimend.selection"):
-        assert not any(mod in ln for ln in imports)
+    assert _hits(Path(ad.__file__).read_text(encoding="utf-8")) == set()
