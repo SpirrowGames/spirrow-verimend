@@ -171,10 +171,12 @@ def search(
     """Literal-substring search over the evidence files only, capped at ``max_chars``.
 
     Named paths come first, truncated to the remaining budget; once the budget is spent no further
-    file is read and no empty excerpt is added. Term hits in one file are merged into
-    non-overlapping windows of ``CONTEXT_LINES`` either side; a window that does not fit is skipped
-    and the search goes on with smaller ones
-    (tests/test_patrol_b.py::test_search_is_literal_and_capped).
+    file is read and no empty excerpt is added (tests/test_patrol_b.py::test_search_is_literal_and_capped).
+    Term hits in one file are merged into non-overlapping windows of ``CONTEXT_LINES`` either side;
+    a merged window that does not fit falls back to its hits' own windows, and any window that still
+    does not fit is skipped while the search goes on
+    (tests/test_patrol_b.py::test_search_merges_overlapping_windows_and_skips_oversized_ones,
+    tests/test_patrol_b.py::test_dense_matches_keep_a_fitting_window).
     """
     allowed = set(evidence)
     out: list[Excerpt] = []
@@ -196,19 +198,30 @@ def search(
         if not text:
             continue
         lines = text.split("\n")
-        windows: list[list[int]] = []
+        groups: list[list[int]] = []  # hit line indices whose context windows overlap
         for i, line in enumerate(lines):
             if any(t in line for t in lookup.terms):
-                lo, hi = max(0, i - CONTEXT_LINES), min(len(lines), i + CONTEXT_LINES + 1)
-                if windows and lo <= windows[-1][1]:
-                    windows[-1][1] = hi
+                if groups and i - CONTEXT_LINES <= groups[-1][-1] + CONTEXT_LINES + 1:
+                    groups[-1].append(i)
                 else:
-                    windows.append([lo, hi])
-        for lo, hi in windows:
+                    groups.append([i])
+        for hits in groups:
+            lo, hi = max(0, hits[0] - CONTEXT_LINES), min(len(lines), hits[-1] + CONTEXT_LINES + 1)
             chunk = "\n".join(lines[lo:hi])
-            if chunk and used + len(chunk) <= max_chars:
-                out.append(Excerpt(path, lo + 1, chunk))
-                used += len(chunk)
+            if used + len(chunk) <= max_chars:
+                if chunk.strip():
+                    out.append(Excerpt(path, lo + 1, chunk))
+                    used += len(chunk)
+                continue
+            # the merged window does not fit: fall back to its hits' own windows, without overlap
+            covered = 0
+            for i in hits:
+                lo, hi = max(0, i - CONTEXT_LINES, covered), min(len(lines), i + CONTEXT_LINES + 1)
+                chunk = "\n".join(lines[lo:hi])
+                if lo < hi and chunk.strip() and used + len(chunk) <= max_chars:
+                    out.append(Excerpt(path, lo + 1, chunk))
+                    used += len(chunk)
+                    covered = hi
     return out
 
 
@@ -307,8 +320,9 @@ def check_section(
     except Exception:  # noqa: BLE001
         return CheckResult(False, invalid_reason="heavy_call_failed", examined_paths=examined)
     result = parse_comparison(answer, evidence, read)
-    if result.valid and result.kind == NO_DIFFERENCE and not excerpts:
-        # nothing was compared, so "no difference" certifies nothing; list_only stays valid
+    if result.valid and result.kind == NO_DIFFERENCE and not any(e.text.strip() for e in excerpts):
+        # no non-blank code was compared, so "no difference" certifies nothing; list_only stays valid
+        # (tests/test_patrol_b.py::test_invalid_answers_never_look_like_a_valid_empty_result)
         result = CheckResult(False, invalid_reason="no_difference_without_evidence")
     return CheckResult(
         result.valid, result.kind, result.corrected_text, result.quotes, result.list_reason,

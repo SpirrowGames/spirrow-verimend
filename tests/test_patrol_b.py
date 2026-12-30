@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -60,6 +62,16 @@ def run(answers: dict[str, str], log: list[str] | None = None, metrics: list[str
         lexora=FakeLexora(log, answers), read_metrics=read_metrics, sleep=lambda s: log.append("sleep"),
         files=FILES, read=read, doc_path="README.md", section_text=CONTENT["README.md"],
     )
+
+
+@pytest.fixture(autouse=True)
+def _default_int_digit_limit() -> object:
+    # pin the integer-string limit so the oversized-integer cases decode-fail regardless of
+    # PYTHONINTMAXSTRDIGITS in the environment
+    old = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(4300)
+    yield
+    sys.set_int_max_str_digits(old)
 
 
 LOOKUP = json.dumps({"paths": ["src/cli.py"], "identifiers": [], "terms": ["--legacy"]})
@@ -143,6 +155,26 @@ def test_search_merges_overlapping_windows_and_skips_oversized_ones() -> None:
     got = ck.search(ck.Lookup((), ("hit",)), ["a.py", "b.py", "c.py"], files.get, max_chars=200)
     assert [(e.path, e.start_line) for e in got] == [("a.py", 1), ("c.py", 1)]
     assert got[0].text == files["a.py"]  # one merged window, not seven overlapping ones
+
+
+def test_dense_matches_keep_a_fitting_window() -> None:
+    files = {"a.py": "\n".join(["hit"] * 10)}
+    got = ck.search(ck.Lookup((), ("hit",)), ["a.py"], files.get, max_chars=20)
+    assert got and got[0] == ck.Excerpt("a.py", 1, "hit\nhit\nhit\nhit")  # the first hit's own window
+    assert sum(len(e.text) for e in got) <= 20
+
+
+@pytest.mark.parametrize("blank", [" \n\t", " " * (ck.MAX_EXCERPT_CHARS + 10) + "def main(): pass"],
+                         ids=["whitespace_file", "whitespace_prefix_fills_budget"])
+def test_no_difference_over_blank_excerpts_is_invalid(blank: str) -> None:
+    files = {"README.md": "# x\n", "src/blank.py": blank}
+    got = ck.check_section(
+        lexora=FakeLexora([], {"light": json.dumps({"paths": ["src/blank.py"]}),
+                               "heavy": json.dumps({"kind": "no_difference"})}),
+        read_metrics=_metrics, sleep=lambda s: None, files=list(files), read=files.get,
+        doc_path="README.md", section_text="# x\n",
+    )
+    assert (got.valid, got.invalid_reason) == (False, "no_difference_without_evidence")
 
 
 # ---- calls and admission ----------------------------------------------------------
@@ -255,6 +287,12 @@ def test_selection_is_not_touched(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(sel, "run_selection_batch", forbidden)
     monkeypatch.setattr(sel, "select", forbidden)
-    monkeypatch.setattr(sqlite3, "connect", forbidden)  # nothing is written anywhere
+    monkeypatch.setattr(sqlite3, "connect", forbidden)  # no SQLite connection is opened
+    # a fresh copy of patrol, bound after the patches, so a module-level import is caught too
+    spec = importlib.util.find_spec("verimend.patrol.check")
+    assert spec is not None and spec.loader is not None
+    fresh = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fresh)
+    monkeypatch.setattr(ck, "check_section", fresh.check_section)
     answer = {"kind": "correction", "corrected_text": "x", "quotes": [{"path": "src/cli.py", "text": "--modern"}]}
     assert run({"light": LOOKUP, "heavy": json.dumps(answer)}).valid
