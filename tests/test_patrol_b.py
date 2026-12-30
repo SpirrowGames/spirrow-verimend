@@ -64,7 +64,7 @@ def run(answers: dict[str, str], log: list[str] | None = None, metrics: list[str
     )
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def _default_int_digit_limit() -> object:
     # pin the integer-string limit so the oversized-integer cases decode-fail regardless of
     # PYTHONINTMAXSTRDIGITS in the environment
@@ -238,6 +238,7 @@ def test_wait_runs_before_each_call_and_a_bad_lookup_stops_before_heavy() -> Non
                      "quote_not_found", id="fabricated_quote_in_a_real_file"),
     ],
 )
+@pytest.mark.usefixtures("_default_int_digit_limit")
 def test_invalid_answers_never_look_like_a_valid_empty_result(answers: dict[str, str], reason: str) -> None:
     log: list[str] = []
     got = run(answers, log)
