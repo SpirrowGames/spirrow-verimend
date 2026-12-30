@@ -81,9 +81,9 @@ class Selector:
         return SelectionResult(guard.OK, "b", verdicts=verdicts)
 
 
-def _deliver(conn, sections, select, check=None, caller=None) -> dv.Delivery:
+def _deliver(conn, sections, select, check=None, caller=None, clock=None) -> dv.Delivery:
     return dv.deliver_sections(conn, repo="r", commit="c1", sections=sections, check=check or _check(),
-                               select=select, caller=caller, now=_clock())
+                               select=select, caller=caller, now=clock or _clock())
 
 
 def _flags(db: Path) -> dict[str, int]:
@@ -131,6 +131,50 @@ def test_ok_clears_rejected_keeps_accepted_and_missing(db: Path) -> None:
         got = _deliver(conn, [_sec("a.md"), _sec("b.md"), _sec("c.md")], sel)
     assert [c.ref for c in got.accepted] == ["a.md#0"]
     assert _flags(db) == {"a.md#0": 1, "b.md#0": 0, "c.md#0": 1}
+
+
+def test_a_rejection_for_another_group_clears_nothing(db: Path) -> None:
+    calls: list[int] = []
+
+    def select(conn, caller, repo, candidates, now) -> SelectionResult:
+        calls.append(len(candidates))
+        if len(calls) == 1:  # an ok round that also names d.md, which is in the next group
+            return SelectionResult(guard.OK, "b", verdicts={"a.md#0": "正", "d.md#0": "非採用"})
+        return SelectionResult(guard.SKIPPED_BUSY, "b")
+
+    with connection(db) as conn:
+        got = _deliver(conn, [_sec(d) for d in ("a.md", "b.md", "c.md", "d.md")], select)
+    assert calls == [3, 1] and got.stopped is not None and got.stopped.kind == guard.SKIPPED_BUSY
+    assert _flags(db) == {"a.md#0": 1, "b.md#0": 1, "c.md#0": 1, "d.md#0": 1}
+
+
+def test_an_older_rejection_keeps_a_newer_deliverys_flag(db: Path) -> None:
+    later = lambda: T0 + timedelta(days=1)  # noqa: E731 - delivery B checks after A committed
+
+    def select_a(conn, caller, repo, candidates, now) -> SelectionResult:
+        with connection(db) as conn_b:  # while A is selecting, B checks the same section and stops busy
+            got_b = _deliver(conn_b, [_sec("a.md")], Selector([guard.SKIPPED_BUSY]), clock=later)
+            assert got_b.stopped is not None and got_b.stopped.kind == guard.SKIPPED_BUSY
+        return SelectionResult(guard.OK, "b", verdicts={c.ref: "非採用" for c in candidates})
+
+    with connection(db) as conn:
+        got = _deliver(conn, [_sec("a.md")], select_a)
+    assert got.stopped is None and got.accepted == ()
+    assert _flags(db) == {"a.md#0": 1}  # B's correction keeps its retry
+    with connection(db) as conn:
+        assert conn.execute("SELECT last_checked_at FROM patrol_section").fetchone()[0].startswith("2026-12-31")
+
+
+def test_an_indistinguishable_completion_is_refused(db: Path) -> None:
+    with connection(db) as conn:
+        _deliver(conn, [_sec("a.md")], Selector(verdict=lambda r: "非採用"))
+    assert _flags(db) == {"a.md#0": 0}
+    sel = Selector()
+    with connection(db) as conn:  # same commit, same clock reading: the same (last_commit, last_checked_at)
+        with pytest.raises(RuntimeError, match="not distinguishable"):
+            _deliver(conn, [_sec("a.md")], sel)
+        assert not conn.in_transaction
+    assert sel.groups == [] and _flags(db) == {"a.md#0": 0}
 
 
 def test_partial_success_keeps_the_accepted_candidates(db: Path) -> None:

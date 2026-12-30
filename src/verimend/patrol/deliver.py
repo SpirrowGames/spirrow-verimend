@@ -24,6 +24,14 @@ Any other result stops the delivery: no later group is sent (::test_a_failed_fir
 ::test_partial_success_keeps_the_accepted_candidates). An exception from ``select`` propagates;
 what was committed before it stays (::test_an_exception_from_select_keeps_phase_1).
 
+Clearing (PR #64 gate round 1): a 非採用 verdict clears only a candidate of the group it was sent
+with (::test_a_rejection_for_another_group_clears_nothing), and only while the row still holds the
+completion this delivery committed in phase 1, ``(last_commit, last_checked_at)``, so a newer
+delivery's flag on the same section survives an older rejection
+(::test_an_older_rejection_keeps_a_newer_deliverys_flag). A correction whose completion equals the
+one it replaced cannot be told apart, so phase 1 refuses with ``RuntimeError`` and rolls back
+(::test_an_indistinguishable_completion_is_refused).
+
 What is guaranteed (item 7, Einstein advisory after rev 17): a correction whose phase 1 committed
 and that is not judged 非採用 leaves its section flagged, so a later pass checks it again
 (::test_partial_success_keeps_the_accepted_candidates, ::test_the_real_entry_point_is_disabled_and_keeps_the_flags).
@@ -104,6 +112,27 @@ def _set_recheck(conn: sqlite3.Connection, repo: str, key: SectionKey, value: in
     )
 
 
+#: which completion a row holds: ``(last_commit, last_checked_at)``
+Generation = tuple[str, str]
+
+
+def _generation(conn: sqlite3.Connection, repo: str, key: SectionKey) -> Generation | None:
+    row = conn.execute(
+        "SELECT last_commit, last_checked_at FROM patrol_section WHERE repo = ? AND doc_path = ? AND ordinal = ?",
+        (repo, key.doc_path, key.ordinal),
+    ).fetchone()
+    return None if row is None else (row[0], row[1])
+
+
+def _clear_if_same(conn: sqlite3.Connection, repo: str, key: SectionKey, gen: Generation) -> None:
+    """Clear the flag only while the row still holds the completion this delivery committed."""
+    conn.execute(
+        "UPDATE patrol_section SET needs_recheck = 0 WHERE repo = ? AND doc_path = ? AND ordinal = ? "
+        "AND last_commit = ? AND last_checked_at = ?",
+        (repo, key.doc_path, key.ordinal, gen[0], gen[1]),
+    )
+
+
 def deliver_sections(
     conn: sqlite3.Connection,
     *,
@@ -123,27 +152,32 @@ def deliver_sections(
 
     # phase 1: completions and retry flags commit together
     with _phase(conn):
+        before = {s.key: _generation(conn, repo, s.key) for s in sections}
         results = check_sections(conn, repo=repo, commit=commit, sections=sections, check=check, now=now)
-        corrections = [
-            (s, r) for s, r in zip(sections, results, strict=True) if r.valid and r.kind == CORRECTION
-        ]
-        for s, _ in corrections:
+        corrections: list[tuple[Candidate, SectionKey, Generation]] = []
+        for s, r in zip(sections, results, strict=True):
+            if not (r.valid and r.kind == CORRECTION):
+                continue
+            gen = _generation(conn, repo, s.key)
+            if gen is None or gen == before[s.key]:
+                # the new completion could not be told apart from the one it replaced, so a
+                # rejection meant for the older one could clear this one's flag: refuse it all
+                raise RuntimeError(f"{ref_of(s.key)}: completion not distinguishable from the previous one")
             _set_recheck(conn, repo, s.key, 1)
+            corrections.append((to_candidate(s, r), s.key, gen))
 
-    # phase 2: groups of up to 3, in input order
-    candidates = [to_candidate(s, r) for s, r in corrections]
-    keys_by_ref = {ref_of(s.key): s.key for s, _ in corrections}
+    # phase 2: groups of up to 3, in input order; each verdict applies only to its own group
     accepted: list[Candidate] = []
     attempted = 0
-    for start in range(0, len(candidates), MAX_CANDIDATES):
-        group = candidates[start:start + MAX_CANDIDATES]
+    for start in range(0, len(corrections), MAX_CANDIDATES):
+        group = corrections[start:start + MAX_CANDIDATES]
         attempted += 1
-        got = select(conn, caller, repo, group, now)
+        got = select(conn, caller, repo, [c for c, _, _ in group], now)
         if got.kind != OK:
             return Delivery(tuple(accepted), got, attempted)
         with _phase(conn):
-            for ref, verdict in got.verdicts.items():
-                if verdict == REJECT and ref in keys_by_ref:
-                    _set_recheck(conn, repo, keys_by_ref[ref], 0)
-        accepted.extend(c for c in group if got.verdicts.get(c.ref) == ACCEPT)
+            for c, key, gen in group:
+                if got.verdicts.get(c.ref) == REJECT:
+                    _clear_if_same(conn, repo, key, gen)
+        accepted.extend(c for c, _, _ in group if got.verdicts.get(c.ref) == ACCEPT)
     return Delivery(tuple(accepted), None, attempted)
