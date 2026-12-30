@@ -108,6 +108,14 @@ class Target(BaseModel):
         min_length=1,
         description="Branch the mender's pull requests target. Omitted means the repository's default branch.",
     )
+    gate_thread: str | None = Field(
+        default=None,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+        description=(
+            "MindWire thread whose PR gate a patrol PR names in its body (`Thread:` line). Omitted means the "
+            "patrol publishes nothing for this repository (verimend.patrol.publish)."
+        ),
+    )
 
     @field_validator("doc_globs", "exclude_globs")
     @classmethod

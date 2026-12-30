@@ -107,7 +107,7 @@ def test_only_valid_corrections_are_sent_and_mapped(db: Path) -> None:
                                      (Evidence("src/a.md.py", "code a.md"),))]]
     assert isinstance(sel.groups[0][0].evidence, tuple)
     assert all(type(e) is Evidence for e in sel.groups[0][0].evidence)
-    assert got == dv.Delivery(tuple(sel.groups[0]), None, 1)
+    assert got.accepted == tuple(sel.groups[0]) and got.stopped is None and got.groups_attempted == 1
     # list_only and no_difference are completed and not flagged; the correction is flagged
     assert _flags(db) == {"same.md#0": 0, "a.md#0": 1, "list.md#0": 0}
 
@@ -312,7 +312,7 @@ def test_an_open_transaction_on_entry_is_refused(db: Path) -> None:
 def test_nothing_to_send_calls_no_select(db: Path, docs: list[str]) -> None:
     sel = Selector()
     with connection(db) as conn:
-        assert _deliver(conn, [_sec(d) for d in docs], sel) == dv.Delivery((), None, 0)
+        assert _deliver(conn, [_sec(d) for d in docs], sel) == dv.Delivery("r", "c1", (), None, 0)
     assert sel.groups == []
 
 
@@ -357,3 +357,19 @@ def test_the_real_entry_point_is_disabled_and_keeps_the_flags(db: Path) -> None:
         got = _deliver(conn, [_sec("a.md"), _sec("b.md")], run.run_selection_batch, caller=caller)
     assert got.stopped is not None and got.stopped.kind == run.DISABLED and got.accepted == ()
     assert caller.calls == 0 and _flags(db) == {"a.md#0": 1, "b.md#0": 1}
+
+
+def test_accepted_items_carry_the_phase_1_generation(db: Path) -> None:
+    """PR E item 1: each accepted correction keeps the counter phase 1 read back, not a later one."""
+    def select(conn, caller, repo, candidates, now) -> SelectionResult:
+        with connection(db) as other:
+            pr.invalidate_document(other, "r", "a.md")  # a newer recheck request during selection
+            other.commit()
+        return SelectionResult(guard.OK, "b", verdicts={c.ref: "正" for c in candidates})
+
+    with connection(db) as conn:
+        got = _deliver(conn, [_sec("a.md"), _sec("b.md")], select)
+    assert (got.repo, got.commit) == ("r", "c1")
+    assert [(i.key, i.generation) for i in got.accepted_items] == [(SectionKey("a.md", 0), 1), (SectionKey("b.md", 0), 1)]
+    assert got.accepted == tuple(i.candidate for i in got.accepted_items)
+    assert _gens(db)["a.md#0"] == 2

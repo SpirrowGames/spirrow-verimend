@@ -46,8 +46,9 @@ cannot be rebuilt from them. A later check is a new LLM call and may give anothe
 ``no_difference``.
 
 Repeat selection is allowed: a section judged 正 stays flagged, so a later pass may check it and send
-it again; no per-candidate submission guard exists. The PR-opening step (not this PR) clears that flag
-and has to handle repeats together with msg-1038's one open PR per repository.
+it again; no per-candidate submission guard exists. :mod:`verimend.patrol.publish` (PR E) clears that
+flag once a PR holding the correction is confirmed, with the counter value phase 1 read back, which
+:attr:`Delivery.accepted_items` carries out of this module (::test_accepted_items_carry_the_phase_1_generation).
 """
 
 from __future__ import annotations
@@ -72,13 +73,30 @@ Selector = Callable[
 
 
 @dataclass(frozen=True)
+class AcceptedItem:
+    """A correction judged 正, with the counter value phase 1 read back for its section (never re-read)."""
+
+    candidate: Candidate
+    key: SectionKey
+    generation: int
+
+
+@dataclass(frozen=True)
 class Delivery:
-    #: candidates judged 正, across every group sent before the delivery stopped
-    accepted: tuple[Candidate, ...]
+    #: the repository and pinned commit the sections were checked at
+    repo: str
+    commit: str
+    #: corrections judged 正, across every group sent before the delivery stopped
+    accepted_items: tuple[AcceptedItem, ...]
     #: the non-``ok`` result the delivery stopped on, or ``None``
     stopped: SelectionResult | None
     #: how many times ``select`` was called, the stopping call included
     groups_attempted: int
+
+    @property
+    def accepted(self) -> tuple[Candidate, ...]:
+        """The candidates of :attr:`accepted_items`, in the same order."""
+        return tuple(i.candidate for i in self.accepted_items)
 
 
 def ref_of(key: SectionKey) -> str:
@@ -145,17 +163,17 @@ def deliver_sections(
                 corrections.append((to_candidate(s, r), s.key, generation_of(conn, repo, s.key)))
 
     # phase 2: groups of up to 3, in input order; each verdict applies only to its own group
-    accepted: list[Candidate] = []
+    accepted: list[AcceptedItem] = []
     attempted = 0
     for start in range(0, len(corrections), MAX_CANDIDATES):
         group = corrections[start:start + MAX_CANDIDATES]
         attempted += 1
         got = select(conn, caller, repo, [c for c, _, _ in group], now)
         if got.kind != OK:
-            return Delivery(tuple(accepted), got, attempted)
+            return Delivery(repo, commit, tuple(accepted), got, attempted)
         with _phase(conn):
             for c, key, gen in group:
                 if got.verdicts.get(c.ref) == REJECT:
                     _clear_if_same(conn, repo, key, gen)
-        accepted.extend(c for c, _, _ in group if got.verdicts.get(c.ref) == ACCEPT)
-    return Delivery(tuple(accepted), None, attempted)
+        accepted.extend(AcceptedItem(c, key, gen) for c, key, gen in group if got.verdicts.get(c.ref) == ACCEPT)
+    return Delivery(repo, commit, tuple(accepted), None, attempted)
