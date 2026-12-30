@@ -22,6 +22,7 @@ targets:
       entrypoints: true
       ports: true
       service_health: true
+    pr_base: develop
 
   - repo: SpirrowGames/spirrow-voxelworld
     doc_globs:
@@ -34,3 +35,4 @@ targets:
       entrypoints: true
       ports: true
       service_health: false
+    pr_base: develop
