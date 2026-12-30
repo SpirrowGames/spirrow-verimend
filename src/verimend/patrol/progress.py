@@ -129,6 +129,10 @@ def invalidate_document(conn: sqlite3.Connection, repo: str, doc_path: str) -> i
     """Mark every section of a changed document for reconsideration; history is kept.
 
     Follows the writer rule of :func:`request_recheck` (tests/test_patrol_d.py::test_invalidate_advances_the_counter_on_a_flagged_row).
+
+    Caller obligation: this runs two statements (counter, then flag), so call it inside a transaction
+    the caller commits or rolls back. On a connection in autocommit mode (``isolation_level=None``)
+    open one with ``BEGIN`` first; otherwise another writer could act between the two statements.
     """
     return request_recheck(conn, repo, doc_path)
 
