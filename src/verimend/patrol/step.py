@@ -5,7 +5,8 @@ Nothing outside the tests calls this; the patrol stays off (:data:`verimend.patr
 
 Input: the caller passes the sections, already bound to one repository and one pinned commit. This
 step does not choose them, and does not use selection: :mod:`verimend.selection` is neither imported
-nor called (tests/test_patrol_c.py::test_the_step_does_not_touch_selection). Connecting completed
+nor called (tests/test_patrol_c.py::test_the_step_imports_no_selection_at_any_scope,
+::test_the_step_does_not_touch_selection). Connecting completed
 sections to :func:`verimend.selection.run.run_selection_batch` is PR D.
 
 Order and recording (rev 14 item 2): ``check`` runs on each section in the order given. A valid
@@ -22,7 +23,8 @@ looks like a skipped section (::test_a_failed_write_reaches_the_caller_and_stops
 ::test_a_raised_check_reaches_the_caller_and_stops_the_step).
 
 Transactions: like ``record_completion``, this step does not commit; the caller owns the
-transaction.
+transaction (::test_the_caller_owns_the_transaction). Sections are recorded by their own key, so two
+sections of one document are two completions (::test_two_sections_of_one_document_are_recorded_separately).
 """
 
 from __future__ import annotations

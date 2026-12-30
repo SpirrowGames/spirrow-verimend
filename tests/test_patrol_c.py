@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import sqlite3
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from functools import partial
 from pathlib import Path
@@ -26,7 +28,7 @@ def db(tmp_path: Path) -> Path:
     return path
 
 
-def _clock() -> object:
+def _clock() -> Callable[[], datetime]:
     ticks = iter(range(1000))
     return lambda: T0 + timedelta(seconds=next(ticks))
 
@@ -36,7 +38,10 @@ def _sec(doc: str, ordinal: int = 0) -> st.Section:
 
 
 def _rows(conn: sqlite3.Connection) -> dict[str, str]:
-    return {r[0]: r[1] for r in conn.execute("SELECT doc_path, examined_paths FROM patrol_section")}
+    """``doc_path -> examined_paths``; only for tests whose sections all have ordinal 0."""
+    rows = list(conn.execute("SELECT doc_path, ordinal, examined_paths FROM patrol_section"))
+    assert all(r[1] == 0 for r in rows), rows
+    return {r[0]: r[2] for r in rows}
 
 
 VALID = {
@@ -48,7 +53,7 @@ VALID = {
 }
 
 
-def _fake(log: list[str]) -> object:
+def _fake(log: list[str]) -> Callable[[str, str], ck.CheckResult]:
     def check(doc_path: str, text: str) -> ck.CheckResult:
         log.append(doc_path)
         if doc_path == "boom.md":
@@ -130,6 +135,64 @@ def test_a_raised_check_reaches_the_caller_and_stops_the_step(db: Path) -> None:
                               sections=[_sec("a.md"), _sec("boom.md"), _sec("c.md")], check=_fake(log), now=_clock())
         assert log == ["a.md", "boom.md"]
         assert set(_rows(conn)) == {"a.md"}  # nothing recorded for boom.md
+
+
+def test_two_sections_of_one_document_are_recorded_separately(db: Path) -> None:
+    first = ck.CheckResult(True, ck.NO_DIFFERENCE, examined_paths=("src/a.py",))
+    second = ck.CheckResult(True, ck.LIST_ONLY, list_reason="unclear", examined_paths=("src/b.py", "src/c.py"))
+    by_text = {"first part": first, "second part": second}
+    sections = [st.Section(SectionKey("a.md", 0), "A", "first part"),
+                st.Section(SectionKey("a.md", 1), "A / B", "second part")]
+    with connection(db) as conn:
+        st.check_sections(conn, repo="r", commit="c1", sections=sections,
+                          check=lambda d, t: by_text[t], now=_clock())
+        rows = [tuple(r) for r in conn.execute(
+            "SELECT doc_path, ordinal, heading_path, examined_paths FROM patrol_section ORDER BY ordinal")]
+    assert rows == [("a.md", 0, "A", '["src/a.py"]'), ("a.md", 1, "A / B", '["src/b.py", "src/c.py"]')]
+
+
+def test_the_caller_owns_the_transaction(db: Path) -> None:
+    log: list[str] = []
+    with connection(db) as conn:
+        assert not conn.in_transaction
+        st.check_sections(conn, repo="r", commit="c1", sections=[_sec("a.md"), _sec("b.md"), _sec("c.md")],
+                          check=_fake(log), now=_clock())
+        assert conn.in_transaction  # the step left its writes open for the caller
+        conn.rollback()
+        assert _rows(conn) == {}
+    with connection(db) as other:  # nothing was committed behind the caller's back
+        assert _rows(other) == {}
+
+
+def _imported_modules(tree: ast.AST, package: str) -> set[str]:
+    """Every module named by an import anywhere in ``tree``, function-local ones included."""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                parts = package.split(".")
+                parent = ".".join(parts[: len(parts) - node.level + 1])
+                base = f"{parent}.{base}" if base else parent
+            names.add(base)
+            names.update(f"{base}.{a.name}" for a in node.names)
+    return names
+
+
+def test_the_step_imports_no_selection_at_any_scope() -> None:
+    spec = importlib.util.find_spec("verimend.patrol.step")
+    assert spec is not None and spec.origin is not None
+    imported = _imported_modules(ast.parse(Path(spec.origin).read_text(encoding="utf-8")), "verimend.patrol")
+    assert "verimend.patrol.progress" in imported  # the walk does see the step's real imports
+    assert not {m for m in imported if m == "verimend.selection" or m.startswith("verimend.selection.")}
+
+
+def test_the_import_walk_catches_function_local_and_relative_imports() -> None:
+    src = "def f():\n    import verimend.selection\n\ndef g():\n    from ..selection import run\n"
+    imported = _imported_modules(ast.parse(src), "verimend.patrol")
+    assert {"verimend.selection", "verimend.selection.run"} <= imported
 
 
 def test_the_step_does_not_touch_selection(db: Path, monkeypatch: pytest.MonkeyPatch) -> None:
