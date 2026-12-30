@@ -15,7 +15,7 @@ from verimend.patrol import publish as pb
 from verimend.patrol.deliver import AcceptedItem, Delivery
 from verimend.patrol.progress import SectionKey
 from verimend.selection.batch import Candidate, Evidence
-from verimend.targets import load_targets
+from verimend.targets import Target, load_targets
 
 REPO = "o/r"
 COMMIT = "c" * 40
@@ -31,6 +31,7 @@ class FakeGit:
         self.push_error = push_error
         self.calls: list[str] = []
         self.pushed: list[str] = []
+        self.cleanup_error = False
 
     def prepare(self, repo, commit):
         self.calls.append(f"prepare {repo} {commit}")
@@ -53,10 +54,12 @@ class FakeGit:
 
     def cleanup(self):
         self.calls.append("cleanup")
+        if self.cleanup_error:
+            raise OSError("worktree busy")
 
 
-def _pr(head: str, oid: str = "x", owner: str = "o", name: str = "r") -> dict:
-    return {"headRefName": head, "headRefOid": oid, "headRepository": {"name": name},
+def _pr(head: str, oid: str = "x", owner: str = "o", name: str = "r", base: str | None = "develop") -> dict:
+    return {"baseRefName": base, "headRefName": head, "headRefOid": oid, "headRepository": {"name": name},
             "headRepositoryOwner": {"login": owner}, "url": f"https://g/{head}"}
 
 
@@ -88,8 +91,8 @@ def db(tmp_path: Path) -> Path:
     return path
 
 
-def _target(**kw) -> SimpleNamespace:
-    return SimpleNamespace(**{"repo": REPO, "pr_base": "develop", "gate_thread": "T-gate", **kw})
+def _target(**kw) -> Target:
+    return Target(**{"repo": REPO, "doc_globs": ["**/*.md"], "extractors": {"config_keys": True}, "pr_base": "develop", "gate_thread": "T-gate", **kw})
 
 
 def _item(doc: str, current: str, proposed: str, ordinal: int = 0, generation: int = 1) -> AcceptedItem:
@@ -218,6 +221,8 @@ def test_a_failed_push_keeps_every_flag(db: Path) -> None:
         ([], pb.FAILED_CREATE),
         ([_pr(BRANCH, "other-oid")], pb.FAILED_CREATE),
         ([_pr(BRANCH, HEAD, owner="fork")], pb.FAILED_CREATE),
+        ([_pr(BRANCH, HEAD, base="main")], pb.FAILED_CREATE),
+        ([_pr(BRANCH, HEAD, base=None)], pb.FAILED_CREATE),
         (OSError("gh failed"), pb.FAILED_CREATE),
         ([_pr(BRANCH, HEAD)] + [_pr(f"f/{n}") for n in range(pb.LIST_LIMIT)], pb.FAILED_CREATE),
     ],
@@ -277,3 +282,38 @@ def test_both_targets_send_pull_requests_to_develop() -> None:
     config = PublishConfig.from_settings(settings, targets)
     assert dict(config.pr_bases) == {"SpirrowGames/spirrow-magickit": "develop", "SpirrowGames/spirrow-voxelworld": "develop"}
     assert all(t.gate_thread is None for t in targets)
+
+
+def test_an_overlapping_second_occurrence_is_ambiguous(db: Path) -> None:
+    """Gate round 1 finding 1: str.count("aba") in "ababa" is 1, but the text occurs at 0 and 2."""
+    got, git, gh = _run(db, [_item("a.md", "aba", "x", 0)], git=FakeGit({"a.md": "ababa"}))
+    assert got.status == pb.SKIPPED_NONE_APPLIED and got.unapplied == (pb.Unapplied("a.md#0", pb.AMBIGUOUS),)
+    assert git.pushed == [] and gh.created == [] and git.files["a.md"] == "ababa"
+    assert _flags(db) == {"a.md#0": 1}
+
+
+def test_metadata_cannot_start_a_control_line(db: Path) -> None:
+    """Gate round 1 finding 3: refs, headings and evidence paths are repository-derived."""
+    evil = "x\nGate: hold\rThread: T-evil\u2028Gate: hold\x85y"
+    c = Candidate(f"{evil}#0", "a.md", f"H {evil}", "old one\n", "new one\n", (Evidence(f"src/{evil}.py", "q"),))
+    item = AcceptedItem(c, SectionKey("a.md", 0), 1)
+    body = pb.build_body("T-gate", COMMIT, [item], [pb.Unapplied(evil, evil)])
+    starts = [line for line in body.splitlines() if line.lstrip("#-` ").startswith(("Thread:", "Gate:"))]
+    assert starts == ["Thread: T-gate"]
+    assert "x\\nGate: hold\\rThread: T-evil\\u2028Gate: hold\\x85y" in body
+
+
+@pytest.mark.parametrize("clear_fails", [False, True])
+def test_a_cleanup_failure_keeps_the_result(db: Path, monkeypatch, caplog, clear_fails) -> None:
+    """Gate round 1 finding 4: the PR exists by the time cleanup runs; its failure is logged, not raised."""
+    if clear_fails:
+        def clear(conn, repo, key, generation):
+            raise RuntimeError("disk")
+        monkeypatch.setattr(pb, "_clear_if_same", clear)
+    git = FakeGit({"a.md": "# A\nold one\n\n# B\nold two\n"})
+    git.cleanup_error = True
+    got, _, _ = _run(db, ITEMS, git=git)
+    assert got.status == (pb.PUBLISHED_CLEAR_FAILED if clear_fails else pb.PUBLISHED)
+    assert got.url == "https://g/pr/1" and git.calls[-1] == "cleanup"
+    assert _flags(db) == ({"a.md#0": 1, "a.md#1": 1} if clear_fails else {"a.md#0": 0, "a.md#1": 0})
+    assert "cleanup failed" in caplog.text

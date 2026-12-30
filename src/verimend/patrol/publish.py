@@ -26,14 +26,16 @@ One open PR per repository assumes a single publisher. Two publishers that both 
 can both open a PR; the always-on loop has to supply that exclusion.
 
 Edits (rev 23 Obj-5-1/5-2): every correction's ``current_text`` is located in the document as it is
-at ``delivery.commit``, before anything is edited. A text found other than exactly once, or a span
+at ``delivery.commit``, before anything is edited. A text found other than exactly once (overlapping occurrences included,
+::test_an_overlapping_second_occurrence_is_ambiguous), or a span
 overlapping another correction's span, is ``unapplied``; the rest are replaced from the end of the
 file backwards, so no correction matches text another one inserted
 (::test_interacting_replacements_resolve_against_the_original). Nothing applied opens nothing.
 
 Creation and flags (rev 23 Adv-8): the branch is pushed without force. A push that fails keeps every
 flag. ``create`` is called once; when it fails, a complete re-read of the open PRs decides: an open PR
-in this repository whose head branch and head commit are exactly the ones pushed counts as created,
+in this repository whose base is ``develop`` and whose head branch and head commit are exactly the ones
+pushed counts as created,
 anything else (including a failed or incomplete re-read) keeps every flag
 (::test_a_failed_create_is_reconciled_only_by_an_exact_head). Only after creation is confirmed are
 the applied corrections' flags cleared, each only while its section's counter still equals the value
@@ -47,6 +49,7 @@ is never forced; a push that git refuses is a publication failure and keeps ever
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -54,6 +57,9 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from verimend.patrol.deliver import AcceptedItem, Delivery, _clear_if_same
+from verimend.targets import Target
+
+_log = logging.getLogger(__name__)
 
 BASE = "develop"
 BRANCH_PREFIX = "verimend/patrol-"
@@ -95,7 +101,7 @@ class Workspace(Protocol):
 class GitHub(Protocol):
     def list_open(self, repo: str, limit: int) -> Sequence[Mapping[str, Any]]:
         """``gh pr list --state open --limit <limit> --json
-        headRefName,headRefOid,headRepository,headRepositoryOwner,url``."""
+        baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,url``."""
         ...
     def create(self, repo: str, base: str, head: str, title: str, body: str) -> str: ...
 
@@ -118,7 +124,7 @@ class PublishResult:
 def publish_corrections(
     conn: sqlite3.Connection,
     delivery: Delivery,
-    target: Any,
+    target: Target,
     *,
     git: Workspace,
     gh: GitHub,
@@ -143,10 +149,18 @@ def publish_corrections(
     try:
         return _publish(conn, delivery, target, git, gh, now)
     finally:
-        git.cleanup()
+        try:
+            git.cleanup()
+        except Exception:
+            # Logged, never raised: a cleanup failure must not replace the result of a publication that
+            # has already happened (tests/test_patrol_e.py::test_a_cleanup_failure_keeps_the_result).
+            _log.exception("patrol publish: workspace cleanup failed for %s", repo)
 
 
-def _publish(conn, delivery: Delivery, target, git: Workspace, gh: GitHub, now) -> PublishResult:
+def _publish(
+    conn: sqlite3.Connection, delivery: Delivery, target: Target, git: Workspace, gh: GitHub,
+    now: Callable[[], datetime],
+) -> PublishResult:
     repo = delivery.repo
     try:
         git.prepare(repo, delivery.commit)
@@ -164,7 +178,7 @@ def _publish(conn, delivery: Delivery, target, git: Workspace, gh: GitHub, now) 
         head = git.commit_and_push(branch, f"{title}\n\nChecked at {delivery.commit}.")
     except Exception:
         return PublishResult(FAILED_PUSH, branch=branch, applied=refs, unapplied=unapplied)
-    body = build_body(target.gate_thread, delivery.commit, applied, unapplied)
+    body = build_body(target.gate_thread or "", delivery.commit, applied, unapplied)
     try:
         url: str | None = gh.create(repo, BASE, branch, title, body)
     except Exception:
@@ -196,7 +210,8 @@ def _reconcile(gh: GitHub, repo: str, branch: str, head: str) -> str | None:
     for p in prs or ():
         owner = (p.get("headRepositoryOwner") or {}).get("login")
         name = (p.get("headRepository") or {}).get("name")
-        if p.get("headRefName") == branch and p.get("headRefOid") == head and f"{owner}/{name}" == repo:
+        if (p.get("baseRefName") == BASE and p.get("headRefName") == branch and p.get("headRefOid") == head
+                and f"{owner}/{name}" == repo):
             return p.get("url")
     return None
 
@@ -212,11 +227,14 @@ def _edit(git: Workspace, items: Sequence[AcceptedItem]) -> tuple[list[AcceptedI
         spans: list[tuple[int, int, AcceptedItem]] = []
         for item in group:
             text = item.candidate.current_text
-            count = original.count(text) if text else 0
-            if count != 1:
-                unapplied.append(Unapplied(item.candidate.ref, NOT_FOUND if count == 0 else AMBIGUOUS))
+            # find, not str.count: count skips overlapping occurrences ("aba" in "ababa" counts 1)
+            start = original.find(text) if text else -1
+            if start < 0:
+                unapplied.append(Unapplied(item.candidate.ref, NOT_FOUND))
                 continue
-            start = original.index(text)
+            if original.find(text, start + 1) >= 0:
+                unapplied.append(Unapplied(item.candidate.ref, AMBIGUOUS))
+                continue
             spans.append((start, start + len(text), item))
         clashing = {
             id(a[2]) for a in spans for b in spans if a is not b and a[0] < b[1] and b[0] < a[1]
@@ -239,15 +257,23 @@ def _indent(text: str) -> str:
     return "\n".join("    " + line for line in (text.splitlines() or [""]))
 
 
+def _one_line(text: str) -> str:
+    """Metadata (refs, headings, paths) on one line: every character ``str.splitlines`` breaks on is
+    written as its escape, so a file name holding a newline cannot start a ``Thread:`` or ``Gate:``
+    line (tests/test_patrol_e.py::test_metadata_cannot_start_a_control_line)."""
+    return "".join(ch.encode("unicode_escape").decode("ascii") if len(f"a{ch}b".splitlines()) > 1 else ch
+                   for ch in text)
+
+
 def build_body(gate_thread: str, commit: str, applied: Sequence[AcceptedItem], unapplied: Sequence[Unapplied]) -> str:
-    out = [f"Verimend patrol corrections, checked at `{commit}`.", ""]
+    out = [f"Verimend patrol corrections, checked at `{_one_line(commit)}`.", ""]
     for item in applied:
         c = item.candidate
-        out += [f"## `{c.ref}` {c.section_heading}", "", "Current:", "", _indent(c.current_text), "",
-                "Proposed:", "", _indent(c.proposed_text), "", "Evidence:", ""]
+        out += [f"## `{_one_line(c.ref)}` {_one_line(c.section_heading)}", "", "Current:", "",
+                _indent(c.current_text), "", "Proposed:", "", _indent(c.proposed_text), "", "Evidence:", ""]
         for e in c.evidence:
-            out += [f"- `{e.path}`", "", _indent(e.quote), ""]
+            out += [f"- `{_one_line(e.path)}`", "", _indent(e.quote), ""]
     if unapplied:
-        out += ["## Not applied", ""] + [f"- `{u.ref}`: {u.reason}" for u in unapplied] + [""]
-    out += [f"Thread: {gate_thread}", ""]
+        out += ["## Not applied", ""] + [f"- `{_one_line(u.ref)}`: {_one_line(u.reason)}" for u in unapplied] + [""]
+    out += [f"Thread: {_one_line(gate_thread)}", ""]
     return "\n".join(out)
