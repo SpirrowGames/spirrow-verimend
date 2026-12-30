@@ -323,15 +323,26 @@ def test_only_pr_list_and_create_are_ever_run():
 _FORBIDDEN = ("verimend.mender", "verimend.decide", "verimend.collector", "verimend.selection")
 
 
+_PACKAGE = "verimend.patrol"  # the package ``adapters`` lives in; relative imports resolve against it
+
+
 def _imported(source: str) -> set[str]:
-    """Every module an ``import`` / ``from ... import`` names anywhere in ``source``, nested ones included."""
+    """Every module an ``import`` / ``from ... import`` names anywhere in ``source``, nested and relative ones
+    included (a relative import is resolved against ``_PACKAGE``)."""
     names: set[str] = set()
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             names.update(a.name for a in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names.add(node.module)
-            names.update(f"{node.module}.{a.name}" for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                parts = _PACKAGE.split(".")
+                base = ".".join(parts[: len(parts) - (node.level - 1)]) if node.level - 1 < len(parts) else ""
+                module = ".".join(x for x in (base, node.module) if x)
+            else:
+                module = node.module or ""
+            if module:
+                names.add(module)
+            names.update(f"{module}.{a.name}" if module else a.name for a in node.names)
     return names
 
 
@@ -340,9 +351,15 @@ def _hits(source: str) -> set[str]:
 
 
 @pytest.mark.parametrize("src", ["from verimend import mender\n", "def f():\n    import verimend.decide.stage\n",
-                                 "from verimend.collector.facts import x\n"])
+                                 "from verimend.collector.facts import x\n", "from .. import mender\n",
+                                 "from ..decide import stage\n", "from ..selection.x import y\n"])
 def test_the_import_guard_catches_every_form(src):
     assert _hits(src)
+
+
+@pytest.mark.parametrize("src", ["from . import publish\n", "from .publish import x\n", "import json\n"])
+def test_the_import_guard_passes_allowed_imports(src):
+    assert _hits(src) == set()
 
 
 def test_the_adapters_import_nothing_from_the_claim_pipeline():
