@@ -95,11 +95,46 @@ def record_completion(
     )
 
 
+def request_recheck(conn: sqlite3.Connection, repo: str, doc_path: str, ordinal: int | None = None) -> int:
+    """Flag the document's sections (or the one ``ordinal``) for another check; the caller owns the transaction.
+
+    Writer rule (PR D rev 20): every request to check a section again advances its
+    ``patrol_section_generation`` counter, flagged already or not, in the same transaction as the
+    flag. The counter is advanced first, so a failure between the two statements leaves at most a
+    raised counter without the flag, which only makes a pending 非採用 clear miss (a conservative
+    retry), never a flag without its counter (tests/test_patrol_d.py::test_a_failed_counter_write_changes_nothing,
+    ::test_a_failed_flag_write_leaves_only_raised_counters).
+    """
+    where = "repo = ? AND doc_path = ?" + ("" if ordinal is None else " AND ordinal = ?")
+    args = (repo, doc_path) if ordinal is None else (repo, doc_path, ordinal)
+    conn.execute(
+        "INSERT INTO patrol_section_generation (repo, doc_path, ordinal, generation) "
+        f"SELECT repo, doc_path, ordinal, 1 FROM patrol_section WHERE {where} "
+        "ON CONFLICT (repo, doc_path, ordinal) DO UPDATE SET generation = generation + 1",
+        args,
+    )
+    return conn.execute(f"UPDATE patrol_section SET needs_recheck = 1 WHERE {where}", args).rowcount
+
+
+def generation_of(conn: sqlite3.Connection, repo: str, key: SectionKey) -> int:
+    """The section's recheck counter; a section with no counter row reads as 0."""
+    row = conn.execute(
+        "SELECT generation FROM patrol_section_generation WHERE repo = ? AND doc_path = ? AND ordinal = ?",
+        (repo, key.doc_path, key.ordinal),
+    ).fetchone()
+    return 0 if row is None else row[0]
+
+
 def invalidate_document(conn: sqlite3.Connection, repo: str, doc_path: str) -> int:
-    """Mark every section of a changed document for reconsideration; history is kept."""
-    return conn.execute(
-        "UPDATE patrol_section SET needs_recheck = 1 WHERE repo = ? AND doc_path = ?", (repo, doc_path)
-    ).rowcount
+    """Mark every section of a changed document for reconsideration; history is kept.
+
+    Follows the writer rule of :func:`request_recheck` (tests/test_patrol_d.py::test_invalidate_advances_the_counter_on_a_flagged_row).
+
+    Caller obligation: this runs two statements (counter, then flag), so call it inside a transaction
+    the caller commits or rolls back. On a connection in autocommit mode (``isolation_level=None``)
+    open one with ``BEGIN`` first; otherwise another writer could act between the two statements.
+    """
+    return request_recheck(conn, repo, doc_path)
 
 
 def order_sections(
