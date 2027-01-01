@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from verimend.db import connection, migrate
+from verimend.mender.publish import PublishConfig
 from verimend.patrol import progress as pr
 from verimend.patrol import publish as pb
 from verimend.patrol.deliver import AcceptedItem, Delivery
@@ -274,10 +275,12 @@ def test_nothing_accepted_calls_nothing(db: Path) -> None:
 
 
 def test_both_targets_send_pull_requests_to_develop() -> None:
-    """Rev 23 Adv-10: both targets in config/targets.yaml name ``develop`` as their PR base."""
+    """Rev 23 Adv-10: the legacy publisher (``verimend run`` via the nightly timer) reads the same field."""
     targets = load_targets(Path(__file__).resolve().parents[1] / "config" / "targets.yaml").targets
-    assert {t.repo: t.pr_base for t in targets} == {"SpirrowGames/spirrow-magickit": "develop",
-                                                    "SpirrowGames/spirrow-voxelworld": "develop"}
+    settings = SimpleNamespace(mend_publish="dry_run", git_author_name="n", git_author_email="e", gh_bin="gh",
+                               github_base_url="https://github.com", clone_timeout_s=1.0, mend_artefact_dir=Path("."))
+    config = PublishConfig.from_settings(settings, targets)
+    assert dict(config.pr_bases) == {"SpirrowGames/spirrow-magickit": "develop", "SpirrowGames/spirrow-voxelworld": "develop"}
     assert all(t.gate_thread is None for t in targets)
 
 

@@ -7,6 +7,8 @@ from textwrap import dedent
 
 import pytest
 
+from verimend.collector import RepoTree
+
 
 def _git(root: Path, *args: str) -> None:
     subprocess.run(
@@ -29,6 +31,19 @@ def _write_repo(root: Path, files: dict[str, str]) -> str:
     return subprocess.run(
         ["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
     ).stdout.strip()
+
+
+@pytest.fixture
+def make_tree(tmp_path: Path) -> Callable[[dict[str, str]], RepoTree]:
+    """Build a committed repository from ``{path: source}`` and view it as a RepoTree."""
+    counter = iter(range(1000))
+
+    def make(files: dict[str, str]) -> RepoTree:
+        root = tmp_path / f"repo{next(counter)}"
+        _write_repo(root, files)
+        return RepoTree.from_checkout(root)
+
+    return make
 
 
 @pytest.fixture
