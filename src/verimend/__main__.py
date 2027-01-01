@@ -1,4 +1,4 @@
-"""Command line entry point: ``verimend serve`` / ``migrate`` / ``collect`` / ``run`` / ``publish``.
+"""Command line entry point: ``verimend serve`` / ``migrate`` / ``collect`` / ``run`` / ``publish`` / ``patrol``.
 
 ``collect``, ``run`` and ``publish`` write runs into the database, so each
 takes the run lock of ``settings.db_path`` (``verimend.ops.runlock``) before
@@ -66,9 +66,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         "publish", help="publish a run's patch drafts again (VERIMEND_MEND_PUBLISH); repositories with a PR are skipped"
     )
     publish_parser.add_argument("--run", type=int, required=True, metavar="ID", help="the crawl_run to publish")
+    sub.add_parser(
+        "patrol",
+        help=(
+            "run the resident patrol (verimend.patrol.loop); while its switches are off it takes the run lock,"
+            " reads the targets, prints the startup line and exits 0 (3 if the run lock is busy)"
+        ),
+    )
     args = parser.parse_args(argv)
 
     settings = get_settings()
+
+    if args.command == "patrol":
+        from verimend.patrol.loop import patrol_main  # takes the run lock itself
+
+        return patrol_main(settings)
 
     if args.command == "migrate":
         applied = run_migrations(settings.db_path)
