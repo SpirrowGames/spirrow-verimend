@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 
-from verimend.collector.run import start_run
 from verimend.db import connection, migrate
 from verimend.ops.liveness import (
     ALIVE,
@@ -139,25 +138,6 @@ def test_current_identity_with_unreadable_proc_is_incomplete(tmp_path: Path) -> 
     identity = current_identity(proc_root=tmp_path, platform="linux")
     assert identity == ProcessIdentity(None, os.getpid(), None)
     assert not identity.complete
-
-
-def test_start_run_records_the_identity_in_the_same_commit(tmp_path: Path) -> None:
-    db = tmp_path / "v.sqlite3"
-    migrate(db)
-    with connection(db) as conn:
-        run_id = start_run(conn)
-    with connection(db) as conn:
-        row = conn.execute(
-            "SELECT boot_id, pid, pid_starttime FROM crawl_run_process WHERE run_id = ?", (run_id,)
-        ).fetchone()
-    assert row is not None
-    assert row["pid"] == os.getpid()
-    identity = ProcessIdentity(row["boot_id"], row["pid"], row["pid_starttime"])
-    if sys.platform == "linux":
-        assert identity.complete
-        assert liveness("running", identity) == ALIVE
-    else:
-        assert liveness("running", identity) == UNKNOWN
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="needs /proc (runs on the Linux CI)")

@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from verimend.claims import CLAIM_TYPES
 from verimend.db import apply_migrations, connection, migrate, pending_migrations
 from verimend.db.migrate import MIGRATIONS_DIR
 
@@ -240,6 +239,10 @@ def _run_and_claim(conn: sqlite3.Connection, claim_type: str = "port") -> tuple[
     return run_id, claim_id
 
 
+CLAIM_TYPES = ("link", "version", "command", "parameter", "port", "path", "behavior", "architecture")
+"""The claim types the 0002 CHECK accepts (the Python literal lived in ``verimend.claims`` until G3)."""
+
+
 def test_claim_rejects_unknown_claim_type(tmp_path: Path) -> None:
     """The eight claim types of docs/design.md section 4 are the whole set."""
     migrate(tmp_path / "v.sqlite3")
@@ -251,7 +254,7 @@ def test_claim_rejects_unknown_claim_type(tmp_path: Path) -> None:
 
 
 def test_claim_type_check_and_python_literal_are_the_same_set(tmp_path: Path) -> None:
-    """The list lives twice: the CHECK on claim.claim_type and ``verimend.claims.ClaimType``.
+    """The list lives twice: the CHECK on claim.claim_type and ``CLAIM_TYPES`` above.
 
     The test above proves every Python value is accepted; this one reads the
     CHECK back from the schema, so a value added to the SQL only (accepted by

@@ -1,4 +1,4 @@
-"""The LLM client the extractor talks to: Lexora's OpenAI-compatible API (docs/design.md 6).
+"""The Lexora LLM client: Lexora's OpenAI-compatible API (moved here from ``verimend.extractor.client`` in G3).
 
 ``LLMClient`` is the port. ``LexoraClient`` is the one adapter, posting to
 ``<lexora_url>/v1/chat/completions`` with the *tier* name as the model (Lexora
@@ -7,7 +7,7 @@ replay use fakes, so CI never reaches Lexora.
 
 The client does one request and reports what happened; it does not retry.
 Retrying is a policy decision (which failures, how long to wait) and lives in
-``verimend.extractor.extract``. So every failure is raised as one of two
+``verimend.llm_policy``. So every failure is raised as one of two
 exceptions carrying just enough to classify it:
 
 ``LLMHTTPError``       the server answered with a non-2xx status. Carries the
@@ -15,7 +15,7 @@ exceptions carrying just enough to classify it:
 ``LLMTransportError``  no answer: timeout, refused or reset connection.
 
 A 2xx whose body is not a chat completion is not an exception here: ``text``
-comes back None and the extractor treats it as an output it cannot read, the
+comes back None and the caller treats it as an output it cannot read, the
 same as malformed JSON from the model.
 """
 

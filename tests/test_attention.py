@@ -6,18 +6,14 @@ Spec: T-verimend-m4-nightly-operation msg-500 / 502 / 504 / 506.
 from __future__ import annotations
 
 import json
-import shutil
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from extractor_fakes import FakeClient, session
 from fastapi.testclient import TestClient
 
-from verimend import pipeline as pipeline_module
 from verimend.app import create_app
-from verimend.collector.run import Checkout
 from verimend.db import connection, migrate
 from verimend.ops.attention import (
     NEGATIVE,
@@ -31,9 +27,7 @@ from verimend.ops.attention import (
 )
 from verimend.ops.liveness import ALIVE, DEAD, NOT_APPLICABLE, UNKNOWN
 from verimend.ops.status import open_readonly
-from verimend.pipeline import run_pipeline
 from verimend.settings import Settings
-from verimend.targets import parse_targets
 
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
 FILE = {"escalation_mode": "file", "escalation_max_prs": 3}
@@ -429,82 +423,3 @@ def test_ten_thousand_runs_answer_within_the_bound(tmp_path: Path) -> None:
         elapsed = time.perf_counter() - start
     assert response.status_code == 200 and response.json()["runs"] == 10_000
     assert elapsed < 10.0
-
-
-# pipeline: the settings recorded at start, and the escalation record when escalate itself fails
-
-
-@pytest.fixture
-def source(tmp_path: Path, write_repo) -> tuple[Path, str]:
-    root = tmp_path / "source"
-    return root, write_repo(root, {"README.md": "Listens on port 8118." + chr(10)})
-
-
-def _checkout(source) -> Checkout:
-    root, commit = source
-
-    def checkout(repo: str, dest: Path) -> str:
-        shutil.copytree(root, dest)
-        return commit
-
-    return checkout
-
-
-def _pipeline(tmp_path, source, escalate, run_meta=FILE):
-    migrate(tmp_path / "p.sqlite3")
-    targets = parse_targets(
-        {"version": 1, "targets": [{"repo": "o/demo", "doc_globs": ["README.md"], "extractors": {"ports": True}}]}
-    ).targets
-    with connection(tmp_path / "p.sqlite3") as c:
-        run_pipeline(c, targets, _checkout(source), lambda: session(FakeClient(by_chunk=lambda s: "[]"))[0],
-                     escalate=escalate, run_meta=run_meta)
-    conn = open_readonly(tmp_path / "p.sqlite3")
-    try:
-        return read_runs(conn)
-    finally:
-        conn.close()
-
-
-def test_the_pipeline_records_the_escalation_settings_at_start(tmp_path: Path, source, monkeypatch) -> None:
-    seen = {}
-
-    def spy(conn, run_id, *a, **k):
-        seen["stats"] = json.loads(conn.execute("SELECT stats_json FROM crawl_run WHERE id = ?",
-                                                (run_id,)).fetchone()[0])
-        return original(conn, run_id, *a, **k)
-
-    original = pipeline_module.collect_targets
-    monkeypatch.setattr(pipeline_module, "collect_targets", spy)
-    (run,) = _pipeline(tmp_path, source, None)
-    assert seen["stats"]["escalation_mode"] == "file" and seen["stats"]["escalation_max_prs"] == 3
-    assert run.stats["escalation_mode"] == "file"
-
-
-def test_an_escalation_that_raises_leaves_a_minimal_record(tmp_path: Path, source) -> None:
-    def broken(conn, run_id, status):
-        raise RuntimeError("escalation bug")
-
-    (run,) = _pipeline(tmp_path, source, broken)
-    assert run.stats["escalation"] == {"needed": True, "reasons": ["escalation_error"], "path": None,
-                                       "error": "RuntimeError"}
-    assert judge_run(run)["escalation_error"] == POSITIVE
-
-
-def test_when_the_minimal_record_fails_too_the_run_is_escalation_missing(tmp_path, source, monkeypatch) -> None:
-    def broken(conn, run_id, status):
-        raise RuntimeError("escalation bug")
-
-    def also_broken(*a):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(pipeline_module, "_store_escalation", also_broken)
-    (run,) = _pipeline(tmp_path, source, broken)
-    assert "escalation" not in run.stats
-    body = _attention([run])
-    assert [e["episode_id"] for e in body["episodes"]["open"]] == [f"escalation_missing:{run.id}"]
-
-
-def test_mode_off_never_gives_escalation_missing(tmp_path: Path, source) -> None:
-    (run,) = _pipeline(tmp_path, source, None, run_meta=OFF)
-    assert "escalation" not in run.stats
-    assert judge_run(run)["escalation_missing"] == UNDETERMINED

@@ -36,8 +36,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:  # imported lazily below: verimend.extractor imports this module
-    from verimend.extractor.client import Completion, LLMClient
+if TYPE_CHECKING:  # imported lazily below, as before the move out of verimend.extractor
+    from verimend.llm_client import Completion, LLMClient
 
 CONSECUTIVE_TRANSIENT_LIMIT = 3
 PERMANENT_HTTP_STREAK_LIMIT = 3
@@ -132,7 +132,7 @@ def request(
     Raises ``ConfigStatus`` / ``Transient`` / ``Unwaitable`` / ``Permanent``
     (with ``status``). A success resets ``streaks.permanent_http``.
     """
-    from verimend.extractor.client import LLMHTTPError, LLMTransportError
+    from verimend.llm_client import LLMHTTPError, LLMTransportError
 
     for attempt in (1, 2):
         try:
