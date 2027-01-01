@@ -342,7 +342,6 @@ def test_the_sleep_raises_shutdown_once_requested():
 
 def test_a_request_during_a_sleep_slice_raises_after_it():
     t = [0.0]
-    s = loop.Stopper(tick_s=0.5, clock=lambda: t[0], nap=None)
     naps: list[float] = []
 
     def nap(x):
@@ -351,7 +350,7 @@ def test_a_request_during_a_sleep_slice_raises_after_it():
         if len(naps) == 2:
             s.request()  # the handler runs during the second slice
 
-    s._nap = nap
+    s = loop.Stopper(tick_s=0.5, clock=lambda: t[0], nap=nap)
     with pytest.raises(loop.PatrolShutdown):
         s.sleep(60)
     assert naps == [0.5, 0.5]
@@ -381,7 +380,6 @@ def test_the_stopper_holds_no_lock():
 def test_a_real_signal_during_a_sleep_raises_shutdown():
     import signal
     import time
-    s = loop.Stopper(tick_s=0.01)
     fired: list[bool] = []
 
     def nap(x):
@@ -390,7 +388,7 @@ def test_a_real_signal_during_a_sleep_raises_shutdown():
             signal.raise_signal(signal.SIGINT)  # the handler runs on this thread, inside the sleep
         time.sleep(x)
 
-    s._nap = nap
+    s = loop.Stopper(tick_s=0.01, nap=nap)
     previous = signal.signal(signal.SIGINT, s.request)
     try:
         with pytest.raises(loop.PatrolShutdown):
