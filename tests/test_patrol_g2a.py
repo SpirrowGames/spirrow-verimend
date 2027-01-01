@@ -199,29 +199,41 @@ def test_pr_base_can_move_between_a_branch_and_one_under_it(tmp_path, remote, fi
     assert _checkout(tmp_path, remote, pr_base=second).commit == b
 
 
-def _timing_out(real):
+def _timing_out(real, *subcommands):
+    """Raise ``TimeoutExpired`` only for git invocations whose subcommand is in ``subcommands``."""
     def run(argv, **kw):
-        if "fetch" in argv or "init" in argv or "diff" in argv:
+        if any(sub in argv for sub in subcommands):
             raise subprocess.TimeoutExpired(argv, kw.get("timeout"))
         return real(argv, **kw)
     return run
 
 
-@pytest.mark.parametrize("fresh", [True, False], ids=["init", "fetch"])
-def test_a_git_timeout_in_checkout_raises_checkout_error(tmp_path, remote, monkeypatch, fresh):
+@pytest.mark.parametrize(("fresh", "subcommand"), [(True, "init"), (False, "fetch"), (True, "rev-parse"),
+                                                   (False, "rev-parse")],
+                         ids=["init", "fetch", "rev-parse-fresh", "rev-parse-reused"])
+def test_a_git_timeout_in_checkout_raises_checkout_error(tmp_path, remote, monkeypatch, fresh, subcommand):
     _commit(remote, {"README.md": "# A\n"})
     if not fresh:
-        _checkout(tmp_path, remote)  # the mirror exists, so only the fetch runs
-    monkeypatch.setattr(co.subprocess, "run", _timing_out(subprocess.run))
-    with pytest.raises(co.CheckoutError, match="timed out"):
+        _checkout(tmp_path, remote)  # the mirror exists, so init does not run
+    calls = []
+    timing_out = _timing_out(subprocess.run, subcommand)
+
+    def run(argv, **kw):
+        calls.append(next(a for a in ("init", "fetch", "rev-parse") if a in argv))
+        return timing_out(argv, **kw)
+    monkeypatch.setattr(co.subprocess, "run", run)
+    with pytest.raises(co.CheckoutError, match=f"{subcommand} timed out"):
         _checkout(tmp_path, remote)
+    assert calls[-1] == subcommand
+    if subcommand == "rev-parse":
+        assert "fetch" in calls  # the fetch succeeded before revision resolution timed out
 
 
 def test_changed_since_is_none_on_a_git_timeout(tmp_path, remote, monkeypatch):
     old = _commit(remote, {"README.md": "# A\n"})
     _commit(remote, {"README.md": "# B\n"})
     got = _checkout(tmp_path, remote)
-    monkeypatch.setattr(co.subprocess, "run", _timing_out(subprocess.run))
+    monkeypatch.setattr(co.subprocess, "run", _timing_out(subprocess.run, "diff"))
     assert co.changed_since(got.repo_dir, got.commit)(old) is None
 
 
