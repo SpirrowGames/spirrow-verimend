@@ -18,6 +18,7 @@ import shutil
 import stat
 import subprocess
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -1076,6 +1077,7 @@ def staged(fh: FakeHost, monkeypatch):
     _settled_on_a(fh)
     first, head = _origin(fh)
     monkeypatch.setattr(ap, "check_interp", lambda host: None)
+    monkeypatch.setattr(ap, "check_cli", lambda host, slot_dir: None)  # the fake build has no CLI
     fh.build = _uv_build(fh)
     return fh, first, head
 
@@ -1588,3 +1590,100 @@ def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str,
         assert "too big" in errors[0]
     call = next(c for c in fh.calls if c[0] == "runuser")
     assert call[-3:] == [str(max_rows), str(ap._APPLIED_MAX_LEN), str(ap._APPLIED_SQL_LIMIT)]
+
+
+# --- the stage-time CLI check (rev 39 section 4) ------------------------------------------------
+
+
+OLD_HELP = "usage: verimend [-h] {serve,migrate,collect,run,publish,patrol} ...\n"
+NEW_HELP = "usage: verimend [-h] {serve,migrate,patrol} ...\n"
+
+
+def _cli_host(slot: Path, help_text: str = NEW_HELP, where: str | None = None, fail: str | None = None):
+    """A host whose run answers the probe and --help as the slot's interpreter would."""
+    calls: list[list[str]] = []
+    main_py = where if where is not None else str(slot / "src" / "verimend" / "__main__.py")
+
+    def run(argv, **kw):
+        calls.append(list(argv))
+        assert kw.get("timeout") == ap.CLI_TIMEOUT_S
+        if fail == "oserror":
+            raise FileNotFoundError(argv[0])
+        if fail == "timeout":
+            raise subprocess.TimeoutExpired(argv, kw["timeout"])
+        if fail == "exit":
+            return subprocess.CompletedProcess(argv, 1, "", "Traceback")
+        out = main_py + "\n" if "-c" in argv else help_text
+        return subprocess.CompletedProcess(argv, 0, out, "")
+
+    return SimpleNamespace(run=run), calls
+
+
+def test_check_cli_refuses_a_checkout_without_run_even_with_an_old_cli_on_path(tmp_path: Path, monkeypatch) -> None:
+    slot = tmp_path / "b"
+    (slot / "src" / "verimend").mkdir(parents=True)
+    old_bin = tmp_path / "oldbin"
+    old_bin.mkdir()
+    (old_bin / "verimend").write_text("#!/bin/sh\necho '" + OLD_HELP.strip() + "'\n")
+    monkeypatch.setenv("PATH", str(old_bin) + os.pathsep + os.environ.get("PATH", ""))
+    host, calls = _cli_host(slot)
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(host, str(slot))
+    assert exc.value.code == "cli_lacks_subcommand"
+    assert "`run`" in exc.value.detail and "activation" in exc.value.detail
+    py = os.path.join(str(slot), ".venv", "bin", "python")
+    assert [c[0] for c in calls] == [py, py]  # only the slot's interpreter, never a verimend on PATH
+    assert all(c[1] == "-I" for c in calls)
+
+
+@pytest.mark.parametrize("case", ["oserror", "timeout", "exit", "outside", "unparsable"])
+def test_check_cli_refuses_when_the_check_itself_fails(tmp_path: Path, case: str) -> None:
+    slot = tmp_path / "b"
+    (slot / "src" / "verimend").mkdir(parents=True)
+    if case == "outside":  # an older verimend in the interpreter's site-packages
+        other = tmp_path / "site-packages" / "verimend"
+        other.mkdir(parents=True)
+        host, _ = _cli_host(slot, OLD_HELP, where=str(other / "__main__.py"))
+    elif case == "unparsable":
+        host, _ = _cli_host(slot, "verimend: something else\n")
+    else:
+        host, _ = _cli_host(slot, OLD_HELP, fail=case)
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(host, str(slot))
+    assert exc.value.code == "cli_check_failed"
+
+
+def test_check_cli_passes_a_checkout_that_still_has_run(tmp_path: Path) -> None:
+    slot = tmp_path / "b"
+    (slot / "src" / "verimend").mkdir(parents=True)
+    host, calls = _cli_host(slot, OLD_HELP)
+    assert ap.check_cli(host, str(slot)) is None
+    assert [c[1:] for c in calls] == [["-I", "-c", ap._CLI_PROBE], ["-I", "-m", "verimend", "--help"]]
+
+
+def test_the_cli_of_this_checkout_is_refused(tmp_path: Path) -> None:
+    """The real CLI of this revision has no `run`: the probe and --help are run for real."""
+    root = Path(__file__).resolve().parents[1]
+
+    def run(argv, **kw):
+        return subprocess.run([sys.executable, *argv[1:]], capture_output=True, text=True, check=False,
+                              cwd=str(root), timeout=kw["timeout"])
+
+    where = subprocess.run([sys.executable, "-I", "-c", ap._CLI_PROBE], capture_output=True, text=True,
+                           check=True).stdout.strip()
+    slot = Path(where).resolve().parents[2]  # <slot>/src/verimend/__main__.py
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(SimpleNamespace(run=run), str(slot))
+    assert exc.value.code == "cli_lacks_subcommand"
+
+
+def test_stage_refuses_a_checkout_without_run_and_leaves_no_mark(staged, monkeypatch) -> None:
+    fh, _, head = staged
+
+    def refuse(host, slot_dir):
+        raise ap.Refused("cli_lacks_subcommand", "no run")
+
+    monkeypatch.setattr(ap, "check_cli", refuse)
+    with pytest.raises(ap.Refused):
+        ap.stage(fh.host, head, "deploy")
+    assert ap._read_staged(fh.host, "b") is None

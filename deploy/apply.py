@@ -87,6 +87,12 @@ EXPECTED_EXEC = {
     RUN_UNIT: f"{LIVE_LINK}/.venv/bin/verimend run --precision-gate",
 }
 
+# The stage-time CLI check (rev 39 section 4, T-verimend-simple-llm-patrol): the
+# subcommand RUN_UNIT starts must exist in the CLI of the checkout being staged.
+CLI_TIMEOUT_S = 60.0
+_CLI_PROBE = "import verimend.__main__ as m; print(m.__file__)"
+_SUBCOMMANDS_RE = re.compile(r"\{([a-z0-9_,-]+)\}")
+
 MIGRATIONS_REL = "src/verimend/db/migrations"
 MIGRATION_RE = re.compile(r"^\d{4}_[a-z0-9_]+\.sql$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -1083,8 +1089,50 @@ def stage(host: Host, sha: str, mode: str) -> dict:
     os.rename(venv, build_dir)
     copy_venv(build_dir, venv, venv, host.interp, host.root_uid, host.hook)
     _rmtree(build_dir)
+    check_cli(host, slot_dir)
     _write_json_atomic(host.staged_json, {"slot": slot, "sha": sha})
     return {"ok": True, "slot": slot, "sha": sha, "mode": mode}
+
+
+def check_cli(host: "Host", slot_dir: str) -> None:
+    """Refuse a checkout whose own ``verimend`` CLI lacks the subcommand ``RUN_UNIT`` runs.
+
+    It asks the slot's venv interpreter, never a ``verimend`` on PATH, and first
+    proves that ``verimend.__main__`` resolves inside ``slot_dir`` (not an older
+    copy elsewhere on the interpreter's path). Any failure of the check itself --
+    an OSError, a timeout, a non-zero exit, a module outside the slot, help text
+    without a ``{...}`` subcommand list -- refuses too. ``stage`` calls it before
+    the slot is marked staged, so ``switch`` never takes such a slot. Each case is
+    pinned by tests/test_apply.py::test_check_cli_refuses_a_checkout_without_run_even_with_an_old_cli_on_path,
+    ::test_check_cli_refuses_when_the_check_itself_fails and
+    ::test_check_cli_passes_a_checkout_that_still_has_run.
+    """
+    need = EXPECTED_EXEC[RUN_UNIT].split(" ")[1]
+    py = os.path.join(slot_dir, ".venv", "bin", "python")
+
+    def ask(argv: list[str]) -> str:
+        try:
+            cp = host.run(argv, timeout=CLI_TIMEOUT_S)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise Refused("cli_check_failed", f"{argv[1:]}: {exc}") from exc
+        if cp.returncode != 0:
+            raise Refused("cli_check_failed", f"{argv[1:]}: exit {cp.returncode}")
+        return cp.stdout
+
+    where = os.path.realpath(ask([py, "-I", "-c", _CLI_PROBE]).strip())
+    root = os.path.realpath(slot_dir)
+    if not where.startswith(root + os.sep):
+        raise Refused("cli_check_failed", f"verimend.__main__ resolves to {where!r}, outside {root!r}")
+    found = _SUBCOMMANDS_RE.search(ask([py, "-I", "-m", "verimend", "--help"]))
+    if found is None:
+        raise Refused("cli_check_failed", "no {...} subcommand list in `verimend --help`")
+    have = found.group(1).split(",")
+    if need not in have:
+        raise Refused(
+            "cli_lacks_subcommand",
+            f"this revision's CLI has no `{need}` (it has {', '.join(have)}), but {RUN_UNIT} runs"
+            f" `{EXPECTED_EXEC[RUN_UNIT]}`. It can only be deployed once activation has replaced the unit.",
+        )
 
 
 # --- switch / settle ---------------------------------------------------------

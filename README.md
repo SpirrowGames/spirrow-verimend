@@ -17,7 +17,7 @@ The old nightly pipeline (collector, extractor, reconciler, mender, decide) was 
 ## Design principles
 
 - **Route by verifiability**: only fixes backed by deterministic checks may be auto-applied; anything involving LLM judgment stops at a PR (humans merge)
-- **Don't rely on long context**: reconciliation runs on small, retrieval-narrowed units
+- **Don't rely on long context**: the patrol checks one document section at a time, against only the code the LLM named for that section and the program fetched from the repository
 - **Delegate the periphery to the existing platform**: LLM inference = Lexora / document retrieval = Prismind / GitHub operations = Magickit / escalation = Conclair chatroom
 
 ## Status
