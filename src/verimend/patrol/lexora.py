@@ -1,8 +1,8 @@
 """The patrol's Lexora adapter: :class:`verimend.patrol.check.Lexora` over httpx (patrol PR G2a;
 rev 30 item 1 in T-verimend-simple-llm-patrol, endorsed by Einstein in round 54).
 
-Nothing outside the tests constructs it; both switches stay off. The request is the one
-``llm_client.py`` sends -- ``POST <url>/v1/chat/completions`` with
+Nothing outside the tests constructs it; both switches stay off. The request is Lexora's
+OpenAI-compatible chat call -- ``POST <url>/v1/chat/completions`` with
 ``{"model": <model>, "messages": <messages>, "temperature": 0}`` -- and the answer is
 ``choices[0].message.content``. Every failure raises :class:`PatrolLexoraError`: a transport error,
 a non-2xx status, a body that is not JSON of that shape, or a content that is not a string
