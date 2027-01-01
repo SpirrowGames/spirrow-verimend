@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from verimend.patrol.check import CheckResult
+from verimend.patrol import sections as _sections
 from verimend.patrol.progress import SectionKey, record_completion
 
 
@@ -43,6 +44,13 @@ class Section:
     key: SectionKey
     heading_path: str
     text: str
+
+
+def to_step_sections(doc_path: str, sections: Sequence[_sections.Section]) -> list[Section]:
+    """``sections`` of ``doc_path`` as this module's sections, in input order: the key is
+    ``SectionKey(doc_path, s.ordinal)``, ``heading_path`` and ``text`` unchanged
+    (tests/test_patrol_g2a.py::test_to_step_sections_keeps_order_headings_and_text)."""
+    return [Section(SectionKey(doc_path, s.ordinal), s.heading_path, s.text) for s in sections]
 
 
 def check_sections(

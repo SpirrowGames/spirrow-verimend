@@ -76,7 +76,9 @@ def _check_path(path: str) -> None:
         raise AdapterError(f"refused path: {path!r}")
 
 
-def _github_url(repo: str) -> str:
+def github_remote_url(repo: str) -> str:
+    """The remote both the publication workspace and the patrol's checkout mirror fetch from
+    (:mod:`verimend.patrol.checkout`). It carries no credential."""
     return f"https://github.com/{repo}.git"
 
 
@@ -95,7 +97,7 @@ def _rmtree(path: str) -> None:
 class GitWorkspace:
     """A bare, throwaway clone of one repository. Every method raises on failure."""
 
-    def __init__(self, *, remote_url: Callable[[str], str] = _github_url, runner: Runner = _default_runner,
+    def __init__(self, *, remote_url: Callable[[str], str] = github_remote_url, runner: Runner = _default_runner,
                  author: tuple[str, str] = ("Verimend patrol", "verimend-patrol@users.noreply.github.com"),
                  timeout: float = TIMEOUT_S) -> None:
         self._remote_url = remote_url
