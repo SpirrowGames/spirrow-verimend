@@ -102,7 +102,18 @@ def test_a_503_with_an_idle_looking_body_is_busy():
     assert len(sleeps) == 2
 
 
-def test_the_new_settings_have_no_production_default():
+def test_the_metrics_reader_closes_its_client():
+    read = mt.http_metrics_reader("http://vllm.test/metrics", 5.0,
+                                  transport=httpx.MockTransport(lambda r: httpx.Response(200, text=_IDLE)))
+    assert read() == _IDLE
+    read.close()
+    with pytest.raises(RuntimeError):
+        read()
+
+
+def test_the_new_settings_have_no_production_default(monkeypatch):
+    for name in ("VERIMEND_PATROL_METRICS_URL", "VERIMEND_PATROL_WORKDIR"):
+        monkeypatch.delenv(name, raising=False)
     s = Settings(_env_file=None)
     assert s.patrol_metrics_url is None
     assert s.patrol_workdir == Path("var/patrol")
@@ -173,6 +184,53 @@ def test_an_unset_or_refused_pr_base_raises(tmp_path, remote, pr_base):
     _commit(remote, {"README.md": "# A\n"})
     with pytest.raises(co.CheckoutError):
         _checkout(tmp_path, remote, pr_base=pr_base)
+
+
+@pytest.mark.parametrize("first, second", [("release", "release/2027"), ("release/2027", "release")])
+def test_pr_base_can_move_between_a_branch_and_one_under_it(tmp_path, remote, first, second):
+    _commit(remote, {"base.md": "# develop\n"})
+    _run(remote, "switch", "-q", "-c", first)
+    a = _commit(remote, {"README.md": "# first\n"})
+    assert _checkout(tmp_path, remote, pr_base=first).commit == a
+    _run(remote, "switch", "-q", "develop")
+    _run(remote, "branch", "-q", "-D", first)
+    _run(remote, "switch", "-q", "-c", second)
+    b = _commit(remote, {"README.md": "# second\n"})
+    assert _checkout(tmp_path, remote, pr_base=second).commit == b
+
+
+def _timing_out(real):
+    def run(argv, **kw):
+        if "fetch" in argv or "init" in argv or "diff" in argv:
+            raise subprocess.TimeoutExpired(argv, kw.get("timeout"))
+        return real(argv, **kw)
+    return run
+
+
+@pytest.mark.parametrize("fresh", [True, False], ids=["init", "fetch"])
+def test_a_git_timeout_in_checkout_raises_checkout_error(tmp_path, remote, monkeypatch, fresh):
+    _commit(remote, {"README.md": "# A\n"})
+    if not fresh:
+        _checkout(tmp_path, remote)  # the mirror exists, so only the fetch runs
+    monkeypatch.setattr(co.subprocess, "run", _timing_out(subprocess.run))
+    with pytest.raises(co.CheckoutError, match="timed out"):
+        _checkout(tmp_path, remote)
+
+
+def test_changed_since_is_none_on_a_git_timeout(tmp_path, remote, monkeypatch):
+    old = _commit(remote, {"README.md": "# A\n"})
+    _commit(remote, {"README.md": "# B\n"})
+    got = _checkout(tmp_path, remote)
+    monkeypatch.setattr(co.subprocess, "run", _timing_out(subprocess.run))
+    assert co.changed_since(got.repo_dir, got.commit)(old) is None
+
+
+def test_changed_since_is_none_for_a_tree_object(tmp_path, remote):
+    _commit(remote, {"README.md": "# A\n"})
+    got = _checkout(tmp_path, remote)
+    tree = subprocess.run(["git", "--git-dir", got.repo_dir, "rev-parse", f"{got.commit}^{{tree}}"],
+                          capture_output=True, check=True).stdout.decode().strip()
+    assert co.changed_since(got.repo_dir, got.commit)(tree) is None
 
 
 def test_the_mirror_config_holds_no_remote_url(tmp_path, remote):

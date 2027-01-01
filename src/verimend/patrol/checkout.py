@@ -5,8 +5,10 @@ T-verimend-simple-llm-patrol, Einstein round 54 advisories 1-3).
 Nothing outside the tests calls this; both switches stay off.
 
 Mirror (items 4, advisories 1-2): :func:`checkout` keeps one bare repository per target under
-``workdir`` and fetches only ``refs/heads/<target.pr_base>`` into ``refs/remotes/origin/<pr_base>``, so
-the patrol checks the branch it sends PRs to. The remote is
+``workdir`` and fetches only ``refs/heads/<target.pr_base>`` into the one fixed ref ``refs/patrol/checked``,
+so the patrol checks the branch it sends PRs to. The destination does not carry the branch name, so a
+``pr_base`` that moves between ``release`` and ``release/2027`` never hits a ref-namespace conflict
+with a ref kept from an earlier turn (::test_pr_base_can_move_between_a_branch_and_one_under_it). The remote is
 :func:`verimend.patrol.adapters.github_remote_url`, the one the publication workspace uses, named on
 the command line and never written into the mirror's configuration
 (tests/test_patrol_g2a.py::test_the_mirror_config_holds_no_remote_url). The two lifecycles stay
@@ -14,6 +16,8 @@ apart: :class:`~verimend.patrol.adapters.GitWorkspace` is a throwaway clone for 
 mirror persists between turns. A fetch that fails raises :class:`CheckoutError`; the ref fetched
 earlier is never returned as a successful refresh
 (::test_the_mirror_follows_the_branch_and_a_failed_refresh_raises). An unset ``pr_base`` raises too.
+A ``git`` that exceeds ``timeout_s`` during init or fetch raises :class:`CheckoutError`, not
+``subprocess.TimeoutExpired`` (::test_a_git_timeout_in_checkout_raises_checkout_error).
 
 Documents (item 4): :func:`doc_paths` is every regular file :func:`verimend.patrol.check.git_files`
 lists that :func:`~verimend.patrol.check.is_doc` accepts and that ends in ``.md``, because
@@ -26,7 +30,10 @@ it, ``changed_since(commit)`` gives the paths changed between ``commit`` and the
 rename lists both its old and new path, no path is quoted, and paths decode as ``git_files`` decodes
 them (::test_changed_since_lists_both_rename_sides_deletions_and_non_ascii_paths). A commit the
 mirror does not hold, or one that is not a hex object name, gives ``None``
-(::test_changed_since_is_none_for_an_unknown_commit).
+(::test_changed_since_is_none_for_an_unknown_commit). So does an object that exists but is not a
+commit, such as a tree, because the previous name is resolved as ``<name>^{commit}``
+(::test_changed_since_is_none_for_a_tree_object), and so does a comparison that exceeds ``timeout_s``
+(::test_changed_since_is_none_on_a_git_timeout).
 """
 
 from __future__ import annotations
@@ -63,9 +70,19 @@ def _env() -> dict[str, str]:
     return env
 
 
-def _git(git_dir: str, *args: str, timeout_s: float) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(["git", "--git-dir", git_dir, *args], capture_output=True, env=_env(),
-                          timeout=timeout_s, check=False)
+_DEST = "refs/patrol/checked"
+
+
+def _run(argv: list[str], *, timeout_s: float) -> subprocess.CompletedProcess[bytes] | None:
+    """Run ``argv``; ``None`` when it exceeds ``timeout_s`` (the child is killed by ``subprocess``)."""
+    try:
+        return subprocess.run(argv, capture_output=True, env=_env(), timeout=timeout_s, check=False)
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def _git(git_dir: str, *args: str, timeout_s: float) -> subprocess.CompletedProcess[bytes] | None:
+    return _run(["git", "--git-dir", git_dir, *args], timeout_s=timeout_s)
 
 
 def checkout(target: Target, *, workdir: Path | str, timeout_s: float,
@@ -78,16 +95,20 @@ def checkout(target: Target, *, workdir: Path | str, timeout_s: float,
     mirror = str(Path(workdir) / (repo.replace("/", "__") + ".git"))
     if not os.path.isdir(mirror):
         os.makedirs(os.path.dirname(mirror), exist_ok=True)
-        cp = subprocess.run(["git", "init", "--bare", "-q", mirror], capture_output=True, env=_env(),
-                            timeout=timeout_s, check=False)
+        cp = _run(["git", "init", "--bare", "-q", mirror], timeout_s=timeout_s)
+        if cp is None:
+            raise CheckoutError("git init timed out")
         if cp.returncode != 0:
             raise CheckoutError("git init failed")
-    ref = f"refs/remotes/origin/{base}"
-    cp = _git(mirror, "fetch", "-q", "--no-tags", "--", remote_url(repo), f"+refs/heads/{base}:{ref}",
+    cp = _git(mirror, "fetch", "-q", "--no-tags", "--", remote_url(repo), f"+refs/heads/{base}:{_DEST}",
               timeout_s=timeout_s)
+    if cp is None:
+        raise CheckoutError("fetch timed out")
     if cp.returncode != 0:
         raise CheckoutError(f"fetch failed ({cp.returncode})")
-    cp = _git(mirror, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}", timeout_s=timeout_s)
+    cp = _git(mirror, "rev-parse", "--verify", "-q", f"{_DEST}^{{commit}}", timeout_s=timeout_s)
+    if cp is None:
+        raise CheckoutError("rev-parse timed out")
     if cp.returncode != 0:
         raise CheckoutError("no commit at the fetched branch")
     return Checkout(mirror, cp.stdout.decode("ascii").strip())
@@ -101,9 +122,9 @@ def changed_since(repo_dir: str, new_commit: str, *, timeout_s: float = 120.0) -
     def changed(commit: str) -> set[str] | None:
         if not _HEX.match(commit):
             return None
-        cp = _git(repo_dir, "diff", "--name-only", "-z", "--no-renames", commit, new_commit, "--",
-                  timeout_s=timeout_s)
-        if cp.returncode != 0:
+        cp = _git(repo_dir, "diff", "--name-only", "-z", "--no-renames", f"{commit}^{{commit}}", new_commit,
+                  "--", timeout_s=timeout_s)
+        if cp is None or cp.returncode != 0:
             return None
         return {p.decode("utf-8", "surrogateescape") for p in cp.stdout.split(b"\0") if p}
 
