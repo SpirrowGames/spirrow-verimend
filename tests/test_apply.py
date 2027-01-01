@@ -1728,17 +1728,25 @@ def test_check_cli_executes_nothing_from_the_checkout(tmp_path: Path, monkeypatc
     assert not marker.exists()
 
 
-def test_the_known_run_clis_are_the_committed_ones() -> None:
-    """Each listed sha256 is a __main__.py committed at the listed revision (skipped without git history)."""
+@pytest.mark.parametrize("digest", sorted(ap.KNOWN_RUN_CLIS))
+def test_the_known_run_clis_are_the_committed_ones(digest: str) -> None:
+    """Each listed sha256 is a __main__.py committed at the listed revision.
+
+    Skipped only when that revision's commit is not in this clone (a shallow CI
+    checkout); a commit that is present but lacks the file fails the test.
+    """
     root = Path(__file__).resolve().parents[1]
-    for digest, label in ap.KNOWN_RUN_CLIS.items():
-        rev = label.split(" ", 1)[0]
-        cp = subprocess.run(["git", "-C", str(root), "show", f"{rev}:src/verimend/__main__.py"],
-                            capture_output=True)
-        if cp.returncode != 0:
-            pytest.skip(f"revision {rev} is not in this clone's history")
-        assert hashlib.sha256(cp.stdout).hexdigest() == digest, label
-        assert b'"--precision-gate"' in cp.stdout and b'"store_true"' in cp.stdout, label
+    label = ap.KNOWN_RUN_CLIS[digest]
+    rev = label.split(" ", 1)[0]
+    have = subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{rev}^{{commit}}"],
+                          capture_output=True)
+    if have.returncode != 0:
+        pytest.skip(f"revision {rev} is not in this clone's history")
+    cp = subprocess.run(["git", "-C", str(root), "show", f"{rev}:src/verimend/__main__.py"],
+                        capture_output=True)
+    assert cp.returncode == 0, cp.stderr.decode(errors="replace")
+    assert hashlib.sha256(cp.stdout).hexdigest() == digest, label
+    assert b'"--precision-gate"' in cp.stdout and b'"store_true"' in cp.stdout, label
 
 
 def test_the_cli_of_this_checkout_is_refused() -> None:
