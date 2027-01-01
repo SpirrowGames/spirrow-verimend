@@ -1597,7 +1597,7 @@ def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str,
 
 OLD_MAIN = '''
 import argparse
-def build():
+def main():
     parser = argparse.ArgumentParser(prog="verimend")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("serve")
@@ -1609,7 +1609,7 @@ def build():
 '''
 NEW_MAIN = '''
 import argparse
-def build():
+def main():
     parser = argparse.ArgumentParser(prog="verimend")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("serve")
@@ -1654,7 +1654,72 @@ def test_check_cli_is_not_fooled_by_option_choices(tmp_path: Path) -> None:
     with pytest.raises(ap.Refused) as exc:
         ap.check_cli(_HOST, str(slot))
     assert exc.value.code == "cli_lacks_subcommand"
-    assert ap.cli_subcommands(ap.ast.parse(source)) == ["serve", "migrate", "patrol"]
+    assert sorted(ap.cli_contract(ap.ast.parse(source))) == ["migrate", "patrol", "serve"]
+
+
+def test_check_cli_refuses_a_run_without_the_unit_flag(tmp_path: Path) -> None:
+    """The unit runs `verimend run --precision-gate`; a `run` without that flag is refused."""
+    source = OLD_MAIN.replace('    run_parser.add_argument("--precision-gate", action="store_true")\n', "")
+    assert source != OLD_MAIN
+    slot = _slot(tmp_path, source)
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_lacks_subcommand"
+    assert "--precision-gate" in exc.value.detail
+    # the flag on another parser does not count either
+    moved = source.replace('    sub.add_parser("patrol")\n',
+                           '    p = sub.add_parser("patrol")\n    p.add_argument("--precision-gate")\n')
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(_slot(tmp_path / "moved", moved)))
+    assert exc.value.code == "cli_lacks_subcommand"
+
+
+_NESTED = NEW_MAIN.replace(
+    '    sub.add_parser("patrol")\n',
+    '    patrol = sub.add_parser("patrol")\n'
+    '    actions = patrol.add_subparsers(dest="action")\n'
+    '    actions.add_parser("run").add_argument("--precision-gate")\n',
+)
+_UNUSED = NEW_MAIN + (
+    "def legacy():\n"
+    "    p = argparse.ArgumentParser()\n"
+    "    s = p.add_subparsers()\n"
+    "    r = s.add_parser(\"run\")\n"
+    "    r.add_argument(\"--precision-gate\")\n"
+)
+_IN_BLOCK = NEW_MAIN.replace(
+    '    sub.add_parser("patrol")\n',
+    '    sub.add_parser("patrol")\n    if False:\n        r = sub.add_parser("run")\n        r.add_argument("--precision-gate")\n',
+)
+_REBOUND = OLD_MAIN.replace('    sub.add_parser("patrol")\n', '    sub = parser\n    sub.add_parser("patrol")\n')
+_NOT_MAIN = OLD_MAIN.replace("def main():", "def build():")
+
+
+@pytest.mark.parametrize("source", [_NESTED, _UNUSED, _IN_BLOCK, _REBOUND, _NOT_MAIN],
+                         ids=["nested", "unused-function", "inside-a-block", "rebound", "no-main"])
+def test_check_cli_refuses_nested_or_unused_registrations(tmp_path: Path, source: str) -> None:
+    """Only direct registrations on `main`'s own parser count; any other parser-building layout refuses."""
+    slot = _slot(tmp_path, source)
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_check_failed"
+
+
+def test_check_cli_reads_the_real_layout_of_develop(tmp_path: Path) -> None:
+    """The layout recognised is the one `verimend.__main__` has, multi-line calls and options included."""
+    source = OLD_MAIN.replace(
+        '    run_parser = sub.add_parser("run", help="one crawl_run")\n',
+        '    run_parser = sub.add_parser(\n        "run",\n        help="one crawl_run",\n    )\n'
+        '    run_parser.add_argument(\n        "--repo", action="append", default=None,\n    )\n',
+    ) + 'if __name__ == "__main__":\n    raise SystemExit(main())\n'
+    assert ap.cli_contract(ap.ast.parse(source))["run"] == {"--precision-gate", "--repo"}
+    assert ap.check_cli(_HOST, str(_slot(tmp_path, source))) is None
+
+
+def test_the_entry_point_is_main() -> None:
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'verimend = "verimend.__main__:{ap.CLI_ENTRY}"' in text
 
 
 @pytest.mark.parametrize("case", ["missing", "syntax", "no-subcommands", "directory"])
@@ -1699,7 +1764,11 @@ def test_check_cli_executes_nothing_from_the_checkout(tmp_path: Path, monkeypatc
     slot = _slot(tmp_path, source)
     monkeypatch.setattr(ap.subprocess, "run", _no_exec)
     monkeypatch.setattr(ap.subprocess, "Popen", _no_exec)
-    assert ap.check_cli(_HOST, str(slot)) is None
+    with pytest.raises(ap.Refused) as exc:  # module-level code is outside the known layout
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_check_failed"
+    inside = OLD_MAIN.replace("def main():\n", f"def main():\n    open({str(marker)!r}, 'w').close()\n")
+    assert ap.check_cli(_HOST, str(_slot(tmp_path / "inside", inside))) is None
     assert not marker.exists()
     assert not (slot / ".venv").exists()
 
@@ -1713,7 +1782,7 @@ def test_the_cli_of_this_checkout_is_refused() -> None:
     """This revision's own CLI source, found from this test file's location, has no `run`."""
     root = Path(__file__).resolve().parents[1]
     source = (root / "src" / "verimend" / "__main__.py").read_text(encoding="utf-8")
-    assert "run" not in ap.cli_subcommands(ap.ast.parse(source))
+    assert "run" not in ap.cli_contract(ap.ast.parse(source))
     with pytest.raises(ap.Refused) as exc:
         ap.check_cli(_HOST, str(root))
     assert exc.value.code == "cli_lacks_subcommand"

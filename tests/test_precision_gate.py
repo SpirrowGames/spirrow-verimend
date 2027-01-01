@@ -12,7 +12,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from extractor_fakes import session
 
 from verimend.eval.e2e import E2EResult
 from verimend.eval.golden import Counts, Score

@@ -1096,25 +1096,29 @@ def stage(host: Host, sha: str, mode: str) -> dict:
 
 
 def check_cli(host: "Host", slot_dir: str) -> None:
-    """Refuse a checkout whose own ``verimend`` CLI lacks the subcommand ``RUN_UNIT`` runs.
+    """Refuse a checkout whose own ``verimend`` CLI cannot take the command ``RUN_UNIT`` runs.
 
     It executes nothing from the checkout (no interpreter, no import, no
     ``--help``): it reads ``<slot_dir>/src/verimend/__main__.py`` -- every path
     component opened without following a symlink -- parses it with
-    :func:`ast.parse`, and takes the string-literal first argument of every
-    ``<x>.add_parser(...)`` call, i.e. argparse subcommands, never an option's
-    ``choices``. A source that cannot be read or parsed, or that declares no
-    subcommand, refuses as ``cli_check_failed``; one without the unit's
-    subcommand refuses as ``cli_lacks_subcommand``. ``stage`` calls it before the
-    slot is marked staged, so ``switch`` never takes such a slot. Pinned by
-    tests/test_apply.py::test_check_cli_refuses_a_checkout_without_run,
+    :func:`ast.parse`, and reads it through :func:`cli_contract`, which accepts
+    only the known layout of the console-script entry point ``main``. A source
+    that cannot be read or parsed, or whose layout is not that one, refuses as
+    ``cli_check_failed``; one whose ``main`` parser has no ``run`` subcommand, or
+    whose ``run`` parser does not register every flag the unit passes
+    (``--precision-gate``), refuses as ``cli_lacks_subcommand``. ``stage`` calls
+    it before the slot is marked staged, so ``switch`` never takes such a slot.
+    Pinned by tests/test_apply.py::test_check_cli_refuses_a_checkout_without_run,
+    ::test_check_cli_refuses_a_run_without_the_unit_flag,
+    ::test_check_cli_refuses_nested_or_unused_registrations,
     ::test_check_cli_is_not_fooled_by_option_choices,
     ::test_check_cli_refuses_when_the_check_itself_fails,
     ::test_check_cli_executes_nothing_from_the_checkout,
     ::test_check_cli_passes_a_checkout_that_still_has_run and
     ::test_the_cli_of_this_checkout_is_refused.
     """
-    need = EXPECTED_EXEC[RUN_UNIT].split(" ")[1]
+    words = EXPECTED_EXEC[RUN_UNIT].split(" ")[1:]
+    need, flags = words[0], [w for w in words[1:] if w.startswith("--")]
     rel = f"{CLI_SOURCE_DIR}/{CLI_SOURCE_NAME}"
     try:
         if os.name == "nt":  # a development host; the applier itself runs on Linux
@@ -1126,28 +1130,109 @@ def check_cli(host: "Host", slot_dir: str) -> None:
             finally:
                 os.close(dfd)
         tree = ast.parse(src, filename=rel)
+        have = cli_contract(tree)
     except (OSError, SyntaxError, ValueError, Refused) as exc:
         raise Refused("cli_check_failed", f"{rel}: {exc}") from exc
-    have = cli_subcommands(tree)
-    if not have:
-        raise Refused("cli_check_failed", f"{rel} declares no add_parser subcommand")
+    tail = f" but {RUN_UNIT} runs `{EXPECTED_EXEC[RUN_UNIT]}`. It can only be deployed once activation has replaced the unit."
     if need not in have:
         raise Refused(
             "cli_lacks_subcommand",
-            f"this revision's CLI has no `{need}` (it has {', '.join(have)}), but {RUN_UNIT} runs"
-            f" `{EXPECTED_EXEC[RUN_UNIT]}`. It can only be deployed once activation has replaced the unit.",
+            f"this revision's CLI has no `{need}` (it has {', '.join(have) or 'none'}),{tail}",
+        )
+    missing = [f for f in flags if f not in have[need]]
+    if missing:
+        raise Refused(
+            "cli_lacks_subcommand",
+            f"this revision's `{need}` does not take {', '.join(missing)},{tail}",
         )
 
 
-def cli_subcommands(tree: ast.AST) -> list[str]:
-    """The string-literal first arguments of every ``<x>.add_parser(...)`` call in ``tree``."""
-    names = []
+CLI_ENTRY = "main"  # pyproject.toml's `verimend = "verimend.__main__:main"`
+_MAIN_GUARDS = ("__name__ == '__main__'",)
+
+
+def cli_contract(tree: ast.Module) -> dict[str, set[str]]:
+    """The subcommands of the entry point's parser, each with the option strings it registers.
+
+    Only one layout is recognised, the one ``verimend.__main__`` has always had:
+    a module-level ``def main`` whose own body (not a nested block) holds
+    ``P = argparse.ArgumentParser(...)``, then ``S = P.add_subparsers(...)``,
+    then ``S.add_parser("<name>", ...)`` statements (optionally bound,
+    ``N = S.add_parser(...)``), and ``N.add_argument("--flag", ...)`` statements.
+    At module level only imports, definitions, assignments, a docstring and
+    the ``if __name__ == "__main__":`` guard are accepted. Anything else that builds parsers -- an ``ArgumentParser``,
+    ``add_subparsers``, ``add_parser`` or ``add_argument`` call anywhere else in
+    the module, a second one of ``P`` or ``S``, a name bound twice, a
+    non-literal subcommand name -- raises ``ValueError``: a layout this cannot
+    read is refused, never guessed. Pinned by
+    tests/test_apply.py::test_check_cli_refuses_nested_or_unused_registrations.
+    """
+    for node in tree.body:
+        if not (isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign))
+                or (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))
+                or (isinstance(node, ast.If) and ast.unparse(node.test) in _MAIN_GUARDS)):
+            raise ValueError(f"line {node.lineno}: module-level {type(node).__name__} outside the known layout")
+    mains = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == CLI_ENTRY]
+    if len(mains) != 1:
+        raise ValueError(f"expected one module-level def {CLI_ENTRY}, found {len(mains)}")
+    main = mains[0]
+    bound = [n.id for n in ast.walk(main) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)]
+
+    def _call(node: ast.AST, attr: str, on: str | None) -> bool:
+        return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == attr
+                and (on is None or (isinstance(node.func.value, ast.Name) and node.func.value.id == on)))
+
+    def _literal(node: ast.Call) -> str:
+        if not (node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+            raise ValueError(f"line {node.lineno}: {node.func.attr} without a literal first argument")
+        return node.args[0].value
+
+    parser = sub = None
+    subs: dict[str, set[str]] = {}
+    owner: dict[str, str] = {}  # name bound to a subparser -> its subcommand
+    seen: set[int] = set()
+    for stmt in main.body:
+        value, target = None, None
+        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
+            value, target = stmt.value, stmt.targets[0].id
+        elif isinstance(stmt, ast.Expr):
+            value = stmt.value
+        if value is None:
+            continue
+        if parser is None and target and isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) \
+                and value.func.attr == "ArgumentParser" and isinstance(value.func.value, ast.Name) \
+                and value.func.value.id == "argparse":
+            parser = target
+        elif parser and sub is None and target and _call(value, "add_subparsers", parser):
+            sub = target
+        elif sub and _call(value, "add_parser", sub):
+            name = _literal(value)
+            if name in subs:
+                raise ValueError(f"line {value.lineno}: subcommand {name!r} registered twice")
+            subs[name] = set()
+            if target:
+                owner[target] = name
+        elif isinstance(value, ast.Call) and _call(value, "add_argument", None) \
+                and isinstance(value.func.value, ast.Name) and value.func.value.id in owner and target is None:
+            subs[owner[value.func.value.id]].update(
+                a.value for a in value.args if isinstance(a, ast.Constant) and isinstance(a.value, str))
+        else:
+            continue
+        seen.add(id(value))
+    for name in [n for n in (parser, sub, *owner) if n]:
+        if bound.count(name) != 1:
+            raise ValueError(f"{name!r} is bound {bound.count(name)} times in {CLI_ENTRY}")
+    if sub is None:
+        raise ValueError(f"{CLI_ENTRY} has no argparse.ArgumentParser(...).add_subparsers(...)")
     for node in ast.walk(tree):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "add_parser" and node.args
-                and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
-            names.append(node.args[0].value)
-    return names
+        if isinstance(node, ast.Call) and id(node) not in seen and isinstance(node.func, ast.Attribute) \
+                and node.func.attr in ("ArgumentParser", "add_subparsers", "add_parser") \
+                or (isinstance(node, ast.Call) and id(node) not in seen and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "add_argument" and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id in owner):
+            raise ValueError(f"line {node.lineno}: {node.func.attr} outside the layout of {CLI_ENTRY}")
+    return subs
 
 
 # --- switch / settle ---------------------------------------------------------
