@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     lexora_url: str | None = None
     # The httpx connect/read timeout of one Lexora request, and nothing else.
     lexora_timeout_s: float = 120.0
+    # The full URL of the vLLM /metrics the patrol's idle wait reads (verimend.patrol.metrics).
+    # No default: the patrol is off and its real endpoint is an activation question.
+    patrol_metrics_url: str | None = None
+    # Where the patrol keeps one bare mirror per target (verimend.patrol.checkout).
+    patrol_workdir: Path = Path("var/patrol")
     # The longest Retry-After (429 / 503) the extractor will wait out. A longer
     # one aborts the extraction stage at once. Independent of lexora_timeout_s.
     lexora_retry_after_max_s: float = 120.0
