@@ -67,7 +67,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     publish_parser.add_argument("--run", type=int, required=True, metavar="ID", help="the crawl_run to publish")
     sub.add_parser(
-        "patrol", help="run the resident patrol (verimend.patrol.loop); exits 0 at once while its switches are off"
+        "patrol",
+        help=(
+            "run the resident patrol (verimend.patrol.loop); while its switches are off it takes the run lock,"
+            " reads the targets, prints the startup line and exits 0 (3 if the run lock is busy)"
+        ),
     )
     args = parser.parse_args(argv)
 

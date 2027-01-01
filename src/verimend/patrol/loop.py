@@ -23,6 +23,10 @@ One turn (:func:`run_turn`) is one section of one repository:
       the key guard protects against the delivery adapter substituting another section.
    c. If anything was accepted, :func:`publish_corrections` with the ports from ``build_ports()``.
 
+Every turn runs on the one connection :func:`patrol_main` opens for the whole loop; a turn that fails
+inside a delivery transaction leaves it rolled back and closed, so the next turn's idle waits again run with
+no transaction open (::test_a_failed_delivery_leaves_the_shared_connection_usable).
+
 Rotation (:func:`run_loop`): after every turn, whatever its outcome or exception, the loop moves to
 :func:`~verimend.patrol.progress.repo_after` (::test_the_rotation_moves_on_after_every_outcome). An
 exception logs its class name only and has no sleep of its own. One in-memory flag records whether any
@@ -30,9 +34,10 @@ turn of the current rotation *completed* step 4 (4a-4c, publish included, with n
 when the rotation returns to its first repository without one, the loop sleeps ``poll_s`` once
 (::test_a_rotation_without_completed_work_sleeps_once, ::test_failures_in_step_4_still_sleep_once_per_rotation).
 
-Shutdown: SIGTERM only sets an event. The loop checks it before each turn, and every sleep goes through
-:meth:`Stopper.sleep`, which raises :class:`PatrolShutdown` (a ``BaseException``, so the ``except
-Exception`` blocks of ``wait_until_idle`` and ``check_section`` let it through) once the event is set.
+Shutdown: SIGTERM only assigns a flag (no lock is taken in the handler). The loop checks it before each
+turn, and every sleep goes through :meth:`Stopper.sleep`, which polls the flag in bounded slices and raises
+:class:`PatrolShutdown` (a ``BaseException``, so the ``except Exception`` blocks of ``wait_until_idle`` and
+``check_section`` let it through) once it is set.
 SIGTERM never interrupts a publication in progress; idle waits stay interruptible
 (::test_sigterm_during_a_turn_lets_it_finish_and_starts_no_other,
 ::test_sigterm_during_a_busy_wait_exits_0_and_writes_nothing).
@@ -43,7 +48,7 @@ from __future__ import annotations
 import logging
 import signal
 import sqlite3
-import threading
+import time
 from collections.abc import Callable, Sequence
 from contextlib import ExitStack, closing
 from dataclasses import dataclass, field
@@ -80,6 +85,7 @@ FAILED = "failed"
 EXIT_LOCKED = 3
 EXIT_MISSING_SETTINGS = 2
 CHECKOUT_TIMEOUT_S = 600.0
+TICK_S = 0.5
 
 
 class PatrolShutdown(BaseException):
@@ -91,20 +97,39 @@ class PatrolCheckMismatch(RuntimeError):
 
 
 class Stopper:
-    def __init__(self) -> None:
-        self.event = threading.Event()
+    """Shutdown request plus the one sleep every wait of the loop goes through.
+
+    The signal handler (:meth:`request`) only assigns a plain ``bool``. It takes no lock: a
+    ``threading.Event`` would, and a handler that runs while the main thread holds that same lock inside
+    ``Event.wait()`` would never get it (PR-gate round 1, finding 1). :meth:`sleep` therefore polls the
+    flag in slices of at most ``tick_s`` instead of waiting on an event, so a request made during a sleep
+    is seen within one slice (tests/test_patrol_g2b.py::test_a_request_during_a_sleep_slice_raises_after_it,
+    ::test_a_real_signal_during_a_sleep_raises_shutdown, ::test_the_stopper_holds_no_lock).
+    """
+
+    def __init__(self, *, tick_s: float = TICK_S, clock: Callable[[], float] = time.monotonic,
+                 nap: Callable[[float], None] = time.sleep) -> None:
+        self._requested = False
+        self._tick_s, self._clock, self._nap = tick_s, clock, nap
 
     def request(self, *_: Any) -> None:
-        """The signal handler: it only sets the event and raises nothing."""
-        self.event.set()
+        """The signal handler: it only assigns the flag, and raises nothing."""
+        self._requested = True
 
     @property
     def requested(self) -> bool:
-        return self.event.is_set()
+        return self._requested
 
     def sleep(self, seconds: float) -> None:
-        if self.event.wait(seconds):
-            raise PatrolShutdown()
+        """Sleep ``seconds``, or raise :class:`PatrolShutdown` at the first slice boundary after a request."""
+        deadline = self._clock() + seconds
+        while True:
+            if self._requested:
+                raise PatrolShutdown()
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                return
+            self._nap(min(self._tick_s, remaining))
 
 
 @dataclass

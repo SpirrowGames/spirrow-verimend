@@ -249,20 +249,62 @@ def test_failures_in_step_4_still_sleep_once_per_rotation(db, repo, monkeypatch,
     stopper = RecordingStopper()
     seen: list[str] = []
 
-    def turn(target):
-        seen.append(target.repo)
-        stopper.script = SimpleNamespace(seen=seen)
-        if len(seen) >= 4:
-            stopper.request()
-        if where == "before_step_4":
-            raise RuntimeError("checkout")
-        with connection(db) as c2:
-            return loop.run_turn(c2, target, _collab(repo))
+    with connection(db) as conn:  # one connection for the whole loop, as patrol_main has (PR-gate r1 #2)
+        c = _collab(repo)
 
-    with connection(db) as conn:
+        def turn(target):
+            seen.append(target.repo)
+            stopper.script = SimpleNamespace(seen=seen)
+            if len(seen) >= 4:
+                stopper.request()
+            if where == "before_step_4":
+                raise RuntimeError("checkout")
+            return loop.run_turn(conn, target, c)
+
         loop.run_loop(conn, [_target("o/a"), _target("o/b")], turn, stopper, poll_s=7.0)
+        assert conn.in_transaction is False
     assert seen == ["o/a", "o/b", "o/a", "o/b"]
     assert stopper.sleeps == [(2, 7.0), (4, 7.0)]
+
+
+def test_a_failed_delivery_leaves_the_shared_connection_usable(db, repo, monkeypatch):
+    """A turn failing after a write inside phase 1, then a successful turn, on the same connection."""
+    import verimend.patrol.deliver as deliver
+    real_check_sections = deliver.check_sections
+    failed: list[str] = []
+
+    def write_then_fail(conn, *, repo, **kw):
+        got = real_check_sections(conn, repo=repo, **kw)  # writes patrol_section inside phase 1
+        if repo == "o/a":
+            assert conn.in_transaction
+            assert conn.execute("SELECT COUNT(*) FROM patrol_section WHERE repo = 'o/a'").fetchone()[0] == 1
+            failed.append(repo)
+            raise RuntimeError("after a write")
+        return got
+
+    monkeypatch.setattr(deliver, "check_sections", write_then_fail)
+    stopper = RecordingStopper()
+    seen: list[bool] = []
+    turns: list[str] = []
+    with connection(db) as conn:
+        def read_metrics():
+            seen.append(conn.in_transaction)
+            return IDLE
+
+        c = _collab(repo, read_metrics=read_metrics)
+
+        def turn(target):
+            turns.append(target.repo)
+            if len(turns) >= 2:
+                stopper.request()
+            return loop.run_turn(conn, target, c)
+
+        loop.run_loop(conn, [_target("o/a"), _target("o/b")], turn, stopper, poll_s=7.0)
+        assert conn.in_transaction is False
+        rows = conn.execute("SELECT repo, doc_path, ordinal FROM patrol_section ORDER BY repo").fetchall()
+    assert turns == ["o/a", "o/b"] and failed == ["o/a"]
+    assert seen == [False, False, False, False]  # both idle waits of both turns, after the failure too
+    assert [tuple(r) for r in rows] == [("o/b", "README.md", 0)]  # o/a rolled back, o/b persisted
 
 
 def test_a_restart_continues_after_the_last_completed_repository(db):
@@ -296,6 +338,66 @@ def test_the_sleep_raises_shutdown_once_requested():
     with pytest.raises(loop.PatrolShutdown):
         s.sleep(60)
     assert not issubclass(loop.PatrolShutdown, Exception)
+
+
+def test_a_request_during_a_sleep_slice_raises_after_it():
+    t = [0.0]
+    s = loop.Stopper(tick_s=0.5, clock=lambda: t[0], nap=None)
+    naps: list[float] = []
+
+    def nap(x):
+        naps.append(x)
+        t[0] += x
+        if len(naps) == 2:
+            s.request()  # the handler runs during the second slice
+
+    s._nap = nap
+    with pytest.raises(loop.PatrolShutdown):
+        s.sleep(60)
+    assert naps == [0.5, 0.5]
+
+
+def test_a_sleep_without_request_sleeps_its_full_time_in_bounded_slices():
+    t = [0.0]
+    naps: list[float] = []
+
+    def nap(x):
+        naps.append(x)
+        t[0] += x
+
+    loop.Stopper(tick_s=0.5, clock=lambda: t[0], nap=nap).sleep(1.2)
+    assert naps == [0.5, 0.5, pytest.approx(0.2)]
+
+
+def test_the_stopper_holds_no_lock():
+    import threading
+    s = loop.Stopper()
+    lock_types = (type(threading.Lock()), type(threading.RLock()), threading.Event, threading.Condition)
+    assert not any(isinstance(v, lock_types) for v in vars(s).values())
+    s.request()
+    assert vars(s)["_requested"] is True
+
+
+def test_a_real_signal_during_a_sleep_raises_shutdown():
+    import signal
+    import time
+    s = loop.Stopper(tick_s=0.01)
+    fired: list[bool] = []
+
+    def nap(x):
+        if not fired:
+            fired.append(True)
+            signal.raise_signal(signal.SIGINT)  # the handler runs on this thread, inside the sleep
+        time.sleep(x)
+
+    s._nap = nap
+    previous = signal.signal(signal.SIGINT, s.request)
+    try:
+        with pytest.raises(loop.PatrolShutdown):
+            s.sleep(30)
+    finally:
+        signal.signal(signal.SIGINT, previous)
+    assert fired == [True]
 
 
 # --- the command ------------------------------------------------------------------------------------------
@@ -370,7 +472,6 @@ def test_sigterm_during_a_busy_wait_exits_0_and_writes_nothing(tmp_path, monkeyp
     log: list[str] = []
     stopper = loop.Stopper()
     lexora = FakeLexora({})
-    monkeypatch.setattr(loop, "checkout", lambda target, **kw: repo)
     monkeypatch.setattr(loop.Collaborators, "__init__", _collab_init_with_checkout(repo, lexora))
 
     class BusyThenSigterm(Closable):
