@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import ast
 import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from import_names import imported_names
 
 import verimend.patrol as patrol
 import verimend.selection.run as selection_run
@@ -114,23 +114,10 @@ def _within(name: str, mod: str) -> bool:
 
 
 def _imported(source: str, package: str) -> set[str]:
-    """Each imported name, fully qualified: ``import a.b`` gives ``a.b``; ``from a import b, c`` gives
-    ``a.b`` and ``a.c`` (every alias, so importing run and batch together is two names). A relative import
-    is resolved against ``package``."""
-    names: set[str] = set()
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Import):
-            names.update(a.name for a in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            if node.level:
-                parts = package.split(".")
-                keep = len(parts) - (node.level - 1)
-                base = ".".join(parts[:keep]) if keep > 0 else ""
-                module = ".".join(x for x in (base, node.module) if x)
-            else:
-                module = node.module or ""
-            names.update(f"{module}.{a.name}" if module else a.name for a in node.names)
-    return names
+    """Each imported name, fully qualified (every alias of a ``from`` import, so importing run and batch
+    together is two names); the ``from`` module itself is not added, so ``from verimend.selection import run``
+    is just ``verimend.selection.run``."""
+    return imported_names(source, package, include_from_module=False)
 
 
 def _violations(source: str, package: str) -> set[str]:
@@ -138,9 +125,7 @@ def _violations(source: str, package: str) -> set[str]:
     for n in _imported(source, package):
         if any(_within(n, m) for m in _NEVER):
             bad.add(n)
-        elif _within(n, _SELECTION) and not _within(n, _ALLOWED) and n != _SELECTION:
-            bad.add(n)
-        elif n == _SELECTION:  # ``import verimend.selection`` alone would reach every submodule's name
+        elif _within(n, _SELECTION) and not _within(n, _ALLOWED):  # the package itself is forbidden too
             bad.add(n)
     return bad
 

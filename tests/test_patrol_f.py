@@ -6,7 +6,6 @@ only through a stand-in runner (an autouse guard fails any test that starts the 
 
 from __future__ import annotations
 
-import ast
 import json
 import os
 import subprocess
@@ -14,6 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from import_names import imported_names
 
 from verimend.patrol import adapters as ad
 from verimend.patrol import publish as pb
@@ -327,23 +327,8 @@ _PACKAGE = ad.__package__  # the package ``adapters`` lives in; relative imports
 
 
 def _imported(source: str) -> set[str]:
-    """Every module an ``import`` / ``from ... import`` names anywhere in ``source``, nested and relative ones
-    included (a relative import is resolved against ``_PACKAGE``)."""
-    names: set[str] = set()
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Import):
-            names.update(a.name for a in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            if node.level:
-                parts = _PACKAGE.split(".")
-                base = ".".join(parts[: len(parts) - (node.level - 1)]) if node.level - 1 < len(parts) else ""
-                module = ".".join(x for x in (base, node.module) if x)
-            else:
-                module = node.module or ""
-            if module:
-                names.add(module)
-            names.update(f"{module}.{a.name}" if module else a.name for a in node.names)
-    return names
+    """Every module ``source`` imports, the ``from`` module included, relative ones resolved against ``_PACKAGE``."""
+    return imported_names(source, _PACKAGE, include_from_module=True)
 
 
 def _hits(source: str) -> set[str]:
