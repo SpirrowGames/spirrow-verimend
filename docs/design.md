@@ -82,7 +82,7 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
 
 ## 5. パイプライン詳細
 
-旧来の collector / extractor / reconciler / mender の実装は G3 で削除した。現在の処理は常駐の見回り `src/verimend/patrol/` にある（スレッド `T-verimend-simple-llm-patrol`）。
+旧来の collector → extractor → reconciler → mender を順に走らせる実行経路（`verimend run` / `collect` / `publish` と `pipeline.py`）は G3 で撤去した。各段のパッケージはまだ残っており、G3 の後続 PR で、使う側が無くなった順に削除する。現在の処理は常駐の見回り `src/verimend/patrol/` にある（スレッド `T-verimend-simple-llm-patrol`）。
 
 ## 6. LLM 運用
 
@@ -125,7 +125,7 @@ metric(run_id, prs_opened, prs_merged, prs_edited_before_merge, ...)
 
 ## 8. テスト戦略
 
-- 決定的チェッカー・ゴールデンセット・precision gate による旧来の評価手順は G3 で削除した（見回りの試験は `tests/test_patrol_*.py`）。以下は旧来の仕組みの計測記録で、置き換えの根拠として残す。
+- 決定的チェッカー・ゴールデンセット・precision gate による旧来の評価手順は、G3 で実行経路（`verimend run --precision-gate`）を撤去したため使われていない。評価のパッケージと正解集は G3 の後続 PR で削除する（見回りの試験は `tests/test_patrol_*.py`）。以下は旧来の仕組みの計測記録で、置き換えの根拠として残す。
 - 旧稼働基準（廃止）: stale 判定の precision 90% 以上
   - 計測結果（T-verimend-stale-precision-to-90 P4、2026-12-11、main `df8e10a`、Lexora light / Qwen3.8-27B）: holdout round 5（F1 の実装前に凍結し、この計測まで未使用）を `--repeat 3` で 1 回だけ走らせ、`final` の stale は 3 run とも tp 17 / fp 1 / fn 3、precision 94.4%（17/18）。run ごとに floor（tp ≥ 15）と precision ≥ 90% を満たした。先に走らせた dev set は dev-c2 と比べて tp を 1 件も失っていない。予測は `eval/runs/holdout5-df8e10a.json.gz` と `eval/runs/dev-p4-df8e10a.json.gz`
   - 限界 1: 向上分はすべて F1（subject-tie guard、`subject_untied`）による。F1 の downgrade 5 件／run を戻すと 17/6/3 = 73.9%。round 5 は F1 が狙う形（subject 名の罠、`holdout5-07`）を含むので、F1 がその形の未見ケースに効くことは示すが、広い標本での 90% は示さない

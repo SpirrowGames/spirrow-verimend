@@ -1595,85 +1595,127 @@ def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str,
 # --- the stage-time CLI check (rev 39 section 4) ------------------------------------------------
 
 
-OLD_HELP = "usage: verimend [-h] {serve,migrate,collect,run,publish,patrol} ...\n"
-NEW_HELP = "usage: verimend [-h] {serve,migrate,patrol} ...\n"
+OLD_MAIN = '''
+import argparse
+def build():
+    parser = argparse.ArgumentParser(prog="verimend")
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("serve")
+    sub.add_parser("migrate")
+    run_parser = sub.add_parser("run", help="one crawl_run")
+    run_parser.add_argument("--precision-gate", action="store_true")
+    sub.add_parser("patrol")
+    return parser
+'''
+NEW_MAIN = '''
+import argparse
+def build():
+    parser = argparse.ArgumentParser(prog="verimend")
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("serve")
+    sub.add_parser("migrate")
+    sub.add_parser("patrol")
+    return parser
+'''
 
 
-def _cli_host(slot: Path, help_text: str = NEW_HELP, where: str | None = None, fail: str | None = None):
-    """A host whose run answers the probe and --help as the slot's interpreter would."""
-    calls: list[list[str]] = []
-    main_py = where if where is not None else str(slot / "src" / "verimend" / "__main__.py")
-
-    def run(argv, **kw):
-        calls.append(list(argv))
-        assert kw.get("timeout") == ap.CLI_TIMEOUT_S
-        if fail == "oserror":
-            raise FileNotFoundError(argv[0])
-        if fail == "timeout":
-            raise subprocess.TimeoutExpired(argv, kw["timeout"])
-        if fail == "exit":
-            return subprocess.CompletedProcess(argv, 1, "", "Traceback")
-        out = main_py + "\n" if "-c" in argv else help_text
-        return subprocess.CompletedProcess(argv, 0, out, "")
-
-    return SimpleNamespace(run=run), calls
-
-
-def test_check_cli_refuses_a_checkout_without_run_even_with_an_old_cli_on_path(tmp_path: Path, monkeypatch) -> None:
+def _slot(tmp_path: Path, source: str | None) -> Path:
     slot = tmp_path / "b"
     (slot / "src" / "verimend").mkdir(parents=True)
-    old_bin = tmp_path / "oldbin"
-    old_bin.mkdir()
-    (old_bin / "verimend").write_text("#!/bin/sh\necho '" + OLD_HELP.strip() + "'\n")
-    monkeypatch.setenv("PATH", str(old_bin) + os.pathsep + os.environ.get("PATH", ""))
-    host, calls = _cli_host(slot)
+    if source is not None:
+        (slot / "src" / "verimend" / "__main__.py").write_text(source, encoding="utf-8")
+    return slot
+
+
+def _no_exec(*argv, **kw):
+    raise AssertionError(f"check_cli executed {argv!r}")
+
+
+_HOST = SimpleNamespace(run=_no_exec)
+
+
+def test_check_cli_refuses_a_checkout_without_run(tmp_path: Path) -> None:
+    slot = _slot(tmp_path, NEW_MAIN)
     with pytest.raises(ap.Refused) as exc:
-        ap.check_cli(host, str(slot))
+        ap.check_cli(_HOST, str(slot))
     assert exc.value.code == "cli_lacks_subcommand"
     assert "`run`" in exc.value.detail and "activation" in exc.value.detail
-    py = os.path.join(str(slot), ".venv", "bin", "python")
-    assert [c[0] for c in calls] == [py, py]  # only the slot's interpreter, never a verimend on PATH
-    assert all(c[1] == "-I" for c in calls)
 
 
-@pytest.mark.parametrize("case", ["oserror", "timeout", "exit", "outside", "unparsable"])
-def test_check_cli_refuses_when_the_check_itself_fails(tmp_path: Path, case: str) -> None:
-    slot = tmp_path / "b"
-    (slot / "src" / "verimend").mkdir(parents=True)
-    if case == "outside":  # an older verimend in the interpreter's site-packages
-        other = tmp_path / "site-packages" / "verimend"
-        other.mkdir(parents=True)
-        host, _ = _cli_host(slot, OLD_HELP, where=str(other / "__main__.py"))
-    elif case == "unparsable":
-        host, _ = _cli_host(slot, "verimend: something else\n")
-    else:
-        host, _ = _cli_host(slot, OLD_HELP, fail=case)
+def test_check_cli_is_not_fooled_by_option_choices(tmp_path: Path) -> None:
+    """`run` as an option value, a help string or a default is not a subcommand."""
+    source = NEW_MAIN.replace(
+        '    sub.add_parser("patrol")\n',
+        '    p = sub.add_parser("patrol", help="not run")\n'
+        '    p.add_argument("--mode", choices=["run", "observe"], default="run")\n'
+        '    parser.add_argument("--then", choices=("run",))\n',
+    )
+    slot = _slot(tmp_path, source)
     with pytest.raises(ap.Refused) as exc:
-        ap.check_cli(host, str(slot))
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_lacks_subcommand"
+    assert ap.cli_subcommands(ap.ast.parse(source)) == ["serve", "migrate", "patrol"]
+
+
+@pytest.mark.parametrize("case", ["missing", "syntax", "no-subcommands", "directory"])
+def test_check_cli_refuses_when_the_check_itself_fails(tmp_path: Path, case: str) -> None:
+    if case == "missing":
+        slot = _slot(tmp_path, None)
+    elif case == "syntax":
+        slot = _slot(tmp_path, OLD_MAIN + "\ndef broken(:\n")
+    elif case == "no-subcommands":
+        slot = _slot(tmp_path, "import argparse\nargparse.ArgumentParser().parse_args()\n")
+    else:
+        slot = _slot(tmp_path, None)
+        (slot / "src" / "verimend" / "__main__.py").mkdir()
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(slot))
     assert exc.value.code == "cli_check_failed"
 
 
-def test_check_cli_passes_a_checkout_that_still_has_run(tmp_path: Path) -> None:
+@posix
+@pytest.mark.parametrize("link", ["file", "dir"])
+def test_check_cli_refuses_a_symlinked_cli_source(tmp_path: Path, link: str) -> None:
+    """A symlink inside the checkout is not followed out of it, even to a CLI that has `run`."""
+    outside = tmp_path / "outside" / "verimend"
+    outside.mkdir(parents=True)
+    (outside / "__main__.py").write_text(OLD_MAIN, encoding="utf-8")
     slot = tmp_path / "b"
-    (slot / "src" / "verimend").mkdir(parents=True)
-    host, calls = _cli_host(slot, OLD_HELP)
-    assert ap.check_cli(host, str(slot)) is None
-    assert [c[1:] for c in calls] == [["-I", "-c", ap._CLI_PROBE], ["-I", "-m", "verimend", "--help"]]
-
-
-def test_the_cli_of_this_checkout_is_refused(tmp_path: Path) -> None:
-    """The real CLI of this revision has no `run`: the probe and --help are run for real."""
-    root = Path(__file__).resolve().parents[1]
-
-    def run(argv, **kw):
-        return subprocess.run([sys.executable, *argv[1:]], capture_output=True, text=True, check=False,
-                              cwd=str(root), timeout=kw["timeout"])
-
-    where = subprocess.run([sys.executable, "-I", "-c", ap._CLI_PROBE], capture_output=True, text=True,
-                           check=True).stdout.strip()
-    slot = Path(where).resolve().parents[2]  # <slot>/src/verimend/__main__.py
+    (slot / "src").mkdir(parents=True)
+    if link == "dir":
+        (slot / "src" / "verimend").symlink_to(outside)
+    else:
+        (slot / "src" / "verimend").mkdir()
+        (slot / "src" / "verimend" / "__main__.py").symlink_to(outside / "__main__.py")
     with pytest.raises(ap.Refused) as exc:
-        ap.check_cli(SimpleNamespace(run=run), str(slot))
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_check_failed"
+
+
+def test_check_cli_executes_nothing_from_the_checkout(tmp_path: Path, monkeypatch) -> None:
+    """Module-level code in the checkout's CLI never runs, and no process is started."""
+    marker = tmp_path / "executed"
+    source = f"open({str(marker)!r}, 'w').close()\nraise SystemExit(7)\n" + OLD_MAIN
+    slot = _slot(tmp_path, source)
+    monkeypatch.setattr(ap.subprocess, "run", _no_exec)
+    monkeypatch.setattr(ap.subprocess, "Popen", _no_exec)
+    assert ap.check_cli(_HOST, str(slot)) is None
+    assert not marker.exists()
+    assert not (slot / ".venv").exists()
+
+
+def test_check_cli_passes_a_checkout_that_still_has_run(tmp_path: Path) -> None:
+    slot = _slot(tmp_path, OLD_MAIN)
+    assert ap.check_cli(_HOST, str(slot)) is None
+
+
+def test_the_cli_of_this_checkout_is_refused() -> None:
+    """This revision's own CLI source, found from this test file's location, has no `run`."""
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "src" / "verimend" / "__main__.py").read_text(encoding="utf-8")
+    assert "run" not in ap.cli_subcommands(ap.ast.parse(source))
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(root))
     assert exc.value.code == "cli_lacks_subcommand"
 
 

@@ -30,6 +30,7 @@ point there yet); ``switched`` where the symlink points, API unverified;
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import re
@@ -89,9 +90,9 @@ EXPECTED_EXEC = {
 
 # The stage-time CLI check (rev 39 section 4, T-verimend-simple-llm-patrol): the
 # subcommand RUN_UNIT starts must exist in the CLI of the checkout being staged.
-CLI_TIMEOUT_S = 60.0
-_CLI_PROBE = "import verimend.__main__ as m; print(m.__file__)"
-_SUBCOMMANDS_RE = re.compile(r"\{([a-z0-9_,-]+)\}")
+# The check reads the checkout's CLI source and executes nothing from it.
+CLI_SOURCE_DIR = "src/verimend"
+CLI_SOURCE_NAME = "__main__.py"
 
 MIGRATIONS_REL = "src/verimend/db/migrations"
 MIGRATION_RE = re.compile(r"^\d{4}_[a-z0-9_]+\.sql$")
@@ -1097,42 +1098,56 @@ def stage(host: Host, sha: str, mode: str) -> dict:
 def check_cli(host: "Host", slot_dir: str) -> None:
     """Refuse a checkout whose own ``verimend`` CLI lacks the subcommand ``RUN_UNIT`` runs.
 
-    It asks the slot's venv interpreter, never a ``verimend`` on PATH, and first
-    proves that ``verimend.__main__`` resolves inside ``slot_dir`` (not an older
-    copy elsewhere on the interpreter's path). Any failure of the check itself --
-    an OSError, a timeout, a non-zero exit, a module outside the slot, help text
-    without a ``{...}`` subcommand list -- refuses too. ``stage`` calls it before
-    the slot is marked staged, so ``switch`` never takes such a slot. Each case is
-    pinned by tests/test_apply.py::test_check_cli_refuses_a_checkout_without_run_even_with_an_old_cli_on_path,
-    ::test_check_cli_refuses_when_the_check_itself_fails and
-    ::test_check_cli_passes_a_checkout_that_still_has_run.
+    It executes nothing from the checkout (no interpreter, no import, no
+    ``--help``): it reads ``<slot_dir>/src/verimend/__main__.py`` -- every path
+    component opened without following a symlink -- parses it with
+    :func:`ast.parse`, and takes the string-literal first argument of every
+    ``<x>.add_parser(...)`` call, i.e. argparse subcommands, never an option's
+    ``choices``. A source that cannot be read or parsed, or that declares no
+    subcommand, refuses as ``cli_check_failed``; one without the unit's
+    subcommand refuses as ``cli_lacks_subcommand``. ``stage`` calls it before the
+    slot is marked staged, so ``switch`` never takes such a slot. Pinned by
+    tests/test_apply.py::test_check_cli_refuses_a_checkout_without_run,
+    ::test_check_cli_is_not_fooled_by_option_choices,
+    ::test_check_cli_refuses_when_the_check_itself_fails,
+    ::test_check_cli_executes_nothing_from_the_checkout,
+    ::test_check_cli_passes_a_checkout_that_still_has_run and
+    ::test_the_cli_of_this_checkout_is_refused.
     """
     need = EXPECTED_EXEC[RUN_UNIT].split(" ")[1]
-    py = os.path.join(slot_dir, ".venv", "bin", "python")
-
-    def ask(argv: list[str]) -> str:
-        try:
-            cp = host.run(argv, timeout=CLI_TIMEOUT_S)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise Refused("cli_check_failed", f"{argv[1:]}: {exc}") from exc
-        if cp.returncode != 0:
-            raise Refused("cli_check_failed", f"{argv[1:]}: exit {cp.returncode}")
-        return cp.stdout
-
-    where = os.path.realpath(ask([py, "-I", "-c", _CLI_PROBE]).strip())
-    root = os.path.realpath(slot_dir)
-    if not where.startswith(root + os.sep):
-        raise Refused("cli_check_failed", f"verimend.__main__ resolves to {where!r}, outside {root!r}")
-    found = _SUBCOMMANDS_RE.search(ask([py, "-I", "-m", "verimend", "--help"]))
-    if found is None:
-        raise Refused("cli_check_failed", "no {...} subcommand list in `verimend --help`")
-    have = found.group(1).split(",")
+    rel = f"{CLI_SOURCE_DIR}/{CLI_SOURCE_NAME}"
+    try:
+        if os.name == "nt":  # a development host; the applier itself runs on Linux
+            src = Path(slot_dir, CLI_SOURCE_DIR, CLI_SOURCE_NAME).read_bytes()
+        else:
+            dfd = _open_dir(slot_dir, CLI_SOURCE_DIR)
+            try:
+                src = _read_bytes(CLI_SOURCE_NAME, dir_fd=dfd)
+            finally:
+                os.close(dfd)
+        tree = ast.parse(src, filename=rel)
+    except (OSError, SyntaxError, ValueError, Refused) as exc:
+        raise Refused("cli_check_failed", f"{rel}: {exc}") from exc
+    have = cli_subcommands(tree)
+    if not have:
+        raise Refused("cli_check_failed", f"{rel} declares no add_parser subcommand")
     if need not in have:
         raise Refused(
             "cli_lacks_subcommand",
             f"this revision's CLI has no `{need}` (it has {', '.join(have)}), but {RUN_UNIT} runs"
             f" `{EXPECTED_EXEC[RUN_UNIT]}`. It can only be deployed once activation has replaced the unit.",
         )
+
+
+def cli_subcommands(tree: ast.AST) -> list[str]:
+    """The string-literal first arguments of every ``<x>.add_parser(...)`` call in ``tree``."""
+    names = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "add_parser" and node.args
+                and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+            names.append(node.args[0].value)
+    return names
 
 
 # --- switch / settle ---------------------------------------------------------

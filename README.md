@@ -12,7 +12,7 @@ Verimend crawls the Spirrow products, detects drift between reality (code, confi
 
 ## How it works
 
-The old nightly pipeline (collector, extractor, reconciler, mender, decide) was removed in G3; the resident patrol in [`src/verimend/patrol/`](src/verimend/patrol/) replaces it (thread `T-verimend-simple-llm-patrol`).
+The old nightly pipeline's (collector, extractor, reconciler, mender, decide) execution path was removed in G3, and the packages still left go in G3's later PRs; the resident patrol in [`src/verimend/patrol/`](src/verimend/patrol/) replaces it (thread `T-verimend-simple-llm-patrol`).
 
 ## Design principles
 

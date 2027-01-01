@@ -423,3 +423,64 @@ def test_ten_thousand_runs_answer_within_the_bound(tmp_path: Path) -> None:
         elapsed = time.perf_counter() - start
     assert response.status_code == 200 and response.json()["runs"] == 10_000
     assert elapsed < 10.0
+
+
+# --- the precision_gate reason: records already in a database (moved from test_precision_gate.py in G3) ----
+
+
+def _g(outcome: str) -> dict:
+    return {"precision_gate": {"outcome": outcome}}
+
+
+@pytest.mark.parametrize(
+    "stats, expected",
+    [
+        (_quiet(**_g("below")), POSITIVE),
+        (_quiet(**_g("inconclusive")), POSITIVE),
+        (_quiet(**_g("pass")), NEGATIVE),
+        (_quiet(), UNDETERMINED),  # ungated, or from before the gate
+        (_quiet(precision_gate="pass"), UNDETERMINED),
+        (_quiet(**_g("weird")), UNDETERMINED),
+        (None, UNDETERMINED),
+    ],
+)
+def test_precision_gate_cells(stats, expected) -> None:
+    assert judge_run(_run(status="failed", stats=stats))["precision_gate"] == expected
+
+
+def _gate_episodes(runs) -> tuple[list, list]:
+    body = _attention(runs)
+    pick = lambda es: [e for e in es if e["reason"] == "precision_gate"]  # noqa: E731
+    return pick(body["episodes"]["open"]), pick(body["episodes"]["closed"])
+
+
+def test_below_opens_and_only_a_pass_closes() -> None:
+    runs = [
+        _run(1, "failed", _quiet(**_g("below"))),
+        _run(2, "failed", _quiet(**_g("inconclusive"))),
+        _run(3, "succeeded", _quiet(**_g("pass"))),
+    ]
+    open_, closed = _gate_episodes(runs)
+    assert open_ == []
+    assert [(e["episode_id"], e["last_positive_run_id"], e["closed_by_run_id"]) for e in closed] == [
+        ("precision_gate:1", 2, 3)
+    ]
+
+
+def test_inconclusive_alone_opens_an_episode() -> None:
+    open_, _ = _gate_episodes([_run(1, "failed", _quiet(**_g("inconclusive")))])
+    assert [e["episode_id"] for e in open_] == ["precision_gate:1"]
+
+
+def test_an_ungated_run_opens_no_episode() -> None:
+    """A manual `verimend run`, a run from before the gate or after G3: no key, no episode (msg-800 Obj-27-2)."""
+    open_, closed = _gate_episodes([_run(1, "succeeded", _quiet()), _run(2, "failed", _quiet())])
+    assert open_ == [] and closed == []
+    assert _attention([_run(1, "succeeded", _quiet())])["reasons"]["precision_gate"]["state"] == UNDETERMINED
+
+
+def test_an_ungated_run_does_not_close_an_open_episode() -> None:
+    runs = [_run(1, "failed", _quiet(**_g("below"))), _run(2, "succeeded", _quiet())]
+    open_, closed = _gate_episodes(runs)
+    assert closed == []
+    assert [(e["episode_id"], e["unknown_after"]) for e in open_] == [("precision_gate:1", 1)]

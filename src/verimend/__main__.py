@@ -14,9 +14,6 @@ from verimend.db import migrate as run_migrations
 from verimend.settings import get_settings
 
 
-EXIT_LOCKED = 3
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="verimend", description="Verimend service")
     sub = parser.add_subparsers(dest="command")

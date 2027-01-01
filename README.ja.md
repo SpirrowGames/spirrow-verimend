@@ -12,7 +12,7 @@ verify + mend。検証と修正を毎晩回すことで、ドキュメントが�
 
 ## 動作概要
 
-旧来の夜間パイプライン（collector / extractor / reconciler / mender / decide）は G3 で削除しました。代わりに常駐の見回り [`src/verimend/patrol/`](src/verimend/patrol/) が動きます（スレッド `T-verimend-simple-llm-patrol`）。
+旧来の夜間パイプライン（collector / extractor / reconciler / mender / decide）の実行経路は G3 で撤去しました。残っているパッケージは G3 の後続 PR で削除します。代わりに常駐の見回り [`src/verimend/patrol/`](src/verimend/patrol/) が動きます（スレッド `T-verimend-simple-llm-patrol`）。
 
 ## 設計原則
 
