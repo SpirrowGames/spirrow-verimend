@@ -323,7 +323,7 @@ def test_only_pr_list_and_create_are_ever_run():
 _FORBIDDEN = ("verimend.mender", "verimend.decide", "verimend.collector", "verimend.selection")
 
 
-_PACKAGE = "verimend.patrol"  # the package ``adapters`` lives in; relative imports resolve against it
+_PACKAGE = ad.__package__  # the package ``adapters`` lives in; relative imports resolve against it
 
 
 def _imported(source: str) -> set[str]:
