@@ -2,8 +2,10 @@
 endorsed by Einstein after msg-1276).
 
 Nothing outside the tests calls this; both switches stay off (:data:`verimend.patrol.ENABLED`,
-:data:`verimend.selection.run.ENABLED`). This is the only patrol module that imports
-:mod:`verimend.selection`; :mod:`verimend.patrol.step` and :mod:`verimend.patrol.check` stay apart.
+:data:`verimend.selection.run.ENABLED`). This is the patrol module that uses selection, and imports
+:mod:`verimend.selection` for it; :mod:`verimend.patrol.wiring` imports only :mod:`verimend.selection.run`,
+to read the second switch (tests/test_patrol_g.py::test_wiring_imports_only_selection_run_from_selection).
+:mod:`verimend.patrol.step` and :mod:`verimend.patrol.check` stay apart.
 
 Entry (rev 17 item 2): an open transaction on ``conn`` is ``RuntimeError`` and a repeated
 ``SectionKey`` anywhere in ``sections`` is ``ValueError``, both before anything is checked or written
