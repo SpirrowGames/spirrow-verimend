@@ -1605,7 +1605,8 @@ def main():
     run_parser = sub.add_parser("run", help="one crawl_run")
     run_parser.add_argument("--precision-gate", action="store_true")
     sub.add_parser("patrol")
-    return parser
+    args = parser.parse_args()
+    return 0
 '''
 NEW_MAIN = '''
 import argparse
@@ -1615,13 +1616,18 @@ def main():
     sub.add_parser("serve")
     sub.add_parser("migrate")
     sub.add_parser("patrol")
-    return parser
+    args = parser.parse_args()
+    return 0
 '''
 
 
-def _slot(tmp_path: Path, source: str | None) -> Path:
+PYPROJECT = '[project]\nname = "spirrow-verimend"\n\n[project.scripts]\nverimend = "verimend.__main__:main"\n'
+
+
+def _slot(tmp_path: Path, source: str | None, pyproject: str = PYPROJECT) -> Path:
     slot = tmp_path / "b"
     (slot / "src" / "verimend").mkdir(parents=True)
+    (slot / "pyproject.toml").write_text(pyproject, encoding="utf-8")
     if source is not None:
         (slot / "src" / "verimend" / "__main__.py").write_text(source, encoding="utf-8")
     return slot
@@ -1654,7 +1660,7 @@ def test_check_cli_is_not_fooled_by_option_choices(tmp_path: Path) -> None:
     with pytest.raises(ap.Refused) as exc:
         ap.check_cli(_HOST, str(slot))
     assert exc.value.code == "cli_lacks_subcommand"
-    assert sorted(ap.cli_contract(ap.ast.parse(source))) == ["migrate", "patrol", "serve"]
+    assert sorted(k for k in ap.cli_contract(ap.ast.parse(source)) if k) == ["migrate", "patrol", "serve"]
 
 
 def test_check_cli_refuses_a_run_without_the_unit_flag(tmp_path: Path) -> None:
@@ -1693,10 +1699,17 @@ _IN_BLOCK = NEW_MAIN.replace(
 )
 _REBOUND = OLD_MAIN.replace('    sub.add_parser("patrol")\n', '    sub = parser\n    sub.add_parser("patrol")\n')
 _NOT_MAIN = OLD_MAIN.replace("def main():", "def build():")
+_PARSED_FIRST = NEW_MAIN.replace("    args = parser.parse_args()\n", "") .replace(
+    '    sub.add_parser("patrol")\n',
+    '    sub.add_parser("patrol")\n    args = parser.parse_args()\n'
+    '    run_parser = sub.add_parser("run")\n    run_parser.add_argument("--precision-gate", action="store_true")\n',
+)
+_NEVER_PARSED = OLD_MAIN.replace("    args = parser.parse_args()\n", "")
 
 
-@pytest.mark.parametrize("source", [_NESTED, _UNUSED, _IN_BLOCK, _REBOUND, _NOT_MAIN],
-                         ids=["nested", "unused-function", "inside-a-block", "rebound", "no-main"])
+@pytest.mark.parametrize("source", [_NESTED, _UNUSED, _IN_BLOCK, _REBOUND, _NOT_MAIN, _PARSED_FIRST, _NEVER_PARSED],
+                         ids=["nested", "unused-function", "inside-a-block", "rebound", "no-main",
+                              "parsed-before-run", "never-parsed"])
 def test_check_cli_refuses_nested_or_unused_registrations(tmp_path: Path, source: str) -> None:
     """Only direct registrations on `main`'s own parser count; any other parser-building layout refuses."""
     slot = _slot(tmp_path, source)
@@ -1712,16 +1725,56 @@ def test_check_cli_reads_the_real_layout_of_develop(tmp_path: Path) -> None:
         '    run_parser = sub.add_parser(\n        "run",\n        help="one crawl_run",\n    )\n'
         '    run_parser.add_argument(\n        "--repo", action="append", default=None,\n    )\n',
     ) + 'if __name__ == "__main__":\n    raise SystemExit(main())\n'
-    assert ap.cli_contract(ap.ast.parse(source))["run"] == {"--precision-gate", "--repo"}
+    assert ap.cli_contract(ap.ast.parse(source))["run"] == {"--precision-gate": ("store_true", False),
+                                                            "--repo": ("append", False)}
     assert ap.check_cli(_HOST, str(_slot(tmp_path, source))) is None
 
 
-def test_the_entry_point_is_main() -> None:
+@pytest.mark.parametrize("pyproject", [
+    PYPROJECT.replace("verimend.__main__:main", "verimend.patrol.cli:main"),
+    PYPROJECT.replace("verimend = ", "other = "),
+    '[project]\nname = "x"\n',
+    "not = [toml",
+], ids=["other-module", "no-verimend-script", "no-scripts", "unparsable"])
+def test_check_cli_refuses_another_console_script(tmp_path: Path, pyproject: str) -> None:
+    """The legacy __main__.py counts only while the staged pyproject.toml still maps `verimend` to it."""
+    slot = _slot(tmp_path, OLD_MAIN, pyproject)
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_check_failed"
+
+
+def test_the_entry_point_of_this_checkout_is_the_one_checked() -> None:
     root = Path(__file__).resolve().parents[1]
     text = (root / "pyproject.toml").read_text(encoding="utf-8")
-    assert f'verimend = "verimend.__main__:{ap.CLI_ENTRY}"' in text
+    assert ap.tomllib.loads(text)["project"]["scripts"]["verimend"] == ap.CLI_SCRIPT
 
 
+_FLAG = '    run_parser.add_argument("--precision-gate", action="store_true")\n'
+
+
+@pytest.mark.parametrize("source", [
+    OLD_MAIN.replace(_FLAG, '    run_parser.add_argument("--precision-gate")\n'),
+    OLD_MAIN.replace(_FLAG, '    run_parser.add_argument("--precision-gate", action="store")\n'),
+    OLD_MAIN.replace(_FLAG, '    run_parser.add_argument("--precision-gate", action=ACTION)\n'),
+    OLD_MAIN.replace(_FLAG, '    run_parser.add_argument("--repo", required=True)\n' + _FLAG),
+    OLD_MAIN.replace(_FLAG, '    run_parser.add_argument("--repo", required=flag)\n' + _FLAG),
+    OLD_MAIN.replace(_FLAG, '    run_parser.add_argument("target")\n' + _FLAG),
+    OLD_MAIN.replace(_FLAG, _FLAG + '    parser.add_argument("--config", required=True)\n'),
+], ids=["needs-a-value", "store", "non-literal-action", "required-repo", "non-literal-required",
+        "positional", "required-root-option"])
+def test_check_cli_refuses_a_flag_the_unit_cannot_pass(tmp_path: Path, source: str) -> None:
+    """`run --precision-gate` must parse: the flag takes no value and nothing else on the path is mandatory."""
+    slot = _slot(tmp_path, source)
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_lacks_subcommand"
+
+
+def test_check_cli_accepts_optional_extras(tmp_path: Path) -> None:
+    source = OLD_MAIN.replace(_FLAG, _FLAG + '    run_parser.add_argument("target", nargs="?")\n'
+                              '    run_parser.add_argument("--repo", required=False)\n')
+    assert ap.check_cli(_HOST, str(_slot(tmp_path, source))) is None
 @pytest.mark.parametrize("case", ["missing", "syntax", "no-subcommands", "directory"])
 def test_check_cli_refuses_when_the_check_itself_fails(tmp_path: Path, case: str) -> None:
     if case == "missing":
@@ -1747,6 +1800,7 @@ def test_check_cli_refuses_a_symlinked_cli_source(tmp_path: Path, link: str) -> 
     (outside / "__main__.py").write_text(OLD_MAIN, encoding="utf-8")
     slot = tmp_path / "b"
     (slot / "src").mkdir(parents=True)
+    (slot / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
     if link == "dir":
         (slot / "src" / "verimend").symlink_to(outside)
     else:
