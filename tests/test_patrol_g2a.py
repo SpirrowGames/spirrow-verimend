@@ -219,14 +219,14 @@ def test_a_git_timeout_in_checkout_raises_checkout_error(tmp_path, remote, monke
     timing_out = _timing_out(subprocess.run, subcommand)
 
     def run(argv, **kw):
-        calls.append(next(a for a in ("init", "fetch", "rev-parse") if a in argv))
+        calls.append(list(argv))
         return timing_out(argv, **kw)
     monkeypatch.setattr(co.subprocess, "run", run)
     with pytest.raises(co.CheckoutError, match=f"{subcommand} timed out"):
         _checkout(tmp_path, remote)
-    assert calls[-1] == subcommand
+    assert subcommand in calls[-1]
     if subcommand == "rev-parse":
-        assert "fetch" in calls  # the fetch succeeded before revision resolution timed out
+        assert any("fetch" in argv for argv in calls[:-1])  # the fetch ran before revision resolution timed out
 
 
 def test_changed_since_is_none_on_a_git_timeout(tmp_path, remote, monkeypatch):
