@@ -30,7 +30,7 @@ point there yet); ``switched`` where the symlink points, API unverified;
 from __future__ import annotations
 
 import argparse
-import ast
+import hashlib
 import json
 import os
 import re
@@ -1106,180 +1106,56 @@ def _read_checkout_file(slot_dir: str, rel_dir: str, name: str) -> bytes:
         os.close(dfd)
 
 
-def check_cli(host: "Host", slot_dir: str) -> None:
-    """Refuse a checkout whose own ``verimend`` CLI cannot take the command ``RUN_UNIT`` runs.
+CLI_SCRIPT = "verimend.__main__:main"
+# The sha256 of every src/verimend/__main__.py ever committed to develop or main
+# whose `main` takes `run --precision-gate`, the command RUN_UNIT runs. G3 removes
+# `run`, so no later revision can add to this list; activation replaces the unit
+# and this check together.
+KNOWN_RUN_CLIS = {
+    "a42be1a20a61da1265ee00f6bf83f48925f4b17dcd612bb56720c439f83e6c41": "2d36042 M4 (g) nightly precision gate",
+    "f929a5ac7375a98809efd6921a85d803c407c7e994d644a64b15350b0769b0ff": "5f0e740 patrol G2b verimend patrol",
+    "1dd487685a7119ebaf50deab7272ce533eb395dea3d5bbc56754237e06c2cccd": "c05036f patrol G2b shutdown flag",
+}
 
-    It executes nothing from the checkout (no interpreter, no import, no
-    ``--help``). It reads two files of the checkout, every path component
-    opened without following a symlink: ``pyproject.toml``, whose
-    ``[project.scripts] verimend`` must be exactly ``verimend.__main__:main``
-    (:data:`CLI_SCRIPT`), and ``src/verimend/__main__.py``, parsed with
-    :func:`ast.parse` and read through :func:`cli_contract`, which accepts only
-    the known layout of that ``main``. A file that cannot be read or parsed, a
-    different console script, or a layout that is not the known one refuses as
-    ``cli_check_failed``. The known layout without a ``run`` subcommand, or
-    whose ``run`` does not take ``--precision-gate`` as a ``store_true`` flag,
-    or whose command path has another mandatory argument, refuses as
+
+def check_cli(host: "Host", slot_dir: str) -> None:
+    """Refuse a checkout whose ``verimend`` CLI is not one known to take the command ``RUN_UNIT`` runs.
+
+    It executes nothing from the checkout and interprets none of its code. It
+    reads two files, every path component opened without following a symlink:
+    ``pyproject.toml``, whose ``[project.scripts] verimend`` must be exactly
+    :data:`CLI_SCRIPT`, and ``src/verimend/__main__.py``, whose sha256 must be
+    in :data:`KNOWN_RUN_CLIS`. A file that cannot be read or parsed, or another
+    console script, refuses as ``cli_check_failed``; any other ``__main__.py``
+    -- this revision's, or a legacy one changed by a single byte -- refuses as
     ``cli_lacks_subcommand``. ``stage`` calls it before the slot is marked
     staged, so ``switch`` never takes such a slot. Pinned by
-    tests/test_apply.py::test_check_cli_refuses_a_checkout_without_run,
-    ::test_check_cli_refuses_a_run_without_the_unit_flag,
-    ::test_check_cli_refuses_a_flag_the_unit_cannot_pass,
-    ::test_check_cli_refuses_nested_or_unused_registrations,
+    tests/test_apply.py::test_check_cli_passes_only_a_known_run_cli,
+    ::test_check_cli_refuses_a_changed_legacy_cli,
     ::test_check_cli_refuses_another_console_script,
-    ::test_check_cli_is_not_fooled_by_option_choices,
     ::test_check_cli_refuses_when_the_check_itself_fails,
     ::test_check_cli_executes_nothing_from_the_checkout,
-    ::test_check_cli_passes_a_checkout_that_still_has_run and
+    ::test_the_known_run_clis_are_the_committed_ones and
     ::test_the_cli_of_this_checkout_is_refused.
     """
-    words = EXPECTED_EXEC[RUN_UNIT].split(" ")[1:]
-    need, flags = words[0], [w for w in words[1:] if w.startswith("--")]
-    rel = f"{CLI_SOURCE_DIR}/{CLI_SOURCE_NAME}"
+    name = "pyproject.toml"
     try:
-        meta = tomllib.loads(_read_checkout_file(slot_dir, "", "pyproject.toml").decode("utf-8"))
-        script = meta.get("project", {}).get("scripts", {}).get("verimend")
+        meta = tomllib.loads(_read_checkout_file(slot_dir, "", name).decode("utf-8"))
+        scripts = meta.get("project", {}).get("scripts", {})
+        script = scripts.get("verimend") if isinstance(scripts, dict) else None
         if script != CLI_SCRIPT:
-            raise ValueError(f"pyproject.toml maps verimend to {script!r}, not {CLI_SCRIPT!r}")
-        tree = ast.parse(_read_checkout_file(slot_dir, CLI_SOURCE_DIR, CLI_SOURCE_NAME), filename=rel)
-        have = cli_contract(tree)
-    except (OSError, SyntaxError, ValueError, UnicodeDecodeError, tomllib.TOMLDecodeError, AttributeError,
-            Refused) as exc:
-        raise Refused("cli_check_failed", f"{rel}: {exc}") from exc
-    tail = f" but {RUN_UNIT} runs `{EXPECTED_EXEC[RUN_UNIT]}`. It can only be deployed once activation has replaced the unit."
-    subs = [k for k in have if k]
-    if need not in have or not need:
+            raise ValueError(f"maps verimend to {script!r}, not {CLI_SCRIPT!r}")
+        name = f"{CLI_SOURCE_DIR}/{CLI_SOURCE_NAME}"
+        digest = hashlib.sha256(_read_checkout_file(slot_dir, CLI_SOURCE_DIR, CLI_SOURCE_NAME)).hexdigest()
+    except (OSError, ValueError, UnicodeDecodeError, tomllib.TOMLDecodeError, AttributeError, Refused) as exc:
+        raise Refused("cli_check_failed", f"{name}: {exc}") from exc
+    if digest not in KNOWN_RUN_CLIS:
         raise Refused(
             "cli_lacks_subcommand",
-            f"this revision's CLI has no `{need}` (it has {', '.join(subs) or 'none'}),{tail}",
+            f"this revision's {name} (sha256 {digest[:12]}) is not a CLI known to take"
+            f" `{EXPECTED_EXEC[RUN_UNIT].split(' ', 1)[1]}`, but {RUN_UNIT} runs `{EXPECTED_EXEC[RUN_UNIT]}`."
+            " It can only be deployed once activation has replaced the unit.",
         )
-    args = have[need]
-    wrong = [f for f in flags if f not in args or args[f] != ("store_true", False)]
-    if wrong:
-        raise Refused("cli_lacks_subcommand", f"this revision's `{need}` does not take {', '.join(wrong)} as a flag,{tail}")
-    mandatory = [o for part in ("", need) for o, (_, req) in have[part].items() if req and o not in flags]
-    if mandatory:
-        raise Refused("cli_lacks_subcommand", f"this revision's `{need}` also requires {', '.join(mandatory)},{tail}")
-
-
-CLI_ENTRY = "main"
-CLI_SCRIPT = f"verimend.__main__:{CLI_ENTRY}"
-_MAIN_GUARDS = ("__name__ == '__main__'",)
-
-
-def cli_contract(tree: ast.Module) -> dict[str, dict[str, tuple[str | None, bool]]]:
-    """The arguments of the entry point's parser: ``{"": root args, "<sub>": its args}``.
-
-    Each argument maps its first option string to ``(action, mandatory)``:
-    ``action`` is the literal ``action=`` (``None`` if absent, ``"?"`` if not a
-    literal); ``mandatory`` is true for a positional without ``nargs`` of
-    ``"?"``/``"*"``, or for ``required=`` other than a literal ``False``.
-
-    Only one layout is recognised, the one ``verimend.__main__`` has always had:
-    a module-level ``def main`` whose own body (not a nested block) holds, in
-    this order, ``P = argparse.ArgumentParser(...)``, ``S =
-    P.add_subparsers(...)``, ``S.add_parser("<name>", ...)`` statements
-    (optionally bound, ``N = S.add_parser(...)``) and ``P.add_argument`` /
-    ``N.add_argument`` statements, and then a statement calling
-    ``P.parse_args(...)``; nothing after that statement counts. At module level
-    only imports, definitions, assignments, a docstring and the ``if __name__
-    == "__main__":`` guard are accepted. Any other ``ArgumentParser``,
-    ``add_subparsers`` or ``add_parser`` call in the module, any other
-    ``add_argument`` on ``P`` or on an ``N``, a second ``P`` or ``S``, a name
-    bound twice, a non-literal subcommand name or option string, or no
-    ``parse_args`` raises ``ValueError``: a layout this cannot read is refused,
-    never guessed. ``add_argument`` on other objects is not looked at. Pinned by
-    tests/test_apply.py::test_check_cli_refuses_nested_or_unused_registrations
-    and ::test_check_cli_reads_the_real_layout_of_develop.
-    """
-    for node in tree.body:
-        if not (isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign))
-                or (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))
-                or (isinstance(node, ast.If) and ast.unparse(node.test) in _MAIN_GUARDS)):
-            raise ValueError(f"line {node.lineno}: module-level {type(node).__name__} outside the known layout")
-    mains = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == CLI_ENTRY]
-    if len(mains) != 1:
-        raise ValueError(f"expected one module-level def {CLI_ENTRY}, found {len(mains)}")
-    main = mains[0]
-    bound = [n.id for n in ast.walk(main) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)]
-
-    def _on(node: ast.AST, attr: str, names) -> bool:
-        return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == attr
-                and isinstance(node.func.value, ast.Name) and node.func.value.id in names)
-
-    def _literal(node: ast.AST, what: str) -> str:
-        if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
-            raise ValueError(f"line {node.lineno}: {what} is not a string literal")
-        return node.value
-
-    def _argument(call: ast.Call) -> tuple[str, tuple[str | None, bool]]:
-        if not call.args:
-            raise ValueError(f"line {call.lineno}: add_argument without an option string")
-        opts = [_literal(a, "an option string") for a in call.args]
-        kw = {k.arg: k.value for k in call.keywords}
-        if None in kw:
-            raise ValueError(f"line {call.lineno}: add_argument(**...) is not read")
-        action = kw.get("action")
-        act = None if action is None else (action.value if isinstance(action, ast.Constant) else "?")
-        if opts[0].startswith("-"):
-            req = kw.get("required")
-            mandatory = req is not None and not (isinstance(req, ast.Constant) and req.value is False)
-        else:
-            nargs = kw.get("nargs")
-            mandatory = not (isinstance(nargs, ast.Constant) and nargs.value in ("?", "*"))
-        return opts[0], (act, mandatory)
-
-    parser = sub = None
-    subs: dict[str, dict[str, tuple[str | None, bool]]] = {"": {}}
-    owner: dict[str, str] = {}  # name bound to a subparser -> its subcommand
-    seen: set[int] = set()
-    parsed = False
-    for stmt in main.body:
-        if parser and any(_on(n, "parse_args", (parser,)) for n in ast.walk(stmt)):
-            parsed = True
-            break
-        value, target = None, None
-        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
-            value, target = stmt.value, stmt.targets[0].id
-        elif isinstance(stmt, ast.Expr):
-            value = stmt.value
-        if value is None:
-            continue
-        if parser is None and target and isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) \
-                and value.func.attr == "ArgumentParser" and isinstance(value.func.value, ast.Name) \
-                and value.func.value.id == "argparse":
-            parser = target
-        elif parser and sub is None and target and _on(value, "add_subparsers", (parser,)):
-            sub = target
-        elif sub and _on(value, "add_parser", (sub,)):
-            if not value.args:
-                raise ValueError(f"line {value.lineno}: add_parser without a name")
-            name = _literal(value.args[0], "a subcommand name")
-            if not name or name in subs:
-                raise ValueError(f"line {value.lineno}: subcommand {name!r} empty or registered twice")
-            subs[name] = {}
-            if target:
-                owner[target] = name
-        elif target is None and parser and _on(value, "add_argument", (parser, *owner)):
-            part = "" if value.func.value.id == parser else owner[value.func.value.id]
-            opt, info = _argument(value)
-            subs[part][opt] = info
-        else:
-            continue
-        seen.add(id(value))
-    if not parsed:
-        raise ValueError(f"{CLI_ENTRY} never calls parse_args on argparse.ArgumentParser(...)")
-    for name in [n for n in (parser, sub, *owner) if n]:
-        if bound.count(name) != 1:
-            raise ValueError(f"{name!r} is bound {bound.count(name)} times in {CLI_ENTRY}")
-    if sub is None:
-        raise ValueError(f"{CLI_ENTRY} has no argparse.ArgumentParser(...).add_subparsers(...)")
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and id(node) not in seen and isinstance(node.func, ast.Attribute) and (
-                node.func.attr in ("ArgumentParser", "add_subparsers", "add_parser")
-                or _on(node, "add_argument", (parser, *owner))):
-            raise ValueError(f"line {node.lineno}: {node.func.attr} outside the layout of {CLI_ENTRY}")
-    return subs
 
 
 # --- switch / settle ---------------------------------------------------------
