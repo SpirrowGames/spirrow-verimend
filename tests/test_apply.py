@@ -10,6 +10,7 @@ records and a real SQLite database under ``tmp_path``; ``systemctl``,
 from __future__ import annotations
 
 import errno
+import hashlib
 import importlib.util
 import json
 import os
@@ -18,6 +19,7 @@ import shutil
 import stat
 import subprocess
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -1076,6 +1078,7 @@ def staged(fh: FakeHost, monkeypatch):
     _settled_on_a(fh)
     first, head = _origin(fh)
     monkeypatch.setattr(ap, "check_interp", lambda host: None)
+    monkeypatch.setattr(ap, "check_cli", lambda host, slot_dir: None)  # the fake build has no CLI
     fh.build = _uv_build(fh)
     return fh, first, head
 
@@ -1588,3 +1591,181 @@ def test_applied_migrations_helper_bounds_what_it_reads(fh: FakeHost, case: str,
         assert "too big" in errors[0]
     call = next(c for c in fh.calls if c[0] == "runuser")
     assert call[-3:] == [str(max_rows), str(ap._APPLIED_MAX_LEN), str(ap._APPLIED_SQL_LIMIT)]
+
+
+# --- the stage-time CLI check (rev 39 section 4) ------------------------------------------------
+
+
+OLD_MAIN = '''
+import argparse
+def main():
+    parser = argparse.ArgumentParser(prog="verimend")
+    sub = parser.add_subparsers(dest="command")
+    run_parser = sub.add_parser("run", help="one crawl_run")
+    run_parser.add_argument("--precision-gate", action="store_true")
+    args = parser.parse_args()
+    return 0
+'''
+PYPROJECT = '[project]\nname = "spirrow-verimend"\n\n[project.scripts]\nverimend = "verimend.__main__:main"\n'
+
+
+def _slot(tmp_path: Path, source: str | None, pyproject: str = PYPROJECT) -> Path:
+    slot = tmp_path / "b"
+    (slot / "src" / "verimend").mkdir(parents=True)
+    (slot / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+    if source is not None:
+        (slot / "src" / "verimend" / "__main__.py").write_bytes(source.encode("utf-8"))
+    return slot
+
+
+def _no_exec(*argv, **kw):
+    raise AssertionError(f"check_cli executed {argv!r}")
+
+
+_HOST = SimpleNamespace(run=_no_exec)
+
+
+@pytest.fixture
+def known_old_main(monkeypatch) -> None:
+    """Make OLD_MAIN a known run CLI, as the committed legacy files are."""
+    digest = hashlib.sha256(OLD_MAIN.encode("utf-8")).hexdigest()
+    monkeypatch.setattr(ap, "KNOWN_RUN_CLIS", {digest: "fixture"})
+
+
+def test_check_cli_passes_only_a_known_run_cli(tmp_path: Path, known_old_main) -> None:
+    assert ap.check_cli(_HOST, str(_slot(tmp_path, OLD_MAIN))) is None
+
+
+_GROUP = ('    group = run_parser.add_mutually_exclusive_group(required=True)\n'
+          '    group.add_argument("--repo")\n')
+_FLAG = '    run_parser.add_argument("--precision-gate", action="store_true")\n'
+
+
+@pytest.mark.parametrize("source", [
+    OLD_MAIN.replace(_FLAG, _FLAG + _GROUP),
+    OLD_MAIN.replace("parser.parse_args()", 'parser.parse_args(["missing-command"])'),
+    OLD_MAIN.replace("    args = parser.parse_args()\n", "    if False:\n        args = parser.parse_args()\n"),
+    OLD_MAIN.replace(_FLAG, _FLAG + '    parser.add_argument("--precision-gate", action="store_true", required=True)\n'),
+    OLD_MAIN.replace(_FLAG, '    run_parser.add_argument("--precision-gate")\n'),
+    OLD_MAIN.replace('"run"', '"patrol"'),
+    OLD_MAIN + "\n",
+    OLD_MAIN.replace("\n", "\r\n"),
+], ids=["required-group", "redirected-parse", "parse-in-dead-branch", "required-root-option",
+        "flag-needs-a-value", "no-run", "one-byte-added", "crlf"])
+def test_check_cli_refuses_a_changed_legacy_cli(tmp_path: Path, known_old_main, source: str) -> None:
+    """Any change to a known file refuses, whatever it does to argparse: nothing is interpreted."""
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(_slot(tmp_path, source)))
+    assert exc.value.code == "cli_lacks_subcommand"
+    assert "activation" in exc.value.detail
+
+
+@pytest.mark.parametrize("pyproject", [
+    PYPROJECT.replace("verimend.__main__:main", "verimend.patrol.cli:main"),
+    PYPROJECT.replace("verimend = ", "other = "),
+    '[project]\nname = "x"\n',
+    '[project]\nscripts = "x"\n',
+    "not = [toml",
+], ids=["other-module", "no-verimend-script", "no-scripts", "scripts-not-a-table", "unparsable"])
+def test_check_cli_refuses_another_console_script(tmp_path: Path, known_old_main, pyproject: str) -> None:
+    """A known __main__.py counts only while the staged pyproject.toml still maps `verimend` to it."""
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(_slot(tmp_path, OLD_MAIN, pyproject)))
+    assert exc.value.code == "cli_check_failed"
+    assert exc.value.detail.startswith("pyproject.toml: ")
+
+
+@pytest.mark.parametrize("case", ["missing", "directory", "no-pyproject"])
+def test_check_cli_refuses_when_the_check_itself_fails(tmp_path: Path, known_old_main, case: str) -> None:
+    slot = _slot(tmp_path, None if case != "no-pyproject" else OLD_MAIN)
+    if case == "directory":
+        (slot / "src" / "verimend" / "__main__.py").mkdir()
+    if case == "no-pyproject":
+        (slot / "pyproject.toml").unlink()
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_check_failed"
+    assert exc.value.detail.startswith("pyproject.toml: " if case == "no-pyproject" else "src/verimend/__main__.py: ")
+
+
+@posix
+@pytest.mark.parametrize("link", ["file", "dir", "pyproject"])
+def test_check_cli_refuses_a_symlinked_cli_source(tmp_path: Path, known_old_main, link: str) -> None:
+    """A symlink inside the checkout is not followed out of it, even to a known CLI."""
+    outside = tmp_path / "outside" / "verimend"
+    outside.mkdir(parents=True)
+    (outside / "__main__.py").write_bytes(OLD_MAIN.encode("utf-8"))
+    (outside / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
+    slot = tmp_path / "b"
+    (slot / "src").mkdir(parents=True)
+    if link == "pyproject":
+        (slot / "pyproject.toml").symlink_to(outside / "pyproject.toml")
+    else:
+        (slot / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
+    if link == "dir":
+        (slot / "src" / "verimend").symlink_to(outside)
+    else:
+        (slot / "src" / "verimend").mkdir()
+        target = slot / "src" / "verimend" / "__main__.py"
+        if link == "file":
+            target.symlink_to(outside / "__main__.py")
+        else:
+            target.write_bytes(OLD_MAIN.encode("utf-8"))
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(slot))
+    assert exc.value.code == "cli_check_failed"
+
+
+def test_check_cli_executes_nothing_from_the_checkout(tmp_path: Path, monkeypatch, known_old_main) -> None:
+    """Code in the checkout's CLI never runs, and no process is started, whether it passes or is refused."""
+    marker = tmp_path / "executed"
+    monkeypatch.setattr(ap.subprocess, "run", _no_exec)
+    monkeypatch.setattr(ap.subprocess, "Popen", _no_exec)
+    source = f"open({str(marker)!r}, 'w').close()\nraise SystemExit(7)\n" + OLD_MAIN
+    with pytest.raises(ap.Refused):
+        ap.check_cli(_HOST, str(_slot(tmp_path, source)))
+    assert ap.check_cli(_HOST, str(_slot(tmp_path / "known", OLD_MAIN))) is None
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize("digest", sorted(ap.KNOWN_RUN_CLIS))
+def test_the_known_run_clis_are_the_committed_ones(digest: str) -> None:
+    """Each listed sha256 is a __main__.py committed at the listed revision.
+
+    Skipped only when that revision's commit is not in this clone (a shallow CI
+    checkout); a commit that is present but lacks the file fails the test.
+    """
+    root = Path(__file__).resolve().parents[1]
+    label = ap.KNOWN_RUN_CLIS[digest]
+    rev = label.split(" ", 1)[0]
+    have = subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{rev}^{{commit}}"],
+                          capture_output=True)
+    if have.returncode != 0:
+        pytest.skip(f"revision {rev} is not in this clone's history")
+    cp = subprocess.run(["git", "-C", str(root), "show", f"{rev}:src/verimend/__main__.py"],
+                        capture_output=True)
+    assert cp.returncode == 0, cp.stderr.decode(errors="replace")
+    assert hashlib.sha256(cp.stdout).hexdigest() == digest, label
+    assert b'"--precision-gate"' in cp.stdout and b'"store_true"' in cp.stdout, label
+
+
+def test_the_cli_of_this_checkout_is_refused() -> None:
+    """This revision's own CLI, found from this test file's location, is not a known run CLI."""
+    root = Path(__file__).resolve().parents[1]
+    assert ap.tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))[
+        "project"]["scripts"]["verimend"] == ap.CLI_SCRIPT
+    with pytest.raises(ap.Refused) as exc:
+        ap.check_cli(_HOST, str(root))
+    assert exc.value.code == "cli_lacks_subcommand"
+
+
+def test_stage_refuses_a_checkout_without_run_and_leaves_no_mark(staged, monkeypatch) -> None:
+    fh, _, head = staged
+
+    def refuse(host, slot_dir):
+        raise ap.Refused("cli_lacks_subcommand", "no run")
+
+    monkeypatch.setattr(ap, "check_cli", refuse)
+    with pytest.raises(ap.Refused):
+        ap.stage(fh.host, head, "deploy")
+    assert ap._read_staged(fh.host, "b") is None

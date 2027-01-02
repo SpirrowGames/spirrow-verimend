@@ -43,11 +43,13 @@ way, so an unknown is never read as "did not happen":
 - ``precision_gate`` (M4 (g), msg-800 Obj-27-2) is judged only from the run's
   own ``stats.precision_gate``: ``below`` / ``inconclusive`` are positive,
   ``pass`` negative. A run without the key -- a manual ``verimend run`` without
-  ``--precision-gate``, or any run from before the gate -- is ``unknown``: it
-  neither opens nor closes an episode
-  (tests/test_precision_gate.py::test_an_ungated_run_opens_no_episode and
+  ``--precision-gate``, any run from before the gate, and every run after G3
+  removed ``verimend run`` -- is ``unknown``: it neither opens nor closes an
+  episode (tests/test_attention.py::test_an_ungated_run_opens_no_episode and
   ::test_an_ungated_run_does_not_close_an_open_episode). A record whose
-  ``outcome`` is anything else is ``unknown`` too.
+  ``outcome`` is anything else is ``unknown`` too. Nothing writes the key any
+  more (T-verimend-simple-llm-patrol G3); the reason stays so the records already
+  in a database keep their episodes until its retirement is decided.
 
 Episodes
 --------

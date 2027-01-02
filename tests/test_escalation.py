@@ -3,16 +3,12 @@
 from __future__ import annotations
 
 import json
-import shutil
 import sqlite3
 from pathlib import Path
 
 import pytest
-from extractor_fakes import FakeClient, http, session
 from pydantic import ValidationError
 
-from verimend import __main__ as cli
-from verimend import pipeline as pipeline_module
 from verimend.collector.facts import canonical_json
 from verimend.db import connection, migrate
 from verimend.mender.escalation import (
@@ -23,9 +19,7 @@ from verimend.mender.escalation import (
     escalate_run,
     escalation_path,
 )
-from verimend.pipeline import run_pipeline
 from verimend.settings import Settings
-from verimend.targets import parse_targets
 
 PATCH_MARK = "+PATCH-BODY-LINE-must-not-leak"
 
@@ -263,103 +257,3 @@ def test_a_short_summary_has_no_cut_notice(conn, tmp_path: Path) -> None:
     _, record = escalate_run(conn, run_id, "partial", _config(tmp_path))
     text = Path(record["path"]).read_text(encoding="utf-8")
     assert "切り詰め" not in text and "## findings_only" in text and "## リポジトリ" in text
-
-
-# --- the pipeline and the CLI --------------------------------------------------
-
-REPO = {"README.md": "# Demo\n\nThe service listens on port 8120.\n"}
-
-
-@pytest.fixture
-def source(tmp_path: Path, write_repo) -> tuple[Path, str]:
-    root = tmp_path / "source"
-    return root, write_repo(root, REPO)
-
-
-def _checkout(source):
-    root, commit = source
-
-    def checkout(repo: str, dest: Path) -> str:
-        shutil.copytree(root, dest)
-        return commit
-
-    return checkout
-
-
-def _targets():
-    return parse_targets(
-        {"version": 1, "targets": [{"repo": "o/demo", "doc_globs": ["README.md"], "extractors": {"ports": True}}]}
-    ).targets
-
-
-def _pipeline(tmp_path, source, make_session, escalate):
-    migrate(tmp_path / "p.sqlite3")
-    with connection(tmp_path / "p.sqlite3") as c:
-        result = run_pipeline(c, _targets(), _checkout(source), make_session, escalate=escalate)
-        return result, _row(c, result.run_id)
-
-
-def test_the_pipeline_escalates_a_failed_run_and_keeps_it_failed(tmp_path, source) -> None:
-    config = _blocked(tmp_path)  # the save fails too: still failed
-    result, (status, stats) = _pipeline(
-        tmp_path, source, lambda: session(FakeClient(by_chunk=lambda s: http(401)))[0],
-        lambda c, run_id, st: escalate_run(c, run_id, st, config),
-    )
-    assert result.status == status == "failed"
-    assert stats["escalation"]["reasons"] == ["run_status"] and stats["escalation"]["error"]
-    assert result.stats["escalation"] == stats["escalation"]
-
-
-def test_a_propagating_error_is_escalated_and_still_propagates(tmp_path, source, monkeypatch) -> None:
-    def boom(*a):
-        raise RuntimeError("reconciler bug")
-
-    monkeypatch.setattr(pipeline_module, "reconcile", boom)
-    config = _config(tmp_path)
-    migrate(tmp_path / "p.sqlite3")
-    with connection(tmp_path / "p.sqlite3") as c:
-        with pytest.raises(RuntimeError, match="reconciler bug"):
-            run_pipeline(c, _targets(), _checkout(source), lambda: session(FakeClient(by_chunk=lambda s: "[]"))[0],
-                         escalate=lambda conn, run_id, st: escalate_run(conn, run_id, st, config))
-        status, stats = c.execute("SELECT status, stats_json FROM crawl_run").fetchone()
-    assert status == "failed" and json.loads(stats)["escalation"]["reasons"] == ["run_status"]
-    assert Path(json.loads(stats)["escalation"]["path"]).is_file()
-
-
-def test_an_escalation_that_raises_leaves_the_run_as_it_finished(tmp_path, source) -> None:
-    def broken(conn, run_id, status):
-        raise RuntimeError("escalation bug")
-
-    result, (status, stats) = _pipeline(
-        tmp_path, source, lambda: session(FakeClient(by_chunk=lambda s: "[]"))[0], broken
-    )
-    # M4 (c2): the run keeps its status, and the failure itself is recorded (G2).
-    assert result.status == status == "succeeded"
-    assert stats["escalation"] == {"needed": True, "reasons": ["escalation_error"], "path": None,
-                                   "error": "RuntimeError"}
-
-
-@pytest.mark.parametrize("mode", [None, "off", "file"])
-def test_cli_run_writes_the_summary_only_with_file(tmp_path, source, monkeypatch, capsys, mode) -> None:
-    targets = tmp_path / "targets.yaml"
-    targets.write_text(
-        "version: 1\ntargets:\n  - repo: o/demo\n    doc_globs: [README.md]\n    extractors: {ports: true}\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("VERIMEND_DB_PATH", str(tmp_path / "cli.sqlite3"))
-    monkeypatch.setenv("VERIMEND_TARGETS_PATH", str(targets))
-    monkeypatch.setenv("VERIMEND_MEND_ARTEFACT_DIR", str(tmp_path / "art"))
-    monkeypatch.delenv("VERIMEND_LEXORA_URL", raising=False)  # the run fails: a reason to escalate
-    if mode is None:
-        monkeypatch.delenv("VERIMEND_ESCALATE", raising=False)
-    else:
-        monkeypatch.setenv("VERIMEND_ESCALATE", mode)
-    monkeypatch.setattr(cli, "github_checkout", lambda *a: _checkout(source))
-    assert cli.main(["run"]) == 1
-    capsys.readouterr()
-    with connection(tmp_path / "cli.sqlite3") as c:
-        (run_id, status, stats) = c.execute("SELECT id, status, stats_json FROM crawl_run").fetchone()
-    assert status == "failed"
-    written = escalation_path(tmp_path / "art", run_id).is_file()
-    assert written is (mode == "file")
-    assert ("escalation" in json.loads(stats)) is (mode == "file")

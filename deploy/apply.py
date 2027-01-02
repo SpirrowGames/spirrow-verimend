@@ -30,6 +30,7 @@ point there yet); ``switched`` where the symlink points, API unverified;
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -41,6 +42,7 @@ import stat
 import subprocess
 import sys
 import time
+import tomllib
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -86,6 +88,12 @@ EXPECTED_EXEC = {
     API_UNIT: f"{LIVE_LINK}/.venv/bin/verimend serve",
     RUN_UNIT: f"{LIVE_LINK}/.venv/bin/verimend run --precision-gate",
 }
+
+# The stage-time CLI check (rev 39 section 4, T-verimend-simple-llm-patrol): the
+# subcommand RUN_UNIT starts must exist in the CLI of the checkout being staged.
+# The check reads the checkout's CLI source and executes nothing from it.
+CLI_SOURCE_DIR = "src/verimend"
+CLI_SOURCE_NAME = "__main__.py"
 
 MIGRATIONS_REL = "src/verimend/db/migrations"
 MIGRATION_RE = re.compile(r"^\d{4}_[a-z0-9_]+\.sql$")
@@ -1083,8 +1091,71 @@ def stage(host: Host, sha: str, mode: str) -> dict:
     os.rename(venv, build_dir)
     copy_venv(build_dir, venv, venv, host.interp, host.root_uid, host.hook)
     _rmtree(build_dir)
+    check_cli(host, slot_dir)
     _write_json_atomic(host.staged_json, {"slot": slot, "sha": sha})
     return {"ok": True, "slot": slot, "sha": sha, "mode": mode}
+
+
+def _read_checkout_file(slot_dir: str, rel_dir: str, name: str) -> bytes:
+    if os.name == "nt":  # a development host; the applier itself runs on Linux
+        return Path(slot_dir, rel_dir, name).read_bytes()
+    dfd = _open_dir(slot_dir, rel_dir)
+    try:
+        return _read_bytes(name, dir_fd=dfd)
+    finally:
+        os.close(dfd)
+
+
+CLI_SCRIPT = "verimend.__main__:main"
+# The sha256 of every src/verimend/__main__.py ever committed to develop or main
+# whose `main` takes `run --precision-gate`, the command RUN_UNIT runs. G3 removes
+# `run`, so no later revision can add to this list; activation replaces the unit
+# and this check together.
+KNOWN_RUN_CLIS = {
+    "a42be1a20a61da1265ee00f6bf83f48925f4b17dcd612bb56720c439f83e6c41": "2d36042 M4 (g) nightly precision gate",
+    "f929a5ac7375a98809efd6921a85d803c407c7e994d644a64b15350b0769b0ff": "5f0e740 patrol G2b verimend patrol",
+    "1dd487685a7119ebaf50deab7272ce533eb395dea3d5bbc56754237e06c2cccd": "c05036f patrol G2b shutdown flag",
+}
+
+
+def check_cli(host: "Host", slot_dir: str) -> None:
+    """Refuse a checkout whose ``verimend`` CLI is not one known to take the command ``RUN_UNIT`` runs.
+
+    It executes nothing from the checkout and interprets none of its code. It
+    reads two files, every path component opened without following a symlink:
+    ``pyproject.toml``, whose ``[project.scripts] verimend`` must be exactly
+    :data:`CLI_SCRIPT`, and ``src/verimend/__main__.py``, whose sha256 must be
+    in :data:`KNOWN_RUN_CLIS`. A file that cannot be read or parsed, or another
+    console script, refuses as ``cli_check_failed``; any other ``__main__.py``
+    -- this revision's, or a legacy one changed by a single byte -- refuses as
+    ``cli_lacks_subcommand``. ``stage`` calls it before the slot is marked
+    staged, so ``switch`` never takes such a slot. Pinned by
+    tests/test_apply.py::test_check_cli_passes_only_a_known_run_cli,
+    ::test_check_cli_refuses_a_changed_legacy_cli,
+    ::test_check_cli_refuses_another_console_script,
+    ::test_check_cli_refuses_when_the_check_itself_fails,
+    ::test_check_cli_executes_nothing_from_the_checkout,
+    ::test_the_known_run_clis_are_the_committed_ones and
+    ::test_the_cli_of_this_checkout_is_refused.
+    """
+    name = "pyproject.toml"
+    try:
+        meta = tomllib.loads(_read_checkout_file(slot_dir, "", name).decode("utf-8"))
+        scripts = meta.get("project", {}).get("scripts", {})
+        script = scripts.get("verimend") if isinstance(scripts, dict) else None
+        if script != CLI_SCRIPT:
+            raise ValueError(f"maps verimend to {script!r}, not {CLI_SCRIPT!r}")
+        name = f"{CLI_SOURCE_DIR}/{CLI_SOURCE_NAME}"
+        digest = hashlib.sha256(_read_checkout_file(slot_dir, CLI_SOURCE_DIR, CLI_SOURCE_NAME)).hexdigest()
+    except (OSError, ValueError, UnicodeDecodeError, tomllib.TOMLDecodeError, AttributeError, Refused) as exc:
+        raise Refused("cli_check_failed", f"{name}: {exc}") from exc
+    if digest not in KNOWN_RUN_CLIS:
+        raise Refused(
+            "cli_lacks_subcommand",
+            f"this revision's {name} (sha256 {digest[:12]}) is not a CLI known to take"
+            f" `{EXPECTED_EXEC[RUN_UNIT].split(' ', 1)[1]}`, but {RUN_UNIT} runs `{EXPECTED_EXEC[RUN_UNIT]}`."
+            " It can only be deployed once activation has replaced the unit.",
+        )
 
 
 # --- switch / settle ---------------------------------------------------------

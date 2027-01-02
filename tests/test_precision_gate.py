@@ -1,4 +1,4 @@
-"""M4 (g): the precision gate of ``verimend run --precision-gate`` (verimend.ops.precision_gate).
+"""M4 (g): the precision gate (verimend.ops.precision_gate), standalone of the pipeline G3 removed.
 
 Spec: T-verimend-m4-nightly-operation msg-767, revised by msg-769 and msg-800.
 CI never reaches Lexora: the sessions and ``run_case`` are fakes.
@@ -6,26 +6,18 @@ CI never reaches Lexora: the sessions and ``run_case`` are fakes.
 
 from __future__ import annotations
 
-import json
 import shutil
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from extractor_fakes import FakeClient, session
 
-from verimend import __main__ as cli
-from verimend.db import connection, migrate
 from verimend.eval.e2e import E2EResult
 from verimend.eval.golden import Counts, Score
 from verimend.extractor import Completion, ExtractorConfigError
 from verimend.ops import precision_gate as gate
-from verimend.ops.attention import NEGATIVE, POSITIVE, UNDETERMINED, judge_run
-from verimend.pipeline import run_pipeline
 from verimend.settings import Settings
-from verimend.targets import parse_targets
-from test_attention import _attention, _quiet, _run
 
 MODEL = "Qwen3.8-27B"
 ROOT = Path(__file__).resolve().parents[1]
@@ -287,122 +279,7 @@ def test_an_unset_lexora_url_is_inconclusive_not_raised(root) -> None:
     assert record["error"] == "ExtractorConfigError"
 
 
-# --- the pipeline: the gate runs first and stops the run --------------------------------------------------------
-
-
-def _targets():
-    return parse_targets(
-        {"version": 1, "targets": [{"repo": "o/demo", "doc_globs": ["README.md"], "extractors": {"ports": True}}]}
-    ).targets
-
-
-@pytest.fixture
-def db(tmp_path: Path) -> Path:
-    path = tmp_path / "v.sqlite3"
-    migrate(path)
-    return path
-
-
-def _never(name):
-    def fail(*a, **k):
-        raise AssertionError(f"{name} must not be reached")
-    return fail
-
-
-def _gated(db, record_or_raise):
-    def precision_gate():
-        if isinstance(record_or_raise, Exception):
-            raise record_or_raise
-        return record_or_raise
-
-    with connection(db) as conn:
-        result = run_pipeline(
-            conn, _targets(), _never("checkout"), _never("make_session"),
-            make_judge=_never("make_judge"), make_mender=_never("make_mender"), publish=_never("publish"),
-            precision_gate=precision_gate,
-        )
-        row = conn.execute("SELECT status, stats_json FROM crawl_run WHERE id = ?", (result.run_id,)).fetchone()
-        facts = conn.execute("SELECT count(*) FROM fact").fetchone()[0]
-    return result, row["status"], json.loads(row["stats_json"]), facts
-
-
-def test_a_below_gate_fails_the_run_before_collect_mend_and_publish(db) -> None:
-    record = gate.decide(_valid(8, 1))
-    result, status, stats, facts = _gated(db, record)
-    assert record["outcome"] == gate.BELOW
-    assert result.status == status == "failed"
-    assert stats["precision_gate"]["outcome"] == "below" and stats["precision_gate"]["tp"] == 8
-    assert "extract" not in stats and "mend" not in stats and facts == 0
-
-
-def test_an_inconclusive_gate_fails_the_run_before_collect(db) -> None:
-    record = gate.decide(_valid(10, 0, failed_chunks=2))
-    _, status, stats, facts = _gated(db, record)
-    assert status == "failed" and stats["precision_gate"]["outcome"] == "inconclusive" and facts == 0
-
-
-def test_a_gate_that_raises_is_recorded_inconclusive_and_fails_the_run(db) -> None:
-    _, status, stats, _ = _gated(db, RuntimeError("boom"))
-    assert status == "failed"
-    assert stats["precision_gate"]["outcome"] == "inconclusive"
-    assert stats["precision_gate"]["error"] == "RuntimeError"
-
-
-def test_a_malformed_gate_record_is_inconclusive(db) -> None:
-    _, status, stats, _ = _gated(db, {"outcome": "great"})
-    assert status == "failed" and stats["precision_gate"]["outcome"] == "inconclusive"
-
-
-def test_a_passing_gate_lets_the_run_go_on(db, tmp_path, write_repo) -> None:
-    src = tmp_path / "src"
-    commit = write_repo(src, {"README.md": "# Demo\n\nNothing.\n"})
-
-    def checkout(repo, dest):
-        shutil.copytree(src, dest)
-        return commit
-
-    with connection(db) as conn:
-        result = run_pipeline(
-            conn, _targets(), checkout, lambda: session(FakeClient(by_chunk=lambda start: "[]"))[0],
-            precision_gate=lambda: gate.decide(_valid(9, 1)),
-        )
-        stats = json.loads(conn.execute("SELECT stats_json FROM crawl_run WHERE id = ?", (result.run_id,)).fetchone()[0])
-    assert result.status != "failed"
-    assert stats["precision_gate"]["outcome"] == "pass" and "extract" in stats
-
-
-def test_without_a_gate_the_run_has_no_precision_gate_key(db, tmp_path, write_repo) -> None:
-    src = tmp_path / "src"
-    commit = write_repo(src, {"README.md": "# Demo\n"})
-    with connection(db) as conn:
-        result = run_pipeline(
-            conn, _targets(), lambda r, d: (shutil.copytree(src, d), commit)[1],
-            lambda: session(FakeClient(by_chunk=lambda start: "[]"))[0],
-        )
-    assert "precision_gate" not in result.stats
-
-
-# --- the CLI and the unit: which entry is gated ---------------------------------------------------------------
-
-
-@pytest.mark.parametrize("argv, gated", [(["run"], False), (["run", "--precision-gate"], True)])
-def test_only_run_with_the_flag_is_gated(tmp_path, monkeypatch, argv, gated) -> None:
-    targets = tmp_path / "targets.yaml"
-    targets.write_text("version: 1\ntargets:\n  - repo: o/demo\n    doc_globs: [README.md]\n    extractors: {ports: true}\n", encoding="utf-8")
-    monkeypatch.setenv("VERIMEND_DB_PATH", str(tmp_path / "cli.sqlite3"))
-    monkeypatch.setenv("VERIMEND_TARGETS_PATH", str(targets))
-    seen = {}
-    monkeypatch.setattr(cli, "run_gate", lambda settings: {"called": True})
-
-    def fake_pipeline(conn, *a, precision_gate=None, **k):
-        seen["gate"] = precision_gate
-        return SimpleNamespace(run_id=1, status="succeeded", stats={})
-
-    monkeypatch.setattr(cli, "run_pipeline", fake_pipeline)
-    assert cli.main(argv) == 0
-    assert (seen["gate"] is not None) is gated
-    if gated:
-        assert seen["gate"]() == {"called": True}
+# --- the unit and the settings --------------------------------------------------------------------------------
 
 
 def test_every_start_of_the_oneshot_unit_is_gated() -> None:
@@ -420,64 +297,3 @@ def test_the_env_example_sets_the_expected_model() -> None:
 def test_the_expected_model_comes_from_the_environment(monkeypatch) -> None:
     monkeypatch.setenv("VERIMEND_GATE_EXPECTED_MODEL", MODEL)
     assert Settings().gate_expected_model == MODEL
-
-
-# --- GET /attention: the precision_gate reason -----------------------------------------------------------------
-
-
-def _g(outcome: str) -> dict:
-    return {"precision_gate": {"outcome": outcome}}
-
-
-@pytest.mark.parametrize(
-    "stats, expected",
-    [
-        (_quiet(**_g("below")), POSITIVE),
-        (_quiet(**_g("inconclusive")), POSITIVE),
-        (_quiet(**_g("pass")), NEGATIVE),
-        (_quiet(), UNDETERMINED),  # ungated, or from before the gate
-        (_quiet(precision_gate="pass"), UNDETERMINED),
-        (_quiet(**_g("weird")), UNDETERMINED),
-        (None, UNDETERMINED),
-    ],
-)
-def test_precision_gate_cells(stats, expected) -> None:
-    assert judge_run(_run(status="failed", stats=stats))["precision_gate"] == expected
-
-
-def _gate_episodes(runs) -> tuple[list, list]:
-    body = _attention(runs)
-    pick = lambda es: [e for e in es if e["reason"] == "precision_gate"]  # noqa: E731
-    return pick(body["episodes"]["open"]), pick(body["episodes"]["closed"])
-
-
-def test_below_opens_and_only_a_pass_closes() -> None:
-    runs = [
-        _run(1, "failed", _quiet(**_g("below"))),
-        _run(2, "failed", _quiet(**_g("inconclusive"))),
-        _run(3, "succeeded", _quiet(**_g("pass"))),
-    ]
-    open_, closed = _gate_episodes(runs)
-    assert open_ == []
-    assert [(e["episode_id"], e["last_positive_run_id"], e["closed_by_run_id"]) for e in closed] == [
-        ("precision_gate:1", 2, 3)
-    ]
-
-
-def test_inconclusive_alone_opens_an_episode() -> None:
-    open_, _ = _gate_episodes([_run(1, "failed", _quiet(**_g("inconclusive")))])
-    assert [e["episode_id"] for e in open_] == ["precision_gate:1"]
-
-
-def test_an_ungated_run_opens_no_episode() -> None:
-    """A manual `verimend run` and every run from before the gate: no key, no episode (msg-800 Obj-27-2)."""
-    open_, closed = _gate_episodes([_run(1, "succeeded", _quiet()), _run(2, "failed", _quiet())])
-    assert open_ == [] and closed == []
-    assert _attention([_run(1, "succeeded", _quiet())])["reasons"]["precision_gate"]["state"] == UNDETERMINED
-
-
-def test_an_ungated_run_does_not_close_an_open_episode() -> None:
-    runs = [_run(1, "failed", _quiet(**_g("below"))), _run(2, "succeeded", _quiet())]
-    open_, closed = _gate_episodes(runs)
-    assert closed == []
-    assert [(e["episode_id"], e["unknown_after"]) for e in open_] == [("precision_gate:1", 1)]

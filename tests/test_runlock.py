@@ -9,7 +9,6 @@ from pathlib import Path
 
 import pytest
 
-from verimend.__main__ import EXIT_LOCKED, main
 from verimend.ops import LockBusy, lock_path, run_lock
 
 SRC = Path(__file__).resolve().parents[1] / "src"
@@ -73,15 +72,3 @@ def test_a_lock_held_by_another_process_is_busy_until_it_exits(tmp_path: Path) -
         holder.wait(timeout=30)
     with run_lock(db):  # released when the holder exited
         pass
-
-
-@pytest.mark.parametrize("argv", [["run"], ["collect"], ["publish", "--run", "1"]])
-def test_cli_entries_exit_3_without_a_crawl_run_while_the_lock_is_held(
-    tmp_path: Path, monkeypatch, argv: list[str], capsys
-) -> None:
-    db = tmp_path / "state" / "verimend.sqlite3"
-    monkeypatch.setenv("VERIMEND_DB_PATH", str(db))
-    with run_lock(db):
-        assert main(argv) == EXIT_LOCKED
-    assert "held by another process" in capsys.readouterr().out
-    assert not db.exists()  # not even migrated: nothing was written, so no crawl_run either

@@ -157,11 +157,3 @@ def test_github_checkout_clones_a_local_repository(source, tmp_path) -> None:
     dest = tmp_path / "clone"
     assert checkout("o/demo", dest) == commit
     assert (dest / "src" / "demo" / "tools.py").exists()
-
-
-def test_cli_rejects_a_repo_that_is_not_a_target(monkeypatch, tmp_path, capsys) -> None:
-    from verimend.__main__ import main
-
-    monkeypatch.setenv("VERIMEND_DB_PATH", str(tmp_path / "v.sqlite3"))
-    assert main(["collect", "--repo", "o/nope"]) == 2
-    assert "not a target" in capsys.readouterr().out

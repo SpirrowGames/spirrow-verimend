@@ -17,14 +17,12 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from verimend import __main__ as cli
 from verimend.collector.facts import canonical_json
 from verimend.db import connection, migrate
 from verimend.mender import PrItem, PublishConfig, build_patch, build_pr_body, mend_stage_failed, publish_prs
 from verimend.mender.draft import _record as record_mend
 from verimend.mender.draft import MendPass, MenderSession, check_replacement
 from verimend.mender.publish import Evidence
-from verimend.pipeline import run_pipeline
 from verimend.settings import Settings
 from verimend.targets import parse_targets
 
@@ -593,155 +591,6 @@ def test_targets_take_an_optional_pr_base() -> None:
     target = {"repo": A, "doc_globs": ["README.md"], "extractors": {"ports": True}}
     assert parse_targets({"version": 1, "targets": [target]}).targets[0].pr_base is None
     assert parse_targets({"version": 1, "targets": [target | {"pr_base": "dev"}]}).targets[0].pr_base == "dev"
-
-
-# ---------------------------------------------------------------- pipeline
-
-
-def _pipeline_targets():
-    return parse_targets(
-        {"version": 1, "targets": [{"repo": A, "doc_globs": ["README.md"], "extractors": {"ports": True}}]}
-    ).targets
-
-
-
-def _stub_stages(monkeypatch, run_mender) -> None:
-    from verimend import pipeline
-
-    monkeypatch.setattr(pipeline, "extract_documents", lambda *a, **k: None)
-    monkeypatch.setattr(pipeline, "reconcile", lambda *a: None)
-    monkeypatch.setattr(pipeline, "_mend", run_mender)
-
-
-class _Session:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return None
-
-
-def _checkout(tmp_path, write_repo):
-    source = tmp_path / "source"
-    commit = write_repo(source, {"README.md": "# x\n", "a.py": "PORT = 1\n"})
-
-    def checkout(repo, dest):
-        git(tmp_path, "clone", "-q", str(source), str(dest))
-        return commit
-
-    return checkout
-
-
-def test_the_pipeline_publishes_after_the_mender_and_a_failure_makes_it_partial(
-    conn, monkeypatch, tmp_path, write_repo
-) -> None:
-    order = []
-    _stub_stages(monkeypatch, lambda *a: order.append("mend"))
-
-    def publish(c, run_id):
-        order.append("publish")
-        stats = stored(c, run_id)
-        stats.setdefault("mend", {})["prs"] = {A: {"publish_error": {"stage": "push", "detail": "d"}}}
-        c.execute("UPDATE crawl_run SET stats_json = ? WHERE id = ?", (canonical_json(stats), run_id))
-        c.commit()
-
-    result = run_pipeline(
-        conn, _pipeline_targets(), _checkout(tmp_path, write_repo), _Session,
-        make_mender=lambda: None, publish=publish,
-    )
-    assert order == ["mend", "publish"] and result.status == "partial"
-    assert result.stats["mend"]["prs"][A]["publish_error"]["stage"] == "push"
-
-
-def test_without_a_mender_nothing_is_published(conn, monkeypatch, tmp_path, write_repo) -> None:
-    _stub_stages(monkeypatch, lambda *a: None)
-    called = []
-    result = run_pipeline(
-        conn, _pipeline_targets(), _checkout(tmp_path, write_repo), _Session,
-        publish=lambda *a: called.append(a),
-    )
-    assert called == [] and result.status == "succeeded"
-
-
-def test_an_unexpected_publish_error_keeps_the_recorded_prs(conn, monkeypatch, tmp_path, write_repo) -> None:
-    _stub_stages(monkeypatch, lambda *a: None)
-
-    def publish(c, run_id):
-        stats = stored(c, run_id)
-        stats.setdefault("mend", {})["prs"] = {A: {"url": "https://github.example/pull/1"}}
-        c.execute("UPDATE crawl_run SET stats_json = ? WHERE id = ?", (canonical_json(stats), run_id))
-        c.commit()
-        raise RuntimeError("boom")
-
-    with pytest.raises(RuntimeError):
-        run_pipeline(
-            conn, _pipeline_targets(), _checkout(tmp_path, write_repo), _Session,
-            make_mender=lambda: None, publish=publish,
-        )
-    row = conn.execute("SELECT status, stats_json FROM crawl_run").fetchone()
-    assert row[0] == "failed" and json.loads(row[1])["mend"]["prs"][A]["url"]
-
-
-# --------------------------------------------------------------------- CLI
-
-
-def _cli_env(monkeypatch, tmp_path, remotes, gh, mode) -> Path:
-    targets = tmp_path / "targets.yaml"
-    targets.write_text(
-        f"version: 1\ntargets:\n  - repo: {A}\n    doc_globs: [README.md]\n    extractors: {{ports: true}}\n",
-        encoding="utf-8",
-    )
-    db = tmp_path / "cli.sqlite3"
-    monkeypatch.setenv("VERIMEND_DB_PATH", str(db))
-    monkeypatch.setenv("VERIMEND_TARGETS_PATH", str(targets))
-    monkeypatch.setenv("VERIMEND_GITHUB_BASE_URL", remotes.url)
-    monkeypatch.setenv("VERIMEND_GH_BIN", str(gh.bin))
-    monkeypatch.setenv("VERIMEND_MEND_PUBLISH", mode)
-    monkeypatch.setenv("VERIMEND_MEND_ARTEFACT_DIR", str(tmp_path / "artefacts"))
-    migrate(db)
-    return db
-
-
-def test_cli_publish_resumes_a_run_and_reports_by_exit_code(monkeypatch, tmp_path, remotes, gh, capsys) -> None:
-    db = _cli_env(monkeypatch, tmp_path, remotes, gh, "github")
-    base = remotes.create(A)
-    remotes.reject_pushes(A)
-    with connection(db) as c:
-        run = make_run(c, {A: {"commit": base}})
-        add_draft(c, run, A)
-    assert cli.main(["publish", "--run", str(run)]) == 1
-    remotes.accept_pushes(A)
-    assert cli.main(["publish", "--run", str(run)]) == 0
-    assert f"https://github.example/{A}/pull/1" in capsys.readouterr().out
-    assert cli.main(["publish", "--run", "999"]) == 2
-
-
-def test_cli_run_defaults_to_a_dry_run_end_to_end(monkeypatch, tmp_path, remotes, gh) -> None:
-    from extractor_fakes import FakeClient, claims, port_claim, session
-
-    db = _cli_env(monkeypatch, tmp_path, remotes, gh, "dry_run")
-    monkeypatch.delenv("VERIMEND_LEXORA_URL", raising=False)
-    remotes.create(A, "# Title\n\nThe port is 8120.\n")
-    (remotes.root / "work" / A / "app.py").write_text("PORT = 8120\n", encoding="utf-8")
-    work = remotes.root / "work" / A
-    git(work, "add", "-A")
-    git(work, "commit", "-q", "-m", "code")
-    git(work, "push", "-q", str(remotes.bare(A)), "HEAD:trunk")
-
-    from test_pipeline import StaleJudge, _judge, _mender
-
-    monkeypatch.setattr(
-        cli, "session_from_settings",
-        lambda s: session(FakeClient(by_chunk=lambda start: claims(port_claim(3, 8120, polarity="historical"))))[0],
-    )
-    monkeypatch.setattr(cli, "judge_from_settings", lambda s: _judge(StaleJudge()))
-    monkeypatch.setattr(cli, "mender_from_settings", lambda s: _mender(FakeClient(json.dumps({"lines": ["fixed"]}))))
-    assert cli.main(["run"]) == 0
-    assert remotes.branches(A) == [] and gh.calls == []
-    with connection(db) as c:
-        status, stats_json = c.execute("SELECT status, stats_json FROM crawl_run").fetchone()
-    pr = json.loads(stats_json)["mend"]["prs"][A]
-    assert status == "succeeded" and pr["mode"] == "dry_run" and len(pr["applied"]) == 1 and pr["skipped"] == []
 
 
 # ------------------------------------- groups and the not-applied section (msg-269)
